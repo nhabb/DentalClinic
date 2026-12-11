@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ComponentType, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
+  FaChevronRight,
   FaCube,
   FaFileArchive,
   FaFilePdf,
@@ -138,7 +139,7 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged }: WorkC
   };
 
   return (
-    <div className="space-y-3 bg-gray-50/70 px-4 py-4">
+    <div className="space-y-3 border-s-[3px] border-brand-300 bg-brand-50/30 px-4 py-4">
       <div className={cn("grid gap-3", seesLab && "lg:grid-cols-2")}>
         <Section icon={FaUserFriends} title="Who did this work">
           <ul className="divide-y divide-gray-100">
@@ -236,24 +237,48 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged }: WorkC
   );
 }
 
-/** Under the doctor's name on the chart row: who else helped, and where the lab case stands. */
-export function WorkCaseSummary({ work }: { work: WorkCase }) {
+/**
+ * Under the doctor's name on the chart row, and what opens Team & lab: who
+ * else helped and where the lab case stands, or just "Team & lab" when
+ * nothing is recorded yet. One place on every row, so it never moves.
+ */
+export function WorkCaseToggle({ work, open, onToggle }: { work: WorkCase; open: boolean; onToggle: () => void }) {
   const helped = [
     ...work.helpers.map((h) => h.name),
     ...work.outside.filter((c) => c.status !== "cancelled").map((c) => c.specialist?.name ?? "Outside doctor"),
   ];
   const lab = work.lab.find((l) => l.status !== "cancelled") ?? null;
-  if (helped.length === 0 && !lab) return null;
+  const empty = helped.length === 0 && !lab;
   return (
-    <span className="mt-0.5 block text-xs font-normal text-gray-500">
-      {helped.length > 0 && <span className="block max-w-[220px] truncate">+ {helped.join(", ")}</span>}
-      {lab && (
-        <span className="flex items-center gap-1">
-          <FaFlask className="text-[10px]" aria-hidden /> {lab.lab?.name ?? "Lab"} · {LAB_STATUS_WORD[lab.status]}
-          {!!lab.files?.length && ` · ${lab.files.length} file${lab.files.length > 1 ? "s" : ""}`}
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      title="Team & lab: who did this work, and its lab case"
+      className={cn(
+        "mt-0.5 flex max-w-[240px] items-start gap-1.5 text-start text-xs transition-colors hover:text-brand",
+        open ? "text-brand" : empty ? "text-gray-400" : "text-gray-500",
+      )}
+    >
+      <FaChevronRight
+        aria-hidden
+        className={cn("mt-[3px] shrink-0 text-[9px] transition-transform", open ? "rotate-90" : "rtl:rotate-180")}
+      />
+      {empty ? (
+        <span>Team & lab</span>
+      ) : (
+        <span className="min-w-0">
+          {helped.length > 0 && <span className="block truncate">+ {helped.join(", ")}</span>}
+          {lab && (
+            <span className="flex items-center gap-1 truncate">
+              <FaFlask className="shrink-0 text-[10px]" aria-hidden /> {lab.lab?.name ?? "Lab"} ·{" "}
+              {LAB_STATUS_WORD[lab.status]}
+              {!!lab.files?.length && ` · ${lab.files.length} file${lab.files.length > 1 ? "s" : ""}`}
+            </span>
+          )}
         </span>
       )}
-    </span>
+    </button>
   );
 }
 
@@ -578,23 +603,24 @@ function LabCaseRow({
         {l.lab?.phone && ` · lab ${l.lab.phone}`}
       </p>
       {l.description && <p className="mt-0.5 text-xs text-gray-500">{l.description}</p>}
-      <LabFiles labCase={l} can={can} act={act} onChanged={onChanged} />
-      {next && can("lab:edit") && (
-        <Button
-          size="sm"
-          variant="outline"
-          className="mt-1.5 h-7 px-2 text-xs"
-          onClick={() =>
-            act(
-              () => updateLabCase(l.id, { status: next.status }),
-              `${LAB_STATUS_WORD[next.status]}.`,
-              "Could not update the lab case.",
-            )
-          }
-        >
-          {next.label}
-        </Button>
-      )}
+      <LabFiles labCase={l} can={can} act={act} onChanged={onChanged}>
+        {next && can("lab:edit") && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 px-2 text-xs"
+            onClick={() =>
+              act(
+                () => updateLabCase(l.id, { status: next.status }),
+                `${LAB_STATUS_WORD[next.status]}.`,
+                "Could not update the lab case.",
+              )
+            }
+          >
+            {next.label}
+          </Button>
+        )}
+      </LabFiles>
     </li>
   );
 }
@@ -791,17 +817,22 @@ async function uploadAll(labCaseId: string, files: File[], onProgress: (what: st
   return sent;
 }
 
-/** A lab case's files: click one to download it, attach more, remove one. */
+/**
+ * A lab case's files: click one to download it, remove one, attach more.
+ * `children` are the case's other actions, kept on one row with Attach.
+ */
 function LabFiles({
   labCase,
   can,
   act,
   onChanged,
+  children,
 }: {
   labCase: LabCase;
   can: WorkCasePanelProps["can"];
   act: Act;
   onChanged: WorkCasePanelProps["onChanged"];
+  children?: ReactNode;
 }) {
   const picker = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<string | null>(null);
@@ -851,7 +882,8 @@ function LabFiles({
         );
       })}
       {canEdit && (
-        <>
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          {children}
           <input
             ref={picker}
             type="file"
@@ -875,7 +907,7 @@ function LabFiles({
             <FaPaperclip className="me-1 text-[10px]" />
             {uploading ? `Uploading ${uploading}…` : "Attach scan, photo or PDF"}
           </Button>
-        </>
+        </div>
       )}
     </div>
   );

@@ -12,7 +12,7 @@ import { safeStorage } from "@/lib/browser-compat";
 import { useTranslation } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
 import { PlanQuoteBand } from "@/components/chart/PlanQuoteBand";
-import { WorkCasePanel, WorkCaseSummary } from "@/components/chart/WorkCasePanel";
+import { WorkCasePanel, WorkCaseToggle } from "@/components/chart/WorkCasePanel";
 import { useWorkCases } from "@/components/chart/useWorkCases";
 import type { Plan } from "@/components/billing/quote-doc";
 import AdminSidebar from "@/components/ui/AdminSidebar";
@@ -65,7 +65,6 @@ import {
   FaList,
   FaChevronRight,
   FaUserClock,
-  FaUserFriends,
 } from "react-icons/fa";
 import { useSignOut } from "@/lib/auth/useSignOut";
 import { deleteEach } from "@/lib/api/bulk";
@@ -243,6 +242,24 @@ interface ChartData {
   history: ChartHistoryEntry[];
   /** The estimate, computed from these same rows by the API. */
   plan: Plan | null;
+}
+
+/**
+ * The note under a procedure, or null when it only repeats the row: the API
+ * writes "Crown on tooth 26 (planned)" or "Tooth 31 recorded as missing"
+ * when nobody typed a note, and the row already says all of that.
+ */
+function typedNote(h: ChartHistoryEntry): string | null {
+  const note = h.notes.trim();
+  if (!note) return null;
+  const onTooth = h.tooth ? ` on tooth ${h.tooth}` : "";
+  const automatic = [
+    h.procedure,
+    `${h.procedure}${onTooth}`,
+    `${h.procedure}${onTooth} (planned)`,
+    `Tooth ${h.tooth} recorded as missing`,
+  ];
+  return automatic.includes(note) ? null : note;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2335,7 +2352,7 @@ export default function PatientsPage() {
                                   <Fragment key={h.id}>
                                   <tr
                                     id={`history-row-${h.id}`}
-                                    className={`transition-colors hover:bg-gray-50 ${completeSelection.includes(h.id) ? "bg-green-50/60" : ""} ${focusHistoryId === h.id ? "bg-amber-50 ring-2 ring-inset ring-amber-300" : ""}`}
+                                    className={`transition-colors hover:bg-gray-50 ${openCaseId === h.id ? "bg-brand-50/40" : ""} ${completeSelection.includes(h.id) ? "bg-green-50/60" : ""} ${focusHistoryId === h.id ? "bg-amber-50 ring-2 ring-inset ring-amber-300" : ""}`}
                                   >
                                     <td className="py-2.5 pl-4 pr-1">
                                       {isCompletable(h) && (
@@ -2351,8 +2368,10 @@ export default function PatientsPage() {
                                     <td className="py-2.5 px-3 font-bold text-brand">{h.tooth}</td>
                                     <td className="py-2.5 px-3 text-gray-900">
                                       {procedureLabel(h.status, h.procedure)}
-                                      {h.notes && h.notes !== h.procedure && (
-                                        <span className="block text-xs text-gray-500 truncate max-w-[240px]">{h.notes}</span>
+                                      {typedNote(h) && (
+                                        <span className="block text-xs text-gray-500 truncate max-w-[240px]" title={typedNote(h) ?? undefined}>
+                                          {typedNote(h)}
+                                        </span>
                                       )}
                                     </td>
                                     <td className="py-2.5 px-3">
@@ -2364,9 +2383,15 @@ export default function PatientsPage() {
                                         <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-medium">{t("dentalChart.completed")}</span>
                                       )}
                                     </td>
-                                    <td className="py-2.5 px-3 text-gray-600 whitespace-nowrap">
-                                      {h.doctor || "—"}
-                                      <WorkCaseSummary work={workCases.forRecord(h.id)} />
+                                    <td className="py-2.5 px-3 text-gray-600">
+                                      <span className="whitespace-nowrap">{h.doctor || "—"}</span>
+                                      {h.status !== "missing" && (
+                                        <WorkCaseToggle
+                                          work={workCases.forRecord(h.id)}
+                                          open={openCaseId === h.id}
+                                          onToggle={() => setOpenCaseId((id) => (id === h.id ? null : h.id))}
+                                        />
+                                      )}
                                     </td>
                                     {/*
                                       No money on the chart. This column only
@@ -2392,24 +2417,14 @@ export default function PatientsPage() {
                                       )}
                                     </td>
                                     <td className="py-2.5 px-3">
+                                      {/* Fixed slots: the status action, then the bin (or its
+                                          empty place), so every row lines up. */}
                                       <div className="flex items-center justify-end gap-1.5">
-                                        {h.status !== "missing" && (
-                                          <Button
-                                            size="sm"
-                                            variant="outline"
-                                            className="h-7 px-2 text-xs whitespace-nowrap"
-                                            aria-expanded={openCaseId === h.id}
-                                            title="The doctors who did this work, and its lab case"
-                                            onClick={() => setOpenCaseId((id) => (id === h.id ? null : h.id))}
-                                          >
-                                            <FaUserFriends className="mr-1 rtl:mr-0 rtl:ml-1" /> Team & lab
-                                          </Button>
-                                        )}
                                         {can("records:edit") && isCompletable(h) && (
                                           <Button
                                             size="sm"
                                             variant="outline"
-                                            className="h-7 px-2 text-xs text-green-700 border-green-300 hover:bg-green-50 whitespace-nowrap"
+                                            className="h-7 min-w-[8.5rem] justify-center px-2 text-xs text-green-700 border-green-300 hover:bg-green-50 whitespace-nowrap"
                                             onClick={() => openCompleteModal([h.id])}
                                           >
                                             <FaCheckCircle className="mr-1" /> {t("dentalChart.complete")}
@@ -2419,7 +2434,7 @@ export default function PatientsPage() {
                                           <Button
                                             size="sm"
                                             variant="outline"
-                                            className="h-7 px-2 text-xs text-amber-700 border-amber-300 hover:bg-amber-50 whitespace-nowrap"
+                                            className="h-7 min-w-[8.5rem] justify-center px-2 text-xs text-amber-700 border-amber-300 hover:bg-amber-50 whitespace-nowrap"
                                             disabled={reopeningRecordId === h.id}
                                             title={t("dentalChart.reopenHint")}
                                             onClick={() => handleReopenRecord(h)}
@@ -2432,13 +2447,14 @@ export default function PatientsPage() {
                                             {t("dentalChart.reopen")}
                                           </Button>
                                         )}
-                                        {can("records:delete") && (h.status === "planned" || h.status === "missing") && !h.billed && (
+                                        {can("records:delete") && (h.status === "planned" || h.status === "missing") && !h.billed ? (
                                           <button
                                             type="button"
                                             onClick={() => handleRemoveRecord(h.id)}
                                             disabled={removingRecordId === h.id}
                                             title={t("dentalChart.removePlan")}
-                                            className="p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-gray-100 disabled:opacity-40"
+                                            aria-label={t("dentalChart.removePlan")}
+                                            className="inline-flex size-7 shrink-0 items-center justify-center rounded text-gray-400 hover:text-red-500 hover:bg-gray-100 disabled:opacity-40"
                                           >
                                             {removingRecordId === h.id ? (
                                               <span className="block w-3 h-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
@@ -2446,6 +2462,8 @@ export default function PatientsPage() {
                                               <FaTrash className="text-xs" />
                                             )}
                                           </button>
+                                        ) : (
+                                          <span aria-hidden className="size-7 shrink-0" />
                                         )}
                                       </div>
                                     </td>
