@@ -582,7 +582,7 @@ function CustomReminderModal({
     setBodyEn(d.body_en);
     setBodyAr(d.body_ar);
     if (d.audience) {
-      setAudienceQuery({ sql: d.audience.sql, summary: d.audience.summary, steps: d.audience.steps });
+      setAudienceQuery({ ref: d.audience.ref, summary: d.audience.summary, steps: d.audience.steps });
       setAudiencePreview({ count: d.audience.count, sample: d.audience.sample });
     } else {
       setAudienceQuery(null);

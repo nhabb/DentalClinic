@@ -124,9 +124,13 @@ export const groupMatch = (g: ConditionGroup): Match => ("any" in g ? "any" : "a
 /** How the top-level conditions combine. */
 export type Match = "all" | "any";
 
-/** The audience as a query the assistant wrote, explained for the clinic (the SQL runs on the API under its read-only boundary). */
+/**
+ * The audience as a query the assistant wrote, explained for the clinic. The
+ * page never sees the SQL: `ref` is the query sealed by the API, handed back
+ * as it is to preview or save the rule.
+ */
 export interface AudienceQuery {
-  sql: string;
+  ref: string;
   summary: string;
   steps: string[];
 }
@@ -369,8 +373,8 @@ export interface ChatReply {
 }
 export const chatCustomReminder = (messages: ChatTurn[]) =>
   request<ChatReply>("/api/whatsapp/custom-reminders/chat", json("POST", { messages }));
-export const previewAudience = (sql: string) =>
-  request<AudiencePreview>("/api/whatsapp/custom-reminders/audience-preview", json("POST", { sql }));
+export const previewAudience = (ref: string) =>
+  request<AudiencePreview>("/api/whatsapp/custom-reminders/audience-preview", json("POST", { ref }));
 
 export const runNow = () => request<RunResult>("/api/whatsapp/run", json("POST", {}));
 export const retryMessage = (id: number | string) =>

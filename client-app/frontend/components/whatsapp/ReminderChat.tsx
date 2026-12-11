@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FaCheck, FaChevronDown, FaMagic, FaPaperPlane, FaUsers } from "react-icons/fa";
+import { FaCheck, FaMagic, FaPaperPlane, FaUsers } from "react-icons/fa";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/FormField";
@@ -103,17 +103,16 @@ export function ReminderChat({ onProposal }: { onProposal: (draft: ChatProposal,
   );
 }
 
-/** Who a query reaches, for someone who will never read SQL: the sentence, the steps, the count and the names, and the query folded away. */
+/** Who a query reaches, for someone who will never read SQL: the sentence, the steps, the count and the names. The query itself never reaches the page, only its sealed ref. */
 export function AudienceCard({ audience, preview, onClear }: { audience: AudienceQuery; preview: AudiencePreview | null; onClear?: () => void }) {
   const [loaded, setLoaded] = useState<AudiencePreview | null>(preview);
   const [failed, setFailed] = useState("");
-  const [showSql, setShowSql] = useState(false);
   useEffect(() => {
     setLoaded(preview);
     setFailed("");
     if (preview) return;
     let gone = false;
-    previewAudience(audience.sql)
+    previewAudience(audience.ref)
       .then((p) => {
         if (!gone) setLoaded(p);
       })
@@ -123,7 +122,7 @@ export function AudienceCard({ audience, preview, onClear }: { audience: Audienc
     return () => {
       gone = true;
     };
-  }, [audience.sql, preview]);
+  }, [audience.ref, preview]);
 
   return (
     <div className="space-y-3 rounded-2xl border border-leaf-200 bg-leaf-50/50 p-3">
@@ -170,11 +169,6 @@ export function AudienceCard({ audience, preview, onClear }: { audience: Audienc
           <span className="text-ink-500">Counting who matches today…</span>
         )}
       </div>
-      <button type="button" onClick={() => setShowSql((v) => !v)} className="inline-flex items-center gap-1 text-xs text-ink-500 hover:text-ink-700" aria-expanded={showSql}>
-        <FaChevronDown className={cn("size-3 transition-transform", showSql && "rotate-180")} aria-hidden />
-        Technical details
-      </button>
-      {showSql && <pre className="max-h-48 overflow-auto rounded-lg bg-ink-900 p-3 text-xs text-ink-100" dir="ltr">{audience.sql}</pre>}
     </div>
   );
 }
