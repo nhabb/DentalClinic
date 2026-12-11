@@ -48,7 +48,7 @@ function Figure({
   );
 }
 
-/** How much of what was billed has been paid, as a bar the eye reads at once. */
+/** How much of what was invoiced has been paid, as a bar the eye reads at once. */
 function PaidBar({ paid, billed }: { paid: number; billed: number }) {
   if (billed <= 0) return null;
   const pct = Math.max(0, Math.min(100, Math.round((paid / billed) * 100)));
@@ -59,7 +59,7 @@ function PaidBar({ paid, billed }: { paid: number; billed: number }) {
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-label={`${pct}% of what was billed is paid`}
+      aria-label={`${pct}% of what was invoiced is paid`}
     >
       <div
         className={cn("h-full rounded-full", pct >= 100 ? "bg-leaf-500" : "bg-leaf-400")}
@@ -82,7 +82,7 @@ export function summarySentence(
     // Billed, paid, owed: the three numbers a person wants, in that order,
     // so "owes" is never read without the two it comes from.
     parts.push(
-      `${MONEY_WORD.billed} $${money(figures.billed)}, ${MONEY_WORD.paid.toLowerCase()} $${money(figures.applied)}, owes $${money(figures.due_now)} on ${owed.length} ${owed.length === 1 ? "bill" : "bills"}` +
+      `${MONEY_WORD.billed} $${money(figures.billed)}, ${MONEY_WORD.paid.toLowerCase()} $${money(figures.applied)}, owes $${money(figures.due_now)} on ${owed.length} ${owed.length === 1 ? "invoice" : "invoices"}` +
         (late.length > 0
           ? `, ${late.length === 1 ? "one" : late.length} overdue by ${Math.max(...late.map(daysOverdue))} days`
           : ""),
@@ -90,11 +90,11 @@ export function summarySentence(
   } else if (figures.billed > 0) {
     parts.push(`${MONEY_WORD.billed} $${money(figures.billed)} and paid in full`);
   } else {
-    parts.push("Nothing billed yet");
+    parts.push("Nothing invoiced yet");
   }
   if (figures.credit_held > 0) parts.push(`$${money(figures.credit_held)} ${MONEY_WORD.prepaid.toLowerCase()}`);
   if (planFigures && planFigures.unbilled_value > 0) {
-    parts.push(`$${money(planFigures.unbilled_value)} of the plan ${MONEY_WORD.notYetBilled.toLowerCase()}`);
+    parts.push(`$${money(planFigures.unbilled_value)} of the quote ${MONEY_WORD.notYetBilled.toLowerCase()}`);
   }
   return parts.join(" · ") + ".";
 }
@@ -120,8 +120,8 @@ export function MoneySummary({
     figures.received <= 0
       ? "nothing received yet"
       : prepaid > 0
-        ? `$${money(figures.applied)} on bills · $${money(prepaid)} ${MONEY_WORD.prepaid.toLowerCase()}`
-        : "all of it on bills";
+        ? `$${money(figures.applied)} applied to invoices · $${money(prepaid)} ${MONEY_WORD.prepaid.toLowerCase()}`
+        : "all of it applied to invoices";
 
   return (
     <section className="space-y-3">
@@ -149,7 +149,7 @@ export function MoneySummary({
           }
         />
         <Figure
-          label={`Total ${MONEY_WORD.paid.toLowerCase()}`}
+          label={MONEY_WORD.received}
           value={`$${money(figures.received)}`}
           accent="leaf"
           detail={paidDetail}
@@ -168,12 +168,12 @@ export function MoneySummary({
           detail={
             figures.billed > 0 ? (
               <>
-                on {billCount} {billCount === 1 ? "bill" : "bills"} · ${money(figures.applied)}{" "}
+                on {billCount} {billCount === 1 ? "invoice" : "invoices"} · ${money(figures.applied)}{" "}
                 {MONEY_WORD.paid.toLowerCase()}
                 <PaidBar paid={figures.applied} billed={figures.billed} />
               </>
             ) : (
-              "no bill issued yet"
+              "no invoice issued yet"
             )
           }
           badges={
@@ -195,8 +195,8 @@ export function MoneySummary({
           detail={
             planValue > 0
               ? unbilled > 0
-                ? `of the $${money(planValue)} plan`
-                : `the whole $${money(planValue)} plan is billed`
+                ? `of the $${money(planValue)} quote`
+                : `the whole $${money(planValue)} quote is invoiced`
               : "nothing planned yet"
           }
         />

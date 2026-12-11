@@ -12,19 +12,27 @@ import type { BadgeTone } from "@/components/ui/Badge";
  *
  * The set below is deliberately made of pairs, each with its opposite:
  *
- *     Plan total   the whole course of treatment
- *     Billed       what the invoices came to      <-> Not yet billed
- *     Paid         money in, net of refunds       <-> Unpaid
- *     Prepaid      money in that is on no bill yet. It used to be "credit on
- *                  account" in one place and "balance" in another; to a
- *                  normal person a balance is what you owe, so the word is
- *                  gone from every screen.
+ *     Quote total  the priced course of treatment (it was also "Plan total")
+ *     Invoiced     what the invoices came to      <-> Not yet invoiced
+ *     Received     money the patient handed over, net of refunds
+ *     Applied      the part of it put on invoices
+ *     Paid         of an invoice only: what was applied to it <-> Unpaid
+ *     Prepaid      money received that is on no invoice yet. It used to be
+ *                  "credit on account" in one place and "balance" in another;
+ *                  to a normal person a balance is what you owe, so the word
+ *                  is gone from every screen.
  *     Receive payment / Refund   the two money acts, named as the desk
  *                  names them: money came in, money went back
- *     Replace bill / Replaces / Replaced by   the chain a corrected bill makes
+ *     Replace invoice / Replaces / Replaced by   the chain a corrected invoice makes
  *
- * Paid and Unpaid are used of one bill, of one patient and of the whole
- * clinic. That is not drift: the scope is said by where they sit — a bill row,
+ * Invoice, never "bill", for what a patient is charged (2026-12-11): a bill is
+ * what a supplier sends the clinic, and Expenses keeps that word. Money
+ * received is Received, never "Total paid": Paid had come to mean two things.
+ * The database comments and the AI assistant use the same words (backend
+ * migration 20261211130000_money_glossary_comments).
+ *
+ * Paid and Unpaid are used of one invoice, of one patient and of the whole
+ * clinic. That is not drift: the scope is said by where they sit — an invoice row,
  * a patient's file, or under the "Across the clinic" heading. Synonyms are
  * what made scope unreadable, not repetition.
  *
@@ -36,16 +44,18 @@ import type { BadgeTone } from "@/components/ui/Badge";
  */
 
 export const MONEY_WORD = {
-  planTotal: "Plan total",
-  notYetBilled: "Not yet billed",
-  billed: "Billed",
+  planTotal: "Quote total",
+  notYetBilled: "Not yet invoiced",
+  billed: "Invoiced",
   paid: "Paid",
   unpaid: "Unpaid",
   prepaid: "Prepaid",
-  billTotal: "Bill total",
+  received: "Received",
+  applied: "Applied",
+  billTotal: "Invoice total",
   acrossTheClinic: "Across the clinic",
-  bills: "Bills",
-  replaceBill: "Replace bill",
+  bills: "Invoices",
+  replaceBill: "Replace invoice",
   replaces: "Replaces",
   replacedBy: "Replaced by",
   quote: "Quote",
@@ -80,8 +90,8 @@ export type PlanLineState =
 
 export const PLAN_STATE_LABEL: Record<PlanLineState, string> = {
   planned: "Planned",
-  done: "Done, not billed",
-  billed: "Billed",
+  done: "Done, not invoiced",
+  billed: "Invoiced",
   part_paid: "Part paid",
   paid: "Paid",
 };
@@ -96,7 +106,7 @@ export const PLAN_STATE_TONE: Record<PlanLineState, BadgeTone> = {
   paid: "leaf",
 };
 
-/** Is this line frozen on a bill? Never test the state by name for this. */
+/** Is this line frozen on an invoice? Never test the state by name for this. */
 export const isBilledState = (state: PlanLineState): boolean =>
   state === "billed" || state === "part_paid" || state === "paid";
 

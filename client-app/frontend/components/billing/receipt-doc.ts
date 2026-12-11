@@ -19,9 +19,9 @@ export type ReceiptStatus =
   | "refunded";
 
 export const RECEIPT_STATUS_LABEL: Record<ReceiptStatus, string> = {
-  open: "Open",
-  partly_used: "Partly used",
-  used: "Used",
+  open: "Not applied",
+  partly_used: "Partly applied",
+  used: "Applied",
   partly_refunded: "Partly refunded",
   refunded: "Refunded",
 };
@@ -135,7 +135,7 @@ export function printReceipt(r: ReceiptRow) {
   const applied = r.allocations
     .map(
       (a) =>
-        `<tr><td>Applied to ${esc(a.invoice?.invoice_number ?? "a bill")}</td><td class="r">${money(a.amount)}</td></tr>`,
+        `<tr><td>Applied to ${esc(a.invoice?.invoice_number ?? "an invoice")}</td><td class="r">${money(a.amount)}</td></tr>`,
     )
     .join("");
   const refunds = r.refunds

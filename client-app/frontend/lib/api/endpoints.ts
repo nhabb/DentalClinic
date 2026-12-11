@@ -204,6 +204,41 @@ export const ENDPOINTS = {
   },
 
   // ============================================
+  // TEAM & LAB (who did chart work, its lab cases; staff only, no cost)
+  // ============================================
+  // The chart's "Team & lab" section; wrappers in lib/api/work-case.ts.
+  // Lab cost and an outside doctor's fee come back empty without pricing:read.
+  WORK_CASE: {
+    /** GET (records:read) - the clinic doctors who helped with each of a patient's records */
+    HELPERS: (patientId: string | number) => `/api/patient-work/helpers/${patientId}`,
+    /** POST (records:edit) { user_id } - list a clinic doctor on a record */
+    ADD_HELPER: (recordId: string | number) => `/api/patient-work/records/${recordId}/helpers`,
+    /** DELETE (records:edit) - take them off */
+    REMOVE_HELPER: (recordId: string | number, userId: string | number) =>
+      `/api/patient-work/records/${recordId}/helpers/${userId}`,
+    /** GET ?patient_id (specialists:read); POST (specialists:create) - outside doctors, linked by record_id */
+    CONSULTATIONS: "/api/consultations",
+    /** PATCH (specialists:edit); DELETE (specialists:delete) */
+    CONSULTATION: (id: string | number) => `/api/consultations/${id}`,
+    /** GET (specialists:read); POST (specialists:create) - the outside doctors the clinic works with */
+    SPECIALISTS: "/api/specialists",
+    /** GET ?patient_id (lab:read); POST (lab:create) - lab cases, linked by record_id */
+    LAB_CASES: "/api/lab-orders",
+    /** PATCH (lab:edit) { status } dates the step itself; DELETE (lab:delete), its files too */
+    LAB_CASE: (id: string | number) => `/api/lab-orders/${id}`,
+    /** POST (lab:edit) { file_name, size_bytes } - a one-time link into the private bucket lab-files */
+    LAB_FILE_UPLOAD_URL: (id: string | number) => `/api/lab-orders/${id}/files/upload-url`,
+    /** POST (lab:edit) { path, file_name } - keep a finished upload with the case */
+    LAB_FILES: (id: string | number) => `/api/lab-orders/${id}/files`,
+    /** GET (lab:read) - a download link valid for five minutes */
+    LAB_FILE_DOWNLOAD: (id: string | number, fileId: string | number) => `/api/lab-orders/${id}/files/${fileId}/download`,
+    /** DELETE (lab:edit) - the row and its bytes */
+    LAB_FILE: (id: string | number, fileId: string | number) => `/api/lab-orders/${id}/files/${fileId}`,
+    /** GET (lab:read); POST (lab:create) - the labs the clinic works with */
+    LABS: "/api/labs",
+  },
+
+  // ============================================
   // EXPENSES (what the clinic pays)
   // ============================================
   EXPENSES: {

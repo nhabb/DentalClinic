@@ -68,8 +68,8 @@ export function PaymentsSection({ receipts, prepaid, onReceive, onRefund }: Prop
     >
       {receipts.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
-          Nothing received yet. A payment pays their unpaid bills oldest first; anything beyond
-          that stays {MONEY_WORD.prepaid.toLowerCase()} for the next bill.
+          Nothing received yet. A payment pays their unpaid invoices oldest first; anything beyond
+          that stays {MONEY_WORD.prepaid.toLowerCase()} for the next invoice.
         </div>
       ) : (
         <ul className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-200">
@@ -111,10 +111,10 @@ export function PaymentsSection({ receipts, prepaid, onReceive, onRefund }: Prop
                       ? r.reason
                       : [
                           ...r.allocations.map(
-                            (a) => `$${money(a.amount)} → ${a.invoice?.invoice_number ?? "a bill"}`,
+                            (a) => `$${money(a.amount)} → ${a.invoice?.invoice_number ?? "an invoice"}`,
                           ),
                           ...r.refunds.map((f) => `−$${money(f.amount)} refunded (${f.document_number})`),
-                        ].join(" · ") || `${MONEY_WORD.prepaid}: not on a bill yet`}
+                        ].join(" · ") || `${MONEY_WORD.prepaid}: not on an invoice yet`}
                     {r.kind === "payment" && r.notes && ` · ${r.notes}`}
                   </div>
                 </div>

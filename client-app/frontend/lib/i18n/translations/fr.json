@@ -368,12 +368,14 @@
     ]
   },
   "money": {
-    "planTotal": "Total du plan",
+    "planTotal": "Total du devis",
     "notYetBilled": "Pas encore facturé",
     "billed": "Facturé",
     "paid": "Payé",
     "unpaid": "Impayé",
     "prepaid": "Prépayé",
+    "received": "Encaissé",
+    "applied": "Imputé",
     "billTotal": "Total de la facture",
     "acrossTheClinic": "Dans toute la clinique",
     "bills": "Factures",

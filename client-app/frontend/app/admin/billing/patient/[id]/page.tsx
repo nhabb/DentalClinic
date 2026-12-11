@@ -107,7 +107,7 @@ export default function PatientMoneyPage() {
             )
           }
           title={file?.patient.label ?? (loading ? "…" : "Patient")}
-          subtitle="Plan and quote, bills, payments and history, in one place"
+          subtitle="Quote, invoices, payments and history, in one place"
           actions={[
             { key: "chart", label: "Open the chart", icon: <FaTooth />, href: `/admin/patients?patient=${patientId}&tab=chart` },
             { key: "billing", label: "All bills", icon: <FaFileInvoiceDollar />, href: "/admin/billing" },
@@ -127,7 +127,7 @@ export default function PatientMoneyPage() {
               />
               <div className="text-center">
                 <Button variant="outline" onClick={() => router.push("/admin/billing")}>
-                  Back to bills
+                  Back to invoices
                 </Button>
               </div>
             </div>

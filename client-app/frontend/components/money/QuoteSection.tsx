@@ -293,7 +293,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
   const meta = plan
     ? [
         plan.quote_number,
-        `${plan.counts.planned} planned · ${plan.counts.done} done · ${plan.counts.billed} on a bill`,
+        `${plan.counts.planned} planned · ${plan.counts.done} done · ${plan.counts.billed} on an invoice`,
         plan.accepted_at
           ? `Agreed ${formatDateBeirut(plan.accepted_at)}${plan.agreement_stale ? " · plan changed since" : ""}`
           : "Not agreed yet",
@@ -358,7 +358,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
 
   return (
     <>
-      <SectionCard id="quote" title="Plan and quote" icon={<FaClipboardList />} meta={meta} acts={acts}>
+      <SectionCard id="quote" title="Quote" icon={<FaClipboardList />} meta={meta} acts={acts}>
         {!plan || lines.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
             Nothing is planned for this patient yet. Plan the work on their chart; it appears
@@ -414,8 +414,8 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
 
             {editing && (
               <p className="text-xs text-ink-500">
-                Type the new prices, Enter moves to the next line, then press Save. A line on a
-                bill (lock) is saved by reissuing that bill with its new prices, after a confirm.
+                Type the new prices, Enter moves to the next line, then press Save. A line on an
+                invoice (lock) is saved by reissuing that invoice with its new prices, after a confirm.
               </p>
             )}
 
@@ -451,7 +451,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
                         {l.locked && (
                           <FaLock
                             className="text-[10px] text-ink-400"
-                            title={`On ${l.invoice_number ?? "a bill"} — a new price reissues that bill`}
+                            title={`On ${l.invoice_number ?? "an invoice"} — a new price reissues that invoice`}
                           />
                         )}
                         <span className="text-ink-400">$</span>
@@ -469,7 +469,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
                               focusNextPrice(e.currentTarget);
                             }
                           }}
-                          aria-label={`Price for ${l.procedure}${l.locked ? `, on ${l.invoice_number ?? "a bill"}` : ""}`}
+                          aria-label={`Price for ${l.procedure}${l.locked ? `, on ${l.invoice_number ?? "an invoice"}` : ""}`}
                           className={cn(
                             "w-24 rounded-lg border px-2 py-1 text-end text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/30",
                             invalid
@@ -493,7 +493,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
                         {l.locked && (
                           <FaLock
                             className="text-[10px] text-ink-400"
-                            title={`On ${l.invoice_number ?? "a bill"}: its price belongs to that bill`}
+                            title={`On ${l.invoice_number ?? "an invoice"}: its price belongs to that invoice`}
                           />
                         )}
                       </span>

@@ -181,9 +181,9 @@ export default function BillingPage() {
       <div className="flex-1 flex flex-col min-w-0">
         <AdminPageHeader
           title={t("billing.title")}
-          subtitle="Every bill in the clinic. Open one to work on that patient's money."
+          subtitle="Every invoice in the clinic. Open one to work on that patient's money."
           onAdd={can("billing:create") ? () => setShowBuilder(true) : undefined}
-          addLabel="New bill"
+          addLabel="New invoice"
           actions={[
             { key: "dashboard", label: t("billing.goToDashboard"), icon: <FaChartLine />, href: "/admin" },
             { key: "analytics", label: "View analytics", icon: <FaFileInvoiceDollar />, href: "/admin/billing/analytics" },
@@ -206,7 +206,7 @@ export default function BillingPage() {
               </div>
               <p className="mb-8 text-xs text-ink-500">
                 {clinicFigures && clinicFigures.creditHeld > 0
-                  ? `Of what came in, $${clinicFigures.creditHeld.toFixed(2)} is ${MONEY_WORD.prepaid.toLowerCase()} — money no bill has claimed yet. The Payments page lists who holds it.`
+                  ? `Of what came in, $${clinicFigures.creditHeld.toFixed(2)} is ${MONEY_WORD.prepaid.toLowerCase()} — money no invoice has claimed yet. The Payments page lists who holds it.`
                   : `${MONEY_WORD.billed} less ${MONEY_WORD.paid.toLowerCase()} is what is ${MONEY_WORD.unpaid.toLowerCase()}; nobody has ${MONEY_WORD.prepaid.toLowerCase()} money.`}
               </p>
 
@@ -245,7 +245,7 @@ export default function BillingPage() {
                     <table className="w-full text-sm">
                       <thead className="bg-gray-50/80 border-b border-gray-200">
                         <tr>
-                          {["Bill", t("billing.colPatient"), t("billing.colDate"), "Due", t("billing.colProcedures"), MONEY_WORD.billTotal, MONEY_WORD.paid, MONEY_WORD.unpaid, t("billing.colStatus")].map((h) => (
+                          {["Invoice", t("billing.colPatient"), t("billing.colDate"), "Due", t("billing.colProcedures"), MONEY_WORD.billTotal, MONEY_WORD.paid, MONEY_WORD.unpaid, t("billing.colStatus")].map((h) => (
                             <th key={h} className="px-5 py-3 text-start text-[11px] font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
                               {h}
                             </th>

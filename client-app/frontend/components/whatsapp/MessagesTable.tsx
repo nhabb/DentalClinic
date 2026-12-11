@@ -34,7 +34,7 @@ const KINDS = [
   ["appointment_day_before", "Day-before reminders"],
   ["appointment_morning_of", "Morning reminders"],
   ["booking_confirmation", "Confirmations"],
-  ["unpaid_bill", "Bill reminders"],
+  ["unpaid_bill", "Invoice reminders"],
   ["recall", "Check-up recalls"],
   ["staff_daily", "Doctors' days"],
   ["custom", "Your own reminders"],
@@ -261,7 +261,7 @@ export function MessagesTable({ enabled, connected, anyRuleOn, canSend, status, 
                       )}
                       {m.invoice_number && m.patient_id && (
                         <Link href={`/admin/billing/patient/${m.patient_id}?bill=${m.invoice_id}`} className="block text-xs text-brand-700 hover:underline">
-                          Bill {m.invoice_number}
+                          Invoice {m.invoice_number}
                         </Link>
                       )}
                     </td>

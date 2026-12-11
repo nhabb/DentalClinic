@@ -153,11 +153,11 @@ export function printPlan(plan: Plan, patientName?: string) {
       ? `<p class="meta">${plan.totals.unpriced_count} item(s) have not been priced yet and are not in the total.</p>`
       : "";
   w.document
-    .write(`<!doctype html><html><head><title>Treatment plan ${esc(plan.quote_number ?? "")}</title>
+    .write(`<!doctype html><html><head><title>Treatment quote ${esc(plan.quote_number ?? "")}</title>
     <style>body{font-family:system-ui,sans-serif;padding:32px;color:#1e2533}h1{font-size:22px;margin:0 0 4px}
     table{width:100%;border-collapse:collapse;margin-top:16px}td,th{padding:8px;border-bottom:1px solid #dfe6f1;text-align:left}
     tfoot td{font-weight:700;border-top:2px solid #1e2533}small{color:#6d7d97}.meta{color:#6d7d97;font-size:13px}</style></head><body>
-    <h1>Treatment plan</h1>
+    <h1>Treatment quote</h1>
     <div class="meta">${esc(plan.quote_number ?? "")} · ${formatDateBeirut(new Date().toISOString())}${
       plan.accepted_at && !plan.agreement_stale
       ? ` · agreed ${formatDateBeirut(plan.accepted_at)}`
@@ -174,7 +174,7 @@ export function printPlan(plan: Plan, patientName?: string) {
     </tfoot></table>
     ${plan.notes ? `<p>${esc(plan.notes)}</p>` : ""}
     ${unpriced}
-    <p class="meta">This is an estimate of planned treatment, not an invoice. A plan changes as treatment goes on; work already billed is charged at the price on its invoice.</p>
+    <p class="meta">This quote is an estimate of planned treatment, not an invoice. It changes as treatment goes on; work already invoiced is charged at the price on its invoice.</p>
     <script>window.print()</script></body></html>`);
   w.document.close();
 }

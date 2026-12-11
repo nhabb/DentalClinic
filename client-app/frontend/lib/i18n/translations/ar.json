@@ -368,12 +368,14 @@
     ]
   },
   "money": {
-    "planTotal": "إجمالي الخطة",
+    "planTotal": "إجمالي عرض السعر",
     "notYetBilled": "لم تُفوتر بعد",
     "billed": "مفوتر",
     "paid": "مدفوع",
     "unpaid": "غير مدفوع",
     "prepaid": "مدفوع مسبقًا",
+    "received": "المستلم",
+    "applied": "المطبّق على الفواتير",
     "billTotal": "إجمالي الفاتورة",
     "acrossTheClinic": "على مستوى العيادة",
     "bills": "الفواتير",

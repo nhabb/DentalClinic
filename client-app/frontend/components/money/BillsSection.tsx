@@ -164,7 +164,7 @@ export function BillsSection({
         setConfirmError(err.message ?? "The deletion was refused.");
         return;
       }
-      toast.success(confirm.kind === "invoice" ? "Bill deleted." : "Payment row removed.");
+      toast.success(confirm.kind === "invoice" ? "Invoice deleted." : "Payment row removed.");
       setConfirm(null);
       await reload(true);
     } catch {
@@ -177,8 +177,8 @@ export function BillsSection({
   const live = invoices.filter(isLive);
   const meta =
     invoices.length === 0
-      ? "No bill yet"
-      : `${live.length} ${live.length === 1 ? "bill" : "bills"}${
+      ? "No invoice yet"
+      : `${live.length} ${live.length === 1 ? "invoice" : "invoices"}${
           invoices.length > live.length ? ` · ${invoices.length - live.length} cancelled` : ""
         }`;
 
@@ -192,14 +192,14 @@ export function BillsSection({
         acts={
           canCreate ? (
             <Button size="sm" onClick={() => setBuilder({ open: true, replacing: null })}>
-              <FaPlus /> New bill
+              <FaPlus /> New invoice
             </Button>
           ) : undefined
         }
       >
         {rows.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
-            This patient has never been billed. A bill is made from the work on their plan, done
+            This patient has never been invoiced. An invoice is made from the work on their quote, done
             or still planned, at the quote&apos;s prices.
           </div>
         ) : (
@@ -293,7 +293,7 @@ export function BillsSection({
                       {inv.replaces && (
                         <p className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">
                           {MONEY_WORD.replaces} <strong>{inv.replaces.invoice_number}</strong>, cancelled when this
-                          bill was issued.
+                          invoice was issued.
                         </p>
                       )}
                       {inv.notes && <p className="text-sm italic text-ink-600">{inv.notes}</p>}
@@ -346,7 +346,7 @@ export function BillsSection({
                       {inv.invoice_payments.length > 0 && (
                         <div className="space-y-1.5">
                           <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-500">
-                            Money on this bill
+                            Money on this invoice
                           </h4>
                           {inv.invoice_payments.map((p: InvoicePayment) => (
                             <div
@@ -402,7 +402,7 @@ export function BillsSection({
                           <Button
                             size="sm"
                             variant="ghost"
-                            title="Cancel this bill and issue a corrected one in its place; money on it moves across"
+                            title="Cancel this invoice and issue a corrected one in its place; money on it moves across"
                             onClick={() => setBuilder({ open: true, replacing: inv })}
                           >
                             <FaExchangeAlt /> {MONEY_WORD.replaceBill}
@@ -410,7 +410,7 @@ export function BillsSection({
                         )}
                         {canEdit && isLive(inv) && (
                           <Button size="sm" variant="ghost" onClick={() => setCancelling(inv)}>
-                            <FaBan /> Cancel bill
+                            <FaBan /> Cancel invoice
                           </Button>
                         )}
                         {canDelete && inv.invoice_payments.length === 0 && (
@@ -418,10 +418,10 @@ export function BillsSection({
                             size="sm"
                             variant="ghost"
                             className="ms-auto text-red-500 hover:text-red-700"
-                            title="For a bill issued by mistake; admin, password required"
+                            title="For an invoice issued by mistake; admin, password required"
                             onClick={() => {
                               setConfirmError("");
-                              setConfirm({ kind: "invoice", id: inv.id, label: `Bill ${inv.invoice_number}` });
+                              setConfirm({ kind: "invoice", id: inv.id, label: `Invoice ${inv.invoice_number}` });
                             }}
                           >
                             <FaTrash /> Delete
@@ -454,7 +454,7 @@ export function BillsSection({
 
       <PasswordConfirmModal
         open={!!confirm}
-        title={confirm?.kind === "payment" ? "Remove this payment row" : "Delete this bill"}
+        title={confirm?.kind === "payment" ? "Remove this payment row" : "Delete this invoice"}
         description={
           confirm
             ? `${confirm.label} will be removed permanently. Prefer a refund or a cancellation when money was actually received.`

@@ -75,7 +75,7 @@ export function MoneyTimeline({
 
     for (const r of receipts) {
       const went = r.allocations.map(
-        (a) => `$${money(a.amount)} → ${a.invoice?.invoice_number ?? "a bill"}`,
+        (a) => `$${money(a.amount)} → ${a.invoice?.invoice_number ?? "an invoice"}`,
       );
       const held = r.figures?.held ?? 0;
       if (r.kind === "payment" && held > 0) went.push(`$${money(held)} ${MONEY_WORD.prepaid.toLowerCase()}`);
@@ -102,9 +102,9 @@ export function MoneyTimeline({
         key: "plan-agreed",
         at: plan.accepted_at,
         kind: "clinical",
-        title: "Plan agreed by the patient",
+        title: "Quote agreed by the patient",
         detail: plan.agreement_stale
-          ? "The plan has changed since; give them the new quote"
+          ? "The quote has changed since; give them the new one"
           : `${MONEY_WORD.quoteTotal} $${money(plan.totals.plan)}`,
         amount: "",
       });
@@ -117,7 +117,7 @@ export function MoneyTimeline({
         at: l.date,
         kind: "clinical",
         title: l.procedure,
-        detail: [l.tooth ? `Tooth ${l.tooth}` : null, l.invoice_number ? `on ${l.invoice_number}` : "not billed yet"]
+        detail: [l.tooth ? `Tooth ${l.tooth}` : null, l.invoice_number ? `on ${l.invoice_number}` : "not invoiced yet"]
           .filter(Boolean)
           .join(" · "),
         amount: l.amount === null ? "Unpriced" : `$${money(l.amount)}`,

@@ -91,7 +91,7 @@ export function RefundPrepaidModal({ patient, onClose, onRefunded }: Props) {
       isOpen={!!patient}
       onClose={onClose}
       title={`${MONEY_WORD.refund} — ${patient.label}`}
-      description={`They have $${money(patient.prepaid)} ${MONEY_WORD.prepaid.toLowerCase()}. Money already on a bill is released by cancelling or replacing that bill.`}
+      description={`They have $${money(patient.prepaid)} ${MONEY_WORD.prepaid.toLowerCase()}. Money already on an invoice is released by cancelling or replacing that invoice.`}
       maxWidth="max-w-md"
     >
       <div className="space-y-3">

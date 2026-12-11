@@ -73,7 +73,7 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
     (async () => {
       try {
         const res = await apiFetch(`/api/billing/invoices/${reissue.invoiceId}`);
-        if (!res.ok) throw new Error(await readError(res, "Could not open that bill."));
+        if (!res.ok) throw new Error(await readError(res, "Could not open that invoice."));
         if (!cancelled) setInvoice(normalizeInvoice(await res.json()));
       } catch (e) {
         if (!cancelled) setError((e as Error).message);
@@ -111,14 +111,14 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
   const submit = async () => {
     if (!invoice) return;
     setError("");
-    if (reason.trim().length < 3) return setError("Say why the bill is reissued; it is kept on the cancelled one.");
+    if (reason.trim().length < 3) return setError("Say why the invoice is reissued; it is kept on the cancelled one.");
     setSaving(true);
     try {
       const res = await apiFetch(`/api/billing/invoices/${invoice.id}/replace`, {
         method: "POST",
         body: JSON.stringify(replaceBody(invoice, lines, reason)),
       });
-      if (!res.ok) throw new Error(await readError(res, "Could not reissue the bill."));
+      if (!res.ok) throw new Error(await readError(res, "Could not reissue the invoice."));
       const answer = await res.json();
       const drawn = (answer.paid_from_balance ?? []) as { amount: number | string }[];
       onDone({
@@ -138,13 +138,13 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
     <Modal
       isOpen={!!reissue}
       onClose={onClose}
-      title={`Reissue ${invoiceNumber ?? "the bill"} at the new prices`}
-      description="A bill the patient holds does not change: it is cancelled and issued again with the new prices, and the money received on it moves across."
+      title={`Reissue ${invoiceNumber ?? "the invoice"} at the new prices`}
+      description="An invoice the patient holds does not change: it is cancelled and issued again with the new prices, and the money received on it moves across."
       maxWidth="max-w-md"
     >
       <div className="space-y-4">
         {loading ? (
-          <p className="py-4 text-center text-sm text-gray-500">Reading the bill…</p>
+          <p className="py-4 text-center text-sm text-gray-500">Reading the invoice…</p>
         ) : invoice ? (
           <div className="space-y-1 rounded-xl border border-gray-100 bg-gray-50 p-4 text-sm">
             {changes.map((c) => (
@@ -163,7 +163,7 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
             </div>
             {invoice.amount_paid > 0 && (
               <p className="pt-1 text-xs text-gray-500">
-                ${money(invoice.amount_paid)} received on it is used on the new bill
+                ${money(invoice.amount_paid)} received on it is used on the new invoice
                 {newTotal > invoice.amount_paid
                   ? `; $${money(round2(newTotal - invoice.amount_paid))} stays ${MONEY_WORD.unpaid.toLowerCase()}.`
                   : `; what it does not need stays ${MONEY_WORD.prepaid.toLowerCase()}.`}
@@ -171,8 +171,8 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
             )}
             {unmatched.length > 0 && (
               <p className="pt-1 text-xs text-red-600">
-                {unmatched.map((c) => nameOf(c.line)).join(", ")} could not be matched on the bill. Use Replace
-                bill on the Billing page instead.
+                {unmatched.map((c) => nameOf(c.line)).join(", ")} could not be matched on the invoice. Use Replace
+                invoice on the Billing page instead.
               </p>
             )}
           </div>

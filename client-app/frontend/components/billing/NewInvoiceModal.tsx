@@ -110,8 +110,8 @@ function linesOfReplaced(inv: Invoice): DraftLine[] {
     amount: String(l.amount),
     included: true,
     hint: l.recordId
-      ? `On ${inv.invoice_number} · re-billed as it stands unless you change it`
-      : `Charge on ${inv.invoice_number} · re-billed as it stands`,
+      ? `On ${inv.invoice_number} · re-invoiced as it stands unless you change it`
+      : `Charge on ${inv.invoice_number} · re-invoiced as it stands`,
     fromReplaced: true,
   }));
 }
@@ -224,7 +224,7 @@ export function NewInvoiceModal({
         }));
         setLines(replacing ? [...linesOfReplaced(replacing), ...fromPlan] : fromPlan);
       } catch {
-        if (!cancelled) toast.error("Could not load this patient's unbilled work.");
+        if (!cancelled) toast.error("Could not load this patient's work not yet invoiced.");
       } finally {
         if (!cancelled) setLoadingWork(false);
       }
@@ -279,8 +279,8 @@ export function NewInvoiceModal({
 
   const submit = async () => {
     setError("");
-    if (!patientId) return setError("Choose the patient this bill is for.");
-    if (included.length === 0) return setError("Add at least one line to bill.");
+    if (!patientId) return setError("Choose the patient this invoice is for.");
+    if (included.length === 0) return setError("Add at least one line to invoice.");
     for (const l of included) {
       const amount = parseFloat(l.amount);
       if (Number.isNaN(amount) || amount < 0)
@@ -295,7 +295,7 @@ export function NewInvoiceModal({
     if (dueDate && dueDate < procedureDate)
       return setError("The due date cannot be before the work date.");
     if (replacing && reason.trim().length < 3)
-      return setError("Say why the bill is replaced; it is kept on the cancelled one.");
+      return setError("Say why the invoice is replaced; it is kept on the cancelled one.");
 
     const body = {
       procedure_date: procedureDate,
@@ -328,7 +328,7 @@ export function NewInvoiceModal({
           method: "POST",
           body: JSON.stringify({ ...body, reason: reason.trim() }),
         });
-        if (!res.ok) throw new Error(await readError(res, "Could not replace the bill."));
+        if (!res.ok) throw new Error(await readError(res, "Could not replace the invoice."));
         const answer = await res.json();
         const invoice = normalizeInvoice(answer.invoice);
         const drawn = (answer.paid_from_balance ?? []) as { amount: number | string }[];
@@ -409,7 +409,7 @@ export function NewInvoiceModal({
       title={
         replacing
           ? `${MONEY_WORD.replaceBill} ${replacing.invoice_number} — ${patientLabel}`
-          : `New bill — ${patientLabel}`
+          : `New invoice — ${patientLabel}`
       }
       maxWidth="max-w-2xl"
     >
@@ -418,11 +418,11 @@ export function NewInvoiceModal({
           <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             <p>
               <strong>{replacing.invoice_number}</strong> will be cancelled with your
-              reason and this bill issued in its place; the two will name each other.
+              reason and this invoice issued in its place; the two will name each other.
             </p>
             <p>
               {replacing.amount_paid > 0
-                ? `$${money(replacing.amount_paid)} received on it goes back to the patient's receipts and is used on this bill. Nothing is refunded.`
+                ? `$${money(replacing.amount_paid)} received on it goes back to the patient's receipts and is used on this invoice. Nothing is refunded.`
                 : "Nothing was received on it, so no money moves."}
             </p>
           </div>
@@ -430,7 +430,7 @@ export function NewInvoiceModal({
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-gray-500">
               Ticked chart work is attached to this invoice, so it can never be
-              billed twice.
+              invoiced twice.
             </p>
             <button
               type="button"
@@ -443,12 +443,12 @@ export function NewInvoiceModal({
         )}
 
         {loadingWork ? (
-          <p className="py-6 text-center text-sm text-gray-500">Loading unbilled work…</p>
+          <p className="py-6 text-center text-sm text-gray-500">Loading work not yet invoiced…</p>
         ) : (
           <div className="space-y-4">
             {lines.length === 0 && (
               <p className="rounded-lg border border-dashed border-gray-200 px-3 py-6 text-center text-sm text-gray-500">
-                No unbilled chart work. Add a charge below.
+                No chart work waiting to be invoiced. Add a charge below.
               </p>
             )}
             {/* Tick everything, or clear it. A part-ticked list shows the
@@ -492,7 +492,7 @@ export function NewInvoiceModal({
                   type="checkbox"
                   checked={l.included}
                   onChange={(e) => setLine(l.key, { included: e.target.checked })}
-                  aria-label={`Bill ${l.procedure}`}
+                  aria-label={`Invoice ${l.procedure}`}
                 />
                 <div className="min-w-0 flex-1">
                   {l.recordId || l.fromReplaced ? (
@@ -628,7 +628,7 @@ export function NewInvoiceModal({
         </FormField>
 
         {replacing && (
-          <FormField label="Why the bill is replaced *">
+          <FormField label="Why the invoice is replaced *">
             <input
               type="text"
               value={reason}

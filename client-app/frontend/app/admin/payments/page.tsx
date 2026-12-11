@@ -103,7 +103,7 @@ const methodLabel = (m: string) => m.replace(/_/g, " ");
 const RECEIPT_FILTERS = {
   all: "All",
   open: "Prepaid",
-  used: "Used",
+  used: "Applied",
   refunds: "Refunds",
 } as const;
 type ReceiptFilter = keyof typeof RECEIPT_FILTERS;
@@ -320,7 +320,7 @@ export default function PaymentsPage() {
           actions={[
             {
               key: "billing",
-              label: "Bills",
+              label: "Invoices",
               icon: <FaFileInvoiceDollar />,
               href: "/admin/billing",
             },
@@ -404,9 +404,9 @@ export default function PaymentsPage() {
                   onChange: setSearch,
                   placeholder:
                     view === "taken"
-                      ? "Search by patient, RT / RF or bill number"
+                      ? "Search by patient, RT / RF or invoice number"
                       : view === "owed"
-                        ? "Search by patient or bill number"
+                        ? "Search by patient or invoice number"
                         : "Search by patient",
                 }}
                 shown={view === "owed" ? owedList.total : view === "taken" ? takenList.total : prepaidList.total}
@@ -417,7 +417,7 @@ export default function PaymentsPage() {
                       ? takenList.counts?.all ?? 0
                       : prepaidList.counts?.all ?? 0
                 }
-                unitLabel={view === "owed" ? "bills" : view === "taken" ? "receipts" : "patients"}
+                unitLabel={view === "owed" ? "invoices" : view === "taken" ? "receipts" : "patients"}
                 groups={
                   view === "taken"
                     ? [
@@ -453,7 +453,7 @@ export default function PaymentsPage() {
                   <EmptyState
                     icon={FaCashRegister}
                     title={`Nothing is ${MONEY_WORD.unpaid.toLowerCase()}`}
-                    description="Every bill the clinic has issued has been settled."
+                    description="Every invoice the clinic has issued has been paid."
                   />
                 ) : (
                   <div className="overflow-hidden rounded-2xl border border-ink-200 bg-card">
@@ -461,7 +461,7 @@ export default function PaymentsPage() {
                       <thead className="bg-ink-50/80 text-xs uppercase tracking-wide text-ink-500">
                         <tr>
                           <th className="px-4 py-3 text-start">Patient</th>
-                          <th className="px-4 py-3 text-start">Bill</th>
+                          <th className="px-4 py-3 text-start">Invoice</th>
                           <th className="px-4 py-3 text-start">Due</th>
                           <th className="px-4 py-3 text-end">{MONEY_WORD.billTotal}</th>
                           <th className="px-4 py-3 text-end">{MONEY_WORD.paid}</th>
@@ -600,12 +600,12 @@ export default function PaymentsPage() {
                                 : [
                                     ...r.allocations.map(
                                       (a) =>
-                                        `$${money(a.amount)} → ${a.invoice?.invoice_number ?? "a bill"}`,
+                                        `$${money(a.amount)} → ${a.invoice?.invoice_number ?? "an invoice"}`,
                                     ),
                                     ...r.refunds.map(
                                       (f) => `−$${money(f.amount)} refunded (${f.document_number})`,
                                     ),
-                                  ].join(" · ") || `${MONEY_WORD.prepaid}: not on a bill yet`}
+                                  ].join(" · ") || `${MONEY_WORD.prepaid}: not on an invoice yet`}
                               {r.kind === "payment" && r.notes && ` · ${r.notes}`}
                             </div>
                           </div>
@@ -638,7 +638,7 @@ export default function PaymentsPage() {
                   <EmptyState
                     icon={FaPiggyBank}
                     title={`Nobody has ${MONEY_WORD.prepaid.toLowerCase()} money`}
-                    description="A payment that no bill has used yet shows here, until the next bill takes it or it is refunded."
+                    description="A payment that no invoice has used yet shows here, until the next invoice takes it or it is refunded."
                   />
                 ) : (
                   <div className="overflow-hidden rounded-2xl border border-ink-200 bg-card">

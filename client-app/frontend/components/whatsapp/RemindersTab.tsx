@@ -773,7 +773,7 @@ function CustomReminderModal({
           {trigger.type === "unpaid_bill" &&
             row(
               <>
-                <span>When a bill is</span>
+                <span>When an invoice is</span>
                 {num(trigger.overdue, 0, 365, (overdue) => setT({ overdue }))}
                 <span>day(s) overdue, then again every</span>
                 {num(trigger.repeatBill, 1, 365, (repeatBill) => setT({ repeatBill }))}

@@ -64,7 +64,7 @@ export function PlanQuoteBand({ patientId, plan }: PlanQuoteBandProps) {
       <Button
         size="sm"
         variant="outline"
-        title="Price the plan, give it to the patient, bill it and receive payments: one page"
+        title="Price the quote, give it to the patient, invoice it and receive payments: one page"
         onClick={() => router.push(`/admin/billing/patient/${patientId}`)}
       >
         <FaFileInvoiceDollar className="me-1.5" /> {MONEY_WORD.quote} and money

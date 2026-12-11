@@ -272,11 +272,11 @@ export function ReceivePaymentModal({
             )}
           </div>
           {loading ? (
-            <p className="px-3 py-4 text-center text-sm text-ink-500">Reading their bills…</p>
+            <p className="px-3 py-4 text-center text-sm text-ink-500">Reading their invoices…</p>
           ) : bills.length === 0 ? (
             <p className="px-3 py-3 text-sm text-ink-600">
-              No {MONEY_WORD.unpaid.toLowerCase()} bills. The full amount stays{" "}
-              {MONEY_WORD.prepaid.toLowerCase()} and pays their next bill automatically.
+              No {MONEY_WORD.unpaid.toLowerCase()} invoices. The full amount stays{" "}
+              {MONEY_WORD.prepaid.toLowerCase()} and pays their next invoice automatically.
             </p>
           ) : (
             <ul className="divide-y divide-ink-100">
@@ -314,7 +314,7 @@ export function ReceivePaymentModal({
                 split.prepaid > 0 ? "bg-brand-50/60 text-brand-800" : "text-ink-500"
               }`}
             >
-              <span>Stays {MONEY_WORD.prepaid.toLowerCase()} for their next bill</span>
+              <span>Stays {MONEY_WORD.prepaid.toLowerCase()} for their next invoice</span>
               <span className="font-semibold tabular-nums">${money(split.prepaid)}</span>
             </div>
           )}
@@ -322,8 +322,8 @@ export function ReceivePaymentModal({
 
         {prepaidNow > 0 && bills.length > 0 && (
           <p className="text-xs text-ink-500">
-            They already have ${money(prepaidNow)} {MONEY_WORD.prepaid.toLowerCase()}. It pays a bill as
-            it is issued; to put it on one of these bills now, use their money file.
+            They already have ${money(prepaidNow)} {MONEY_WORD.prepaid.toLowerCase()}. It pays an invoice as
+            it is issued; to put it on one of these invoices now, use their money file.
           </p>
         )}
 

@@ -5,13 +5,15 @@ import { apiFetch } from '@/lib/api/client';
 import { toast } from 'sonner';
 
 import Link from "next/link";
-import { useState, useEffect, useRef } from "react";
+import { Fragment, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { safeStorage } from "@/lib/browser-compat";
 import { useTranslation } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
 import { PlanQuoteBand } from "@/components/chart/PlanQuoteBand";
+import { WorkCasePanel, WorkCaseSummary } from "@/components/chart/WorkCasePanel";
+import { useWorkCases } from "@/components/chart/useWorkCases";
 import type { Plan } from "@/components/billing/quote-doc";
 import AdminSidebar from "@/components/ui/AdminSidebar";
 import { StatsCard } from "@/components/ui/StatsCard";
@@ -63,6 +65,7 @@ import {
   FaList,
   FaChevronRight,
   FaUserClock,
+  FaUserFriends,
 } from "react-icons/fa";
 import { useSignOut } from "@/lib/auth/useSignOut";
 import { deleteEach } from "@/lib/api/bulk";
@@ -509,6 +512,14 @@ export default function PatientsPage() {
   const [reopenPassword, setReopenPassword] = useState("");
   const [reopenError, setReopenError] = useState("");
   const { can } = usePermissions();
+  // Who did each piece of work and its lab cases: staff only, read with the
+  // chart and shown under a row when it is opened. Never a cost.
+  const workCases = useWorkCases(chartPatientId, {
+    helpers: can("records:read"),
+    outside: can("specialists:read"),
+    lab: can("lab:read"),
+  });
+  const [openCaseId, setOpenCaseId] = useState<number | null>(null);
 
   // Bumped whenever the plan changed.
   const [planToken, setPlanToken] = useState(0);
@@ -2315,14 +2326,14 @@ export default function PatientsPage() {
                                   <th className="py-2.5 px-3">{t("dentalChart.procedure")}</th>
                                   <th className="py-2.5 px-3">{t("common.status")}</th>
                                   <th className="py-2.5 px-3">{t("dentalChart.doctor")}</th>
-                                  <th className="py-2.5 px-3">Bill</th>
+                                  <th className="py-2.5 px-3">Invoice</th>
                                   <th className="py-2.5 px-3 text-right rtl:text-left">{t("common.actions")}</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-gray-100">
                                 {chart.history.map((h) => (
+                                  <Fragment key={h.id}>
                                   <tr
-                                    key={h.id}
                                     id={`history-row-${h.id}`}
                                     className={`transition-colors hover:bg-gray-50 ${completeSelection.includes(h.id) ? "bg-green-50/60" : ""} ${focusHistoryId === h.id ? "bg-amber-50 ring-2 ring-inset ring-amber-300" : ""}`}
                                   >
@@ -2353,7 +2364,10 @@ export default function PatientsPage() {
                                         <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-medium">{t("dentalChart.completed")}</span>
                                       )}
                                     </td>
-                                    <td className="py-2.5 px-3 text-gray-600 whitespace-nowrap">{h.doctor || "—"}</td>
+                                    <td className="py-2.5 px-3 text-gray-600 whitespace-nowrap">
+                                      {h.doctor || "—"}
+                                      <WorkCaseSummary work={workCases.forRecord(h.id)} />
+                                    </td>
                                     {/*
                                       No money on the chart. This column only
                                       says whether the work is on a bill, which
@@ -2366,19 +2380,31 @@ export default function PatientsPage() {
                                       {h.billed ? (
                                         <span
                                           className="inline-flex items-center gap-1.5 font-mono text-xs text-gray-700"
-                                          title={`On ${h.invoiceNumber ?? "a bill"} — priced on the Quote page; replace that bill on the Billing page to change it`}
+                                          title={`On ${h.invoiceNumber ?? "an invoice"} — priced on the Quote page; replace that invoice on the Billing page to change it`}
                                         >
                                           <FaLock className="text-[10px] text-gray-400" aria-hidden />
-                                          {h.invoiceNumber ?? "On a bill"}
+                                          {h.invoiceNumber ?? "On an invoice"}
                                         </span>
                                       ) : h.status === "missing" ? (
                                         "—"
                                       ) : (
-                                        <span className="text-xs text-gray-400">Not billed</span>
+                                        <span className="text-xs text-gray-400">Not invoiced</span>
                                       )}
                                     </td>
                                     <td className="py-2.5 px-3">
                                       <div className="flex items-center justify-end gap-1.5">
+                                        {h.status !== "missing" && (
+                                          <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-7 px-2 text-xs whitespace-nowrap"
+                                            aria-expanded={openCaseId === h.id}
+                                            title="The doctors who did this work, and its lab case"
+                                            onClick={() => setOpenCaseId((id) => (id === h.id ? null : h.id))}
+                                          >
+                                            <FaUserFriends className="mr-1 rtl:mr-0 rtl:ml-1" /> Team & lab
+                                          </Button>
+                                        )}
                                         {can("records:edit") && isCompletable(h) && (
                                           <Button
                                             size="sm"
@@ -2424,6 +2450,20 @@ export default function PatientsPage() {
                                       </div>
                                     </td>
                                   </tr>
+                                  {openCaseId === h.id && h.status !== "missing" && chartPatientId != null && (
+                                    <tr>
+                                      <td colSpan={8} className="p-0">
+                                        <WorkCasePanel
+                                          patientId={chartPatientId}
+                                          record={h}
+                                          work={workCases.forRecord(h.id)}
+                                          can={can}
+                                          onChanged={workCases.reload}
+                                        />
+                                      </td>
+                                    </tr>
+                                  )}
+                                  </Fragment>
                                 ))}
                               </tbody>
                             </table>

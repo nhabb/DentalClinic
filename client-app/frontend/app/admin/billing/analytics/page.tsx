@@ -193,7 +193,7 @@ export default function BillingAnalyticsPage() {
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Kpi icon={<FaFileInvoiceDollar />} label="Total billed" value={money(kpiAll?.total_billed ?? 0)} sub={`${kpiAll?.total_invoices ?? 0} invoices`} />
+                <Kpi icon={<FaFileInvoiceDollar />} label="Total invoiced" value={money(kpiAll?.total_billed ?? 0)} sub={`${kpiAll?.total_invoices ?? 0} invoices`} />
                 <Kpi icon={<FaWallet />} label="Collected" value={money(kpiAll?.total_collected ?? 0)} tone="good" />
                 <Kpi
                   icon={<FaChartPie />}
@@ -230,7 +230,7 @@ export default function BillingAnalyticsPage() {
                     onSelect={(key) => setSelectedStatus((prev) => (prev === key ? null : key))}
                     formatter={money}
                     emptyLabel="No invoices yet."
-                    hint="billed"
+                    hint="invoiced"
                   />
                 </Card>
               </div>

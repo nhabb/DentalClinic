@@ -63,8 +63,8 @@ export function CancelBillModal({ invoice, onClose, onCancelled }: Props) {
 
   const submit = async () => {
     setError("");
-    if (reason.trim().length < 3) return setError("Say why this bill is cancelled.");
-    if (moneyOnIt && !password) return setError("Re-enter your password to cancel a bill that has money on it.");
+    if (reason.trim().length < 3) return setError("Say why this invoice is cancelled.");
+    if (moneyOnIt && !password) return setError("Re-enter your password to cancel an invoice that has money on it.");
     setSaving(true);
     try {
       const res = await apiFetch(`/api/billing/invoices/${invoice.id}/void`, {
@@ -75,14 +75,14 @@ export function CancelBillModal({ invoice, onClose, onCancelled }: Props) {
           ...(moneyOnIt && refund ? { refund: true, refund_method: method } : {}),
         }),
       });
-      if (!res.ok) throw new Error(await readError(res, "Could not cancel the bill."));
+      if (!res.ok) throw new Error(await readError(res, "Could not cancel the invoice."));
       const body = await res.json();
       const refunds = (body.refunds ?? []) as { document_number: string }[];
       toast.success(
         refunds.length > 0
           ? `${invoice.invoice_number} cancelled. $${money(paid)} refunded: ${refunds.map((r) => r.document_number).join(", ")}.`
           : moneyOnIt
-            ? `${invoice.invoice_number} cancelled. $${money(paid)} is ${MONEY_WORD.prepaid.toLowerCase()} for the patient's next bill.`
+            ? `${invoice.invoice_number} cancelled. $${money(paid)} is ${MONEY_WORD.prepaid.toLowerCase()} for the patient's next invoice.`
             : `${invoice.invoice_number} cancelled.`,
       );
       onCancelled();
@@ -118,14 +118,14 @@ export function CancelBillModal({ invoice, onClose, onCancelled }: Props) {
       isOpen={!!invoice}
       onClose={onClose}
       title={`Cancel ${invoice.invoice_number}`}
-      description="The bill stays on record as cancelled, with your reason, and is no longer owed. The work on it goes back to the plan and can be billed again. To change what is on it instead, use Replace bill."
+      description="The invoice stays on record as cancelled, with your reason, and is no longer owed. The work on it goes back to the quote and can be invoiced again. To change what is on it instead, use Replace invoice."
       maxWidth="max-w-md"
     >
       <div className="space-y-3">
         {moneyOnIt && (
           <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
             <p className="font-semibold">
-              ${money(paid)} was received on this bill
+              ${money(paid)} was received on this invoice
               {receipts.length > 0 && (
                 <span className="font-normal"> ({receipts.join(", ")})</span>
               )}
@@ -135,7 +135,7 @@ export function CancelBillModal({ invoice, onClose, onCancelled }: Props) {
               !refund,
               () => setRefund(false),
               `Keep it as ${MONEY_WORD.prepaid.toLowerCase()} for the patient`,
-              `The $${money(paid)} goes back onto the receipt${receipts.length === 1 ? "" : "s"} it came from and stays the patient's. Nothing leaves the clinic. It pays their next bill by itself as that bill is issued.`,
+              `The $${money(paid)} goes back onto the receipt${receipts.length === 1 ? "" : "s"} it came from and stays the patient's. Nothing leaves the clinic. It pays their next invoice by itself as that invoice is issued.`,
             )}
             {choice(
               refund,
@@ -161,7 +161,7 @@ export function CancelBillModal({ invoice, onClose, onCancelled }: Props) {
           <input
             type="text"
             autoFocus
-            placeholder="Why this bill is cancelled"
+            placeholder="Why this invoice is cancelled"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             className={inputClass}
@@ -196,7 +196,7 @@ export function CancelBillModal({ invoice, onClose, onCancelled }: Props) {
         )}
         <div className="flex justify-end gap-2 border-t border-gray-200 pt-3">
           <Button variant="outline" onClick={onClose} disabled={saving}>
-            Keep the bill
+            Keep the invoice
           </Button>
           <Button
             variant="destructive"
@@ -210,7 +210,7 @@ export function CancelBillModal({ invoice, onClose, onCancelled }: Props) {
                 ? refund
                   ? `Cancel and refund $${money(paid)}`
                   : `Cancel, keep $${money(paid)} ${MONEY_WORD.prepaid.toLowerCase()}`
-                : "Cancel bill"}
+                : "Cancel invoice"}
           </Button>
         </div>
       </div>
