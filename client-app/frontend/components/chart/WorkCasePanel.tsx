@@ -33,19 +33,17 @@ import {
   deleteLabCase,
   deleteLabFile,
   downloadLabFile,
-  fetchClinicDoctors,
+  fetchTeam,
   fetchLabs,
   fetchSpecialists,
   LAB_FILE_ACCEPT,
   LAB_FILE_MAX_BYTES,
-  LAB_MATERIALS,
-  LAB_WORK_TYPES,
   labFileKind,
   removeHelpingDoctor,
   updateConsultation,
   updateLabCase,
   uploadLabFile,
-  type ClinicDoctor,
+  type TeamMember,
   type Consultation,
   type ConsultationDirection,
   type ConsultationStatus,
@@ -54,20 +52,18 @@ import {
   type LabCaseStatus,
   type LabFile,
   type LabFileKind,
-  type LabMaterial,
-  type LabWorkType,
   type Specialist,
 } from "@/lib/api/work-case";
 import type { WorkCase } from "./useWorkCases";
+import { labelsByKey, useClinicList } from "@/lib/useClinicList";
+import type { ListItem } from "@/lib/api/clinic-lists";
 import {
   CONSULTATION_STATUS_WORD,
   DIRECTION_WORD,
   LAB_FILE_HINT,
   LAB_STATUS_WORD,
-  MATERIAL_WORD,
   NEXT_LAB_STEP,
   STAFF_ONLY_NOTE,
-  WORK_TYPE_WORD,
   workTypeFor,
 } from "./work-case-words";
 
@@ -124,6 +120,10 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged }: WorkC
   const [adding, setAdding] = useState<"outside" | "lab" | null>(null);
   const seesOutside = can("specialists:read");
   const seesLab = can("lab:read");
+  // The clinic's lab lists, hidden items too: a case keeps showing the work
+  // type and material it was made with after they are hidden.
+  const workTypes = useClinicList("lab-work-types", { includeHidden: true, enabled: seesLab });
+  const materials = useClinicList("lab-materials", { includeHidden: true, enabled: seesLab });
 
   /** Runs one change, says what went wrong in the API's words, and re-reads on success. */
   const act = async (run: () => Promise<unknown>, done: string, failed: string) => {
@@ -150,7 +150,7 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged }: WorkC
             {work.helpers.map((h) => (
               <li key={`clinic-${h.user_id}`} className="flex flex-wrap items-center gap-2 py-2 text-sm">
                 <span className="text-gray-900">{h.name}</span>
-                <Badge tone="neutral">Helped · clinic</Badge>
+                <Badge tone="neutral">{h.role_name}</Badge>
                 {can("records:edit") && (
                   <RemoveButton
                     label={`Take ${h.name} off this work`}
@@ -170,11 +170,12 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged }: WorkC
           {(can("records:edit") || (seesOutside && can("specialists:create"))) && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {can("records:edit") && (
-                <AddClinicDoctor
-                  exclude={[record.doctor, ...work.helpers.map((h) => h.name)]}
+                <AddTeamMember
+                  excludeNames={[record.doctor]}
+                  excludeIds={work.helpers.map((h) => h.user_id)}
                   onPick={(doctor) =>
                     act(
-                      () => addHelpingDoctor(record.id, doctor.id),
+                      () => addHelpingDoctor(record.id, doctor.user_id),
                       `${doctor.name} added.`,
                       "Could not add that doctor.",
                     )
@@ -208,7 +209,15 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged }: WorkC
             )}
             <ul className="divide-y divide-gray-100">
               {work.lab.map((l) => (
-                <LabCaseRow key={l.id} labCase={l} can={can} act={act} onChanged={onChanged} />
+                <LabCaseRow
+                  key={l.id}
+                  labCase={l}
+                  can={can}
+                  act={act}
+                  onChanged={onChanged}
+                  workTypeLabel={labelsByKey(workTypes)}
+                  materialLabel={labelsByKey(materials)}
+                />
               ))}
             </ul>
             {can("lab:create") && adding !== "lab" && (
@@ -220,6 +229,8 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged }: WorkC
               <LabCaseForm
                 patientId={patientId}
                 record={record}
+                workTypes={(workTypes ?? []).filter((i) => i.is_active)}
+                materials={(materials ?? []).filter((i) => i.is_active)}
                 onCancel={() => setAdding(null)}
                 onSaved={async () => {
                   setAdding(null);
@@ -343,38 +354,58 @@ function RemoveButton({ label, onConfirm }: { label: string; onConfirm: () => Pr
   );
 }
 
-function AddClinicDoctor({ exclude, onPick }: { exclude: string[]; onPick: (d: ClinicDoctor) => Promise<unknown> }) {
-  const [doctors, setDoctors] = useState<ClinicDoctor[] | null>(null);
+/** The clinic's team, grouped by role (doctors, assistants, the rest), to list one on this work. */
+function AddTeamMember({
+  excludeNames,
+  excludeIds,
+  onPick,
+}: {
+  excludeNames: string[];
+  excludeIds: string[];
+  onPick: (m: TeamMember) => Promise<unknown>;
+}) {
+  const [team, setTeam] = useState<TeamMember[] | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetchClinicDoctors()
-      .then(setDoctors)
-      .catch(() => setDoctors([]));
+    fetchTeam()
+      .then(setTeam)
+      .catch(() => setTeam([]));
   }, []);
 
-  const choices = (doctors ?? []).filter((d) => !exclude.includes(d.name));
+  const choices = (team ?? []).filter((m) => !excludeIds.includes(m.user_id) && !excludeNames.includes(m.name));
+  // The API sends them in role order; group them under their role's name.
+  const groups = choices.reduce<{ role: string; members: TeamMember[] }[]>((acc, m) => {
+    const last = acc[acc.length - 1];
+    if (last?.role === m.role_name) last.members.push(m);
+    else acc.push({ role: m.role_name, members: [m] });
+    return acc;
+  }, []);
   return (
     <select
-      aria-label="Add a clinic doctor who helped"
-      className={cn(field, "w-auto min-w-[200px]")}
+      aria-label="Add a clinic doctor or assistant who helped"
+      className={cn(field, "w-auto min-w-[220px]")}
       value=""
-      disabled={busy || doctors === null || choices.length === 0}
+      disabled={busy || team === null || choices.length === 0}
       onChange={async (e) => {
-        const doctor = choices.find((d) => d.id === e.target.value);
-        if (!doctor) return;
+        const member = choices.find((m) => m.user_id === e.target.value);
+        if (!member) return;
         setBusy(true);
-        await onPick(doctor);
+        await onPick(member);
         setBusy(false);
       }}
     >
       <option value="">
-        {doctors === null ? "Loading doctors…" : choices.length ? "+ Clinic doctor who helped" : "No other clinic doctor"}
+        {team === null ? "Loading the team…" : choices.length ? "+ Doctor or assistant who helped" : "No one else on the team"}
       </option>
-      {choices.map((d) => (
-        <option key={d.id} value={d.id}>
-          {d.name}
-        </option>
+      {groups.map((g) => (
+        <optgroup key={g.role} label={g.role}>
+          {g.members.map((m) => (
+            <option key={m.user_id} value={m.user_id}>
+              {m.name}
+            </option>
+          ))}
+        </optgroup>
       ))}
     </select>
   );
@@ -559,17 +590,21 @@ function LabCaseRow({
   can,
   act,
   onChanged,
+  workTypeLabel,
+  materialLabel,
 }: {
   labCase: LabCase;
   can: WorkCasePanelProps["can"];
   act: Act;
   onChanged: WorkCasePanelProps["onChanged"];
+  workTypeLabel: (key: string | null | undefined) => string;
+  materialLabel: (key: string | null | undefined) => string;
 }) {
   const next = NEXT_LAB_STEP[l.status];
   const late = l.status === "sent" && !!l.due_at && l.due_at.slice(0, 10) < clinicToday();
   const what = [
-    WORK_TYPE_WORD[l.work_type] ?? l.work_type,
-    l.material && (MATERIAL_WORD[l.material] ?? l.material),
+    workTypeLabel(l.work_type),
+    l.material && materialLabel(l.material),
     l.shade && `shade ${l.shade}`,
     l.units && l.units > 1 && `${l.units} units`,
     l.tooth_numbers && `teeth ${l.tooth_numbers}`,
@@ -628,19 +663,30 @@ function LabCaseRow({
 function LabCaseForm({
   patientId,
   record,
+  workTypes,
+  materials,
   onCancel,
   onSaved,
 }: {
   patientId: number;
   record: WorkRecord;
+  /** The clinic's shown work types and materials (Settings, Lists). */
+  workTypes: ListItem[];
+  materials: ListItem[];
   onCancel: () => void;
   onSaved: () => Promise<void>;
 }) {
   const [labs, setLabs] = useState<Lab[] | null>(null);
   const [labId, setLabId] = useState("");
   const [newLab, setNewLab] = useState("");
-  const [workType, setWorkType] = useState<LabWorkType>(workTypeFor(record.procedure));
-  const [material, setMaterial] = useState<LabMaterial | "">("");
+  const [workType, setWorkType] = useState("");
+  const [material, setMaterial] = useState("");
+  // The likeliest work type for this treatment, once the clinic's list is in.
+  useEffect(() => {
+    if (!workType && workTypes.length) {
+      setWorkType(workTypeFor(record.procedure, workTypes.map((w) => w.key)));
+    }
+  }, [workType, workTypes, record.procedure]);
   const [shade, setShade] = useState("");
   const [units, setUnits] = useState("1");
   const [teeth, setTeeth] = useState(record.tooth);
@@ -666,6 +712,7 @@ function LabCaseForm({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!labId) return toast.error("Choose the lab.");
+    if (!workType) return toast.error("Choose the work the lab is making.");
     if (labId === "new" && !newLab.trim()) return toast.error("Give the lab's name.");
     if (teeth.trim() && !TEETH.test(teeth.trim())) return toast.error("Teeth are numbers separated by commas, e.g. 14,15.");
     const count = Number(units);
@@ -720,21 +767,22 @@ function LabCaseForm({
         )}
         <label className="text-xs text-gray-600">
           Work
-          <select className={field} value={workType} onChange={(e) => setWorkType(e.target.value as LabWorkType)}>
-            {LAB_WORK_TYPES.map((w) => (
-              <option key={w} value={w}>
-                {WORK_TYPE_WORD[w]}
+          <select className={field} value={workType} onChange={(e) => setWorkType(e.target.value)}>
+            {!workType && <option value="">{workTypes.length ? "Choose…" : "Loading…"}</option>}
+            {workTypes.map((w) => (
+              <option key={w.key} value={w.key}>
+                {w.label}
               </option>
             ))}
           </select>
         </label>
         <label className="text-xs text-gray-600">
           Material
-          <select className={field} value={material} onChange={(e) => setMaterial(e.target.value as LabMaterial | "")}>
+          <select className={field} value={material} onChange={(e) => setMaterial(e.target.value)}>
             <option value="">Not said</option>
-            {LAB_MATERIALS.map((m) => (
-              <option key={m} value={m}>
-                {MATERIAL_WORD[m]}
+            {materials.map((m) => (
+              <option key={m.key} value={m.key}>
+                {m.label}
               </option>
             ))}
           </select>

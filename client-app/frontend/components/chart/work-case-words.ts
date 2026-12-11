@@ -1,10 +1,4 @@
-import type {
-  ConsultationDirection,
-  ConsultationStatus,
-  LabCaseStatus,
-  LabMaterial,
-  LabWorkType,
-} from "@/lib/api/work-case";
+import type { ConsultationDirection, ConsultationStatus, LabCaseStatus } from "@/lib/api/work-case";
 
 /*
  * The words of the chart's "Team & lab" section: who did a piece of work and
@@ -26,29 +20,6 @@ export const CONSULTATION_STATUS_WORD: Record<ConsultationStatus, string> = {
   cancelled: "Cancelled",
 };
 
-export const WORK_TYPE_WORD: Record<LabWorkType, string> = {
-  crown: "Crown",
-  bridge: "Bridge",
-  denture: "Denture",
-  implant: "Implant part",
-  aligner: "Aligner",
-  retainer: "Retainer",
-  veneer: "Veneer",
-  other: "Other",
-};
-
-export const MATERIAL_WORD: Record<LabMaterial, string> = {
-  zirconia: "Zirconia",
-  emax: "e.max",
-  pfm: "PFM (porcelain on metal)",
-  full_metal: "Full metal",
-  acrylic: "Acrylic",
-  composite: "Composite",
-  ceramic: "Ceramic",
-  flexible: "Flexible",
-  other: "Other",
-};
-
 export const LAB_STATUS_WORD: Record<LabCaseStatus, string> = {
   ordered: "Ordered",
   sent: "At the lab",
@@ -64,14 +35,16 @@ export const NEXT_LAB_STEP: Partial<Record<LabCaseStatus, { status: LabCaseStatu
   received: { status: "fitted", label: "Mark fitted" },
 };
 
-/** The lab work a chart procedure most likely needs; the form lets the doctor change it. */
-export function workTypeFor(procedure: string): LabWorkType {
+/**
+ * The lab work a chart procedure most likely needs, among the clinic's work
+ * types (their keys); the form lets the doctor change it.
+ */
+export function workTypeFor(procedure: string, keys: readonly string[]): string {
   const p = procedure.toLowerCase();
-  const match = (["crown", "bridge", "implant", "veneer", "denture", "aligner", "retainer"] as const).find((w) =>
-    p.includes(w),
-  );
+  const match = keys.find((k) => k !== "other" && p.includes(k.replace(/_/g, " ")));
   if (match) return match;
-  return p.includes("orthodont") ? "aligner" : "other";
+  if (p.includes("orthodont") && keys.includes("aligner")) return "aligner";
+  return keys.includes("other") ? "other" : (keys[0] ?? "");
 }
 
 export const LAB_FILE_HINT =

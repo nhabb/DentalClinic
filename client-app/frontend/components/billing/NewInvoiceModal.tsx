@@ -12,11 +12,8 @@ import { Avatar } from "@/components/ui/Avatar";
 import { clinicToday, money, readError } from "./quote-doc";
 import { MONEY_WORD } from "./money-words";
 import { replacementLines } from "./replace-bill";
-import {
-  Invoice,
-  normalizeInvoice,
-  PROCEDURES,
-} from "./invoice-doc";
+import { Invoice, normalizeInvoice } from "./invoice-doc";
+import { useTreatmentNames } from "@/lib/useClinicList";
 
 /*
  * The invoice builder: the one place a bill is created. Pick the patient, tick
@@ -127,6 +124,8 @@ export function NewInvoiceModal({
   const [patientId, setPatientId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [lines, setLines] = useState<DraftLine[]>([]);
+  // A charge that is not chart work still names one of the clinic's treatments.
+  const treatments = useTreatmentNames();
   const [loadingWork, setLoadingWork] = useState(false);
   const [procedureDate, setProcedureDate] = useState(clinicToday());
   const [dueDate, setDueDate] = useState("");
@@ -243,7 +242,7 @@ export function NewInvoiceModal({
       {
         key: `free-${Date.now()}-${prev.length}`,
         recordId: null,
-        procedure: PROCEDURES[0],
+        procedure: treatments[0] ?? "Checkup",
         tooth: "",
         amount: "",
         included: true,
@@ -511,7 +510,7 @@ export function NewInvoiceModal({
                         onChange={(e) => setLine(l.key, { procedure: e.target.value })}
                         className="flex-1 rounded-lg border border-gray-200 px-2 py-1.5 text-sm text-gray-900"
                       >
-                        {PROCEDURES.map((p) => (
+                        {treatments.map((p) => (
                           <option key={p} value={p}>
                             {p}
                           </option>

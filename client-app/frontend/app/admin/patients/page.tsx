@@ -14,6 +14,7 @@ import { usePermissions } from "@/lib/permissions";
 import { PlanQuoteBand } from "@/components/chart/PlanQuoteBand";
 import { WorkCasePanel, WorkCaseToggle } from "@/components/chart/WorkCasePanel";
 import { useWorkCases } from "@/components/chart/useWorkCases";
+import { useTreatmentNames } from "@/lib/useClinicList";
 import type { Plan } from "@/components/billing/quote-doc";
 import AdminSidebar from "@/components/ui/AdminSidebar";
 import { StatsCard } from "@/components/ui/StatsCard";
@@ -139,10 +140,7 @@ interface PatientHistory {
 }
 
 // ── Dental chart / work ────────────────────────────────────────────────────────
-const PROCEDURES = [
-  "Checkup", "X-Ray", "Teeth Cleaning", "Whitening", "Tooth Extraction", "Root Canal",
-  "Filling", "Crown", "Bridge", "Implant", "Orthodontic", "Veneers", "Gum Treatment", "Fluoride Treatment",
-] as const;
+// The treatments come from the clinic's own list (Settings, Lists): useTreatmentNames.
 
 /** Marital status and language, matching the API's accepted values. */
 const MARITAL_STATUSES = [
@@ -510,6 +508,13 @@ export default function PatientsPage() {
     status: "completed",
     notes: "",
   });
+  const treatments = useTreatmentNames();
+  // A clinic that renamed or hid "Filling" starts the form on its first treatment.
+  useEffect(() => {
+    if (!treatments.includes(workForm.procedure)) {
+      setWorkForm((f) => ({ ...f, procedure: treatments[0] ?? "" }));
+    }
+  }, [treatments, workForm.procedure]);
   const [workDate, setWorkDate] = useState(new Date().toISOString().split("T")[0]);
   const [workNotes, setWorkNotes] = useState("");
   const [savingWork, setSavingWork] = useState(false);
@@ -2164,7 +2169,7 @@ export default function PatientsPage() {
                                 disabled={workForm.status === "missing"}
                                 className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:bg-gray-100 disabled:text-gray-400"
                               >
-                                {PROCEDURES.map((p) => <option key={p} value={p}>{p}</option>)}
+                                {treatments.map((p) => <option key={p} value={p}>{p}</option>)}
                               </select>
                               {workForm.status === "missing" && (
                                 <p className="mt-1 text-xs text-gray-500">{t("dentalChart.missingHint")}</p>

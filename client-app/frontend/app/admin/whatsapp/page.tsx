@@ -31,7 +31,8 @@ import { MessagesTable } from "@/components/whatsapp/MessagesTable";
 type Tab = "reminders" | "messages";
 const TABS: Tab[] = ["reminders", "messages"];
 /** Where the number and the email sender are set up: Settings, not here. */
-const MESSAGING_SETTINGS = "/admin/settings#messaging";
+/** Where the WhatsApp number is connected (Settings, Messaging). */
+const MESSAGING_SETTINGS = "/admin/settings/whatsapp";
 
 export default function WhatsAppPage() {
   const { t } = useTranslation();

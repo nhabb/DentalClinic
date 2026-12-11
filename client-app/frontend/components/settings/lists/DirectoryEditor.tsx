@@ -1,0 +1,325 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import { FaPen, FaPlus, FaTrash } from "react-icons/fa";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/Badge";
+import { Switch } from "@/components/ui/Switch";
+import { inputClass } from "@/components/ui/FormField";
+import { cn } from "@/lib/utils";
+import { errorText } from "@/lib/api/request";
+import { HIDDEN_WORD } from "./lists-words";
+
+const field = cn(inputClass, "h-9 rounded-lg px-2.5 text-sm");
+
+/** One editable column of a directory row. */
+export interface DirectoryField {
+  key: string;
+  label: string;
+  type?: "text" | "number";
+  required?: boolean;
+  placeholder?: string;
+}
+
+/** A directory row: a lab or an outside doctor. */
+export interface DirectoryRow {
+  id: string;
+  name: string;
+  is_active?: boolean;
+  [field: string]: unknown;
+}
+
+type Values = Record<string, string>;
+
+/**
+ * The people and places the clinic works with (labs, outside doctors): add,
+ * edit, hide or show, delete one nothing refers to. The API refuses to delete
+ * one with history and says to hide it instead. Each act is allowed by its
+ * own permission (create, edit, delete of lab or specialists).
+ */
+export function DirectoryEditor({
+  title,
+  help,
+  item,
+  fields,
+  load,
+  create,
+  update,
+  remove,
+  can,
+}: {
+  title: string;
+  help: string;
+  item: string;
+  /** The first field is the name. */
+  fields: DirectoryField[];
+  load: () => Promise<DirectoryRow[]>;
+  create: (body: Record<string, unknown>) => Promise<unknown>;
+  update: (id: string, body: Record<string, unknown>) => Promise<unknown>;
+  remove: (id: string) => Promise<unknown>;
+  can: { create: boolean; edit: boolean; delete: boolean };
+}) {
+  const [rows, setRows] = useState<DirectoryRow[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      setRows(await load());
+    } catch (err) {
+      toast.error(errorText(err, `Could not load the ${item}s.`));
+      setRows([]);
+    }
+  }, [load, item]);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const save = async (run: () => Promise<unknown>, done: string) => {
+    setBusy(true);
+    try {
+      await run();
+      toast.success(done);
+      await reload();
+      return true;
+    } catch (err) {
+      toast.error(errorText(err, "Could not save the change."));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Form strings to a request body: numbers as numbers, a cleared optional field as null (or left out on create). */
+  const bodyOf = (values: Values, forCreate: boolean): Record<string, unknown> =>
+    Object.fromEntries(
+      fields.flatMap((f): [string, unknown][] => {
+        const raw = (values[f.key] ?? "").trim();
+        if (!raw) return forCreate ? [] : [[f.key, null]];
+        return [[f.key, f.type === "number" ? Number(raw) : raw]];
+      }),
+    );
+
+  const missing = (values: Values) => fields.find((f) => f.required && !(values[f.key] ?? "").trim());
+
+  return (
+    <section className="rounded-2xl border border-gray-200 bg-white">
+      <header className="border-b border-gray-100 px-5 py-4">
+        <h3 className="font-semibold text-gray-900">{title}</h3>
+        <p className="mt-0.5 text-sm text-gray-500">{help}</p>
+      </header>
+
+      {rows === null ? (
+        <p className="px-5 py-4 text-sm text-gray-500">Loading…</p>
+      ) : rows.length === 0 ? (
+        <p className="px-5 py-4 text-sm text-gray-500">No {item}s yet.</p>
+      ) : (
+        <ul className="divide-y divide-gray-100">
+          {rows.map((row) =>
+            editing === row.id ? (
+              <li key={row.id} className="px-5 py-3">
+                <RowForm
+                  fields={fields}
+                  initial={Object.fromEntries(fields.map((f) => [f.key, row[f.key] == null ? "" : String(row[f.key])]))}
+                  busy={busy}
+                  submitLabel="Save"
+                  onCancel={() => setEditing(null)}
+                  onSubmit={async (values) => {
+                    const gap = missing(values);
+                    if (gap) return void toast.error(`${gap.label} is needed.`);
+                    if (await save(() => update(row.id, bodyOf(values, false)), `${values[fields[0].key]} saved.`))
+                      setEditing(null);
+                  }}
+                />
+              </li>
+            ) : (
+              <DirectoryItem
+                key={row.id}
+                row={row}
+                fields={fields}
+                can={can}
+                busy={busy}
+                onEdit={() => setEditing(row.id)}
+                onShown={(is_active) =>
+                  save(
+                    () => update(row.id, { is_active }),
+                    is_active ? `${row.name} is offered again.` : `${row.name} is hidden.`,
+                  )
+                }
+                onDelete={() => save(() => remove(row.id), `${row.name} deleted.`)}
+              />
+            ),
+          )}
+        </ul>
+      )}
+
+      {can.create && rows !== null && (
+        <div className="border-t border-gray-100 bg-gray-50/50 px-5 py-3">
+          <RowForm
+            key={rows.length}
+            fields={fields}
+            initial={{}}
+            busy={busy}
+            submitLabel={`Add ${item}`}
+            onSubmit={async (values) => {
+              const gap = missing(values);
+              if (gap) return void toast.error(`${gap.label} is needed.`);
+              await save(() => create(bodyOf(values, true)), `${values[fields[0].key]} added.`);
+            }}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function DirectoryItem({
+  row,
+  fields,
+  can,
+  busy,
+  onEdit,
+  onShown,
+  onDelete,
+}: {
+  row: DirectoryRow;
+  fields: DirectoryField[];
+  can: { create: boolean; edit: boolean; delete: boolean };
+  busy: boolean;
+  onEdit: () => void;
+  onShown: (shown: boolean) => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
+}) {
+  const [asking, setAsking] = useState(false);
+  const active = row.is_active !== false;
+  const details = fields
+    .slice(1)
+    .map((f) =>
+      row[f.key] == null || row[f.key] === ""
+        ? null
+        : f.type === "number"
+          ? `${f.label}: ${row[f.key]}`
+          : String(row[f.key]),
+    )
+    .filter(Boolean);
+  return (
+    <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5", !active && "bg-gray-50/70")}>
+      <span className="min-w-[200px] flex-1">
+        <span className="flex items-center gap-2">
+          <span className={cn("text-sm font-medium", active ? "text-gray-900" : "text-gray-500")}>{row.name}</span>
+          {!active && <Badge tone="neutral">{HIDDEN_WORD}</Badge>}
+        </span>
+        {details.length > 0 && <span className="block text-xs text-gray-500">{details.join(" · ")}</span>}
+      </span>
+      <span className="ms-auto flex items-center gap-3">
+        {can.edit && (
+          <>
+            <Switch
+              size="sm"
+              checked={active}
+              disabled={busy}
+              onChange={(v) => void onShown(v)}
+              label={active ? "Shown" : "Hidden"}
+            />
+            <button
+              type="button"
+              aria-label={`Edit ${row.name}`}
+              onClick={onEdit}
+              className="inline-flex size-7 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            >
+              <FaPen className="text-xs" />
+            </button>
+          </>
+        )}
+        {can.delete &&
+          (asking ? (
+            <span className="inline-flex items-center gap-1.5 text-xs">
+              <span className="text-gray-600">Delete?</span>
+              <button
+                type="button"
+                className="rounded px-1.5 py-0.5 font-semibold text-red-600 hover:bg-red-50"
+                onClick={async () => {
+                  await onDelete();
+                  setAsking(false);
+                }}
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                className="rounded px-1.5 py-0.5 text-gray-500 hover:bg-gray-100"
+                onClick={() => setAsking(false)}
+              >
+                No
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              aria-label={`Delete ${row.name}`}
+              title="Delete (only when nothing refers to it; otherwise hide it)"
+              onClick={() => setAsking(true)}
+              className="inline-flex size-7 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-red-500"
+            >
+              <FaTrash className="text-xs" />
+            </button>
+          ))}
+      </span>
+    </li>
+  );
+}
+
+function RowForm({
+  fields,
+  initial,
+  busy,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  fields: DirectoryField[];
+  initial: Values;
+  busy: boolean;
+  submitLabel: string;
+  onSubmit: (values: Values) => Promise<void>;
+  onCancel?: () => void;
+}) {
+  const [values, setValues] = useState<Values>(initial);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    await onSubmit(values);
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
+      {fields.map((f) => (
+        <label
+          key={f.key}
+          className={cn("text-xs text-gray-600", f.type === "number" ? "w-28" : "min-w-[150px] flex-1")}
+        >
+          {f.label}
+          {f.required && <span className="text-red-500"> *</span>}
+          <input
+            className={field}
+            type={f.type === "number" ? "number" : "text"}
+            min={f.type === "number" ? 0 : undefined}
+            value={values[f.key] ?? ""}
+            placeholder={f.placeholder}
+            maxLength={255}
+            onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+          />
+        </label>
+      ))}
+      <Button type="submit" size="sm" className="h-9" disabled={busy}>
+        {!onCancel && <FaPlus className="me-1.5 text-[10px]" />}
+        {submitLabel}
+      </Button>
+      {onCancel && (
+        <Button type="button" size="sm" variant="ghost" className="h-9" onClick={onCancel}>
+          Cancel
+        </Button>
+      )}
+    </form>
+  );
+}

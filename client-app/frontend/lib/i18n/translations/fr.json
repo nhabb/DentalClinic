@@ -688,7 +688,7 @@
     "saveChanges": "Enregistrer les modifications",
     "settingsSaved": "Paramètres enregistrés avec succès !",
     "title": "Paramètres",
-    "subtitle": "Coordonnées de la clinique, sites et accès",
+    "subtitle": "Votre clinique, ses listes, sa messagerie et les accès",
     "clinicDetails": "Coordonnées de la clinique",
     "clinicDetailsDesc": "Le nom de la clinique et comment la joindre",
     "legalName": "Raison sociale",
@@ -726,12 +726,28 @@
     "noBranches": "Aucun site pour l'instant",
     "access": "Rôles et accès",
     "accessDesc": "Comptes du personnel, rôles et droits de chaque rôle",
+    "lists": "Listes",
+    "listsDesc": "Soins, laboratoires et ce qu'ils fabriquent, médecins externes, assistants : tout ce que le cabinet choisit",
+    "openLists": "Modifier les listes",
     "openAccess": "Gérer les rôles et accès",
     "readOnly": "Votre rôle peut consulter ces informations sans les modifier.",
     "loadFailed": "Impossible de charger les paramètres.",
     "whatsapp": "Rappels WhatsApp",
     "whatsappDesc": "Choisissez les rappels que reçoivent patients et médecins, par WhatsApp ou e-mail, et quand",
-    "openWhatsapp": "Ouvrir WhatsApp"
+    "openWhatsapp": "Ouvrir WhatsApp",
+    "nav": {
+      "clinic": "Clinique",
+      "work": "Travail",
+      "messaging": "Messagerie",
+      "people": "Équipe",
+      "location": "Adresse et horaires"
+    },
+    "locationHoursDesc": "Où les patients vous trouvent, vos horaires et le logo de vos documents",
+    "whatsappNumber": "Numéro WhatsApp",
+    "whatsappNumberDesc": "Le numéro WhatsApp Business de la clinique, d'où partent les rappels",
+    "emailSender": "Expéditeur des e-mails",
+    "emailSenderDesc": "De qui viennent les e-mails de rappel et où vont les réponses",
+    "reminders": "Rappels"
   },
   "expenses": {
     "tableShows": "Le tableau affiche",

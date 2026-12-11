@@ -204,12 +204,32 @@ export const ENDPOINTS = {
   },
 
   // ============================================
+  // CLINIC LISTS (Settings -> Lists; wrappers in lib/api/clinic-lists.ts)
+  // ============================================
+  CLINIC_LISTS: {
+    /** GET ?include_hidden (records:read) - the clinic's treatments, in order */
+    PROCEDURES: "/api/clinic-lists/procedures",
+    /** GET ?include_hidden (lab:read) - what the lab makes */
+    LAB_WORK_TYPES: "/api/clinic-lists/lab-work-types",
+    /** GET ?include_hidden (lab:read) - lab materials */
+    LAB_MATERIALS: "/api/clinic-lists/lab-materials",
+    /** POST (clinic:settings) { label, tooth_effect? } - add to procedures | lab-work-types | lab-materials */
+    LIST: (list: string) => `/api/clinic-lists/${list}`,
+    /** PATCH (clinic:settings) { label?, is_active?, tooth_effect? }; DELETE (clinic:settings) when nothing uses it */
+    ITEM: (list: string, id: string | number) => `/api/clinic-lists/${list}/${id}`,
+    /** PUT (clinic:settings) { ids } - the new order */
+    ORDER: (list: string) => `/api/clinic-lists/${list}/order`,
+  },
+
+  // ============================================
   // TEAM & LAB (who did chart work, its lab cases; staff only, no cost)
   // ============================================
   // The chart's "Team & lab" section; wrappers in lib/api/work-case.ts.
   // Lab cost and an outside doctor's fee come back empty without pricing:read.
   WORK_CASE: {
-    /** GET (records:read) - the clinic doctors who helped with each of a patient's records */
+    /** GET (records:read) - the staff who can be listed on work: doctors, then assistants, then the rest, with role names */
+    TEAM: "/api/patient-work/team",
+    /** GET (records:read) - the clinic doctors and assistants who helped with each of a patient's records */
     HELPERS: (patientId: string | number) => `/api/patient-work/helpers/${patientId}`,
     /** POST (records:edit) { user_id } - list a clinic doctor on a record */
     ADD_HELPER: (recordId: string | number) => `/api/patient-work/records/${recordId}/helpers`,

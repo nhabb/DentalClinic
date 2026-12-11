@@ -8,26 +8,6 @@ import { MONEY_WORD } from "./money-words";
  * work is already billed. Keeping the shape here means no screen can drift.
  */
 
-/**
- * The procedures an invoice line may name. Kept in step with the backend's
- * PROCEDURES (create-invoice.dto.ts), which validates every line.
- */
-export const PROCEDURES = [
-  "Checkup",
-  "X-Ray",
-  "Teeth Cleaning",
-  "Whitening",
-  "Tooth Extraction",
-  "Root Canal",
-  "Filling",
-  "Crown",
-  "Bridge",
-  "Implant",
-  "Orthodontic",
-  "Veneers",
-  "Gum Treatment",
-  "Fluoride Treatment",
-] as const;
 
 /**
  * Suggested prices (USD) the billing and quotes builders pre-fill when the

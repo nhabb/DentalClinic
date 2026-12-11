@@ -688,7 +688,7 @@
     "saveChanges": "Save Changes",
     "settingsSaved": "Settings saved successfully!",
     "title": "Settings",
-    "subtitle": "Clinic details, branches and access",
+    "subtitle": "Your clinic, its lists, messaging and access",
     "clinicDetails": "Clinic details",
     "clinicDetailsDesc": "The clinic's name and how patients reach it",
     "legalName": "Legal name",
@@ -726,12 +726,28 @@
     "noBranches": "No branches yet",
     "access": "Roles & access",
     "accessDesc": "Staff accounts, roles and what each role may do",
+    "lists": "Lists",
+    "listsDesc": "Treatments, labs and what they make, outside doctors, assistants: everything the clinic picks from",
+    "openLists": "Edit lists",
     "openAccess": "Manage roles & access",
     "readOnly": "Your role can view these details but not change them.",
     "loadFailed": "Could not load the settings.",
     "whatsapp": "WhatsApp reminders",
     "whatsappDesc": "Choose which reminders patients and doctors receive, by WhatsApp or email, and when",
-    "openWhatsapp": "Open WhatsApp"
+    "openWhatsapp": "Open WhatsApp",
+    "nav": {
+      "clinic": "Clinic",
+      "work": "Work",
+      "messaging": "Messaging",
+      "people": "People",
+      "location": "Address & hours"
+    },
+    "locationHoursDesc": "Where patients find you, when you are open, and the logo on your documents",
+    "whatsappNumber": "WhatsApp number",
+    "whatsappNumberDesc": "The clinic's WhatsApp Business number that reminders are sent from",
+    "emailSender": "Email sender",
+    "emailSenderDesc": "Who reminder emails come from and where replies go",
+    "reminders": "Reminders"
   },
   "expenses": {
     "tableShows": "Table shows",

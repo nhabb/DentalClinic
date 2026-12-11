@@ -9,7 +9,7 @@ import { FormField, inputClass } from "@/components/ui/FormField";
 import { Switch } from "@/components/ui/Switch";
 import { Tabs } from "@/components/ui/Tabs";
 import { Modal } from "@/components/ui/Modal";
-import { PROCEDURES } from "@/components/billing/invoice-doc";
+import { DEFAULT_TREATMENTS } from "@/lib/api/clinic-lists";
 import { cn, formatDateBeirut } from "@/lib/utils";
 import { useClinicIdentity } from "@/lib/clinic";
 import { errorText } from "@/lib/api/request";
@@ -546,7 +546,7 @@ function CustomReminderModal({
   useEffect(() => {
     fetchRuleVocabulary()
       .then(setVocabulary)
-      .catch(() => setVocabulary({ procedures: [...PROCEDURES], doctors: [] }));
+      .catch(() => setVocabulary({ procedures: [...DEFAULT_TREATMENTS], doctors: [] }));
   }, []);
   const [limits, setLimits] = useState<RuleLimits>(() => ({ ...EMPTY_LIMITS, ...(reminder?.definition.limits ?? {}) }));
   const [atTime, setAtTime] = useState(reminder?.at_time ?? "10:00");
@@ -718,7 +718,10 @@ function CustomReminderModal({
                 <span>after</span>
                 <select value={trigger.procedure} onChange={(e) => setT({ procedure: e.target.value })} className={cn(inputClass, "max-w-xs")}>
                   <option value="">any procedure</option>
-                  {PROCEDURES.map((p) => (
+                  {[
+                    // The clinic's treatments, and the one this rule names if it was renamed since.
+                    ...new Set([...(vocabulary?.procedures ?? DEFAULT_TREATMENTS), ...(trigger.procedure ? [trigger.procedure] : [])]),
+                  ].map((p) => (
                     <option key={p} value={p}>
                       every {p.toLowerCase()}
                     </option>

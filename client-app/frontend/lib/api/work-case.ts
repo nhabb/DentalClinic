@@ -23,16 +23,20 @@ interface Page<T> {
   data: T[];
 }
 
-export interface HelpingDoctor {
-  record_id: string;
+/** A member of the clinic's staff, as the "who helped" picker shows them. */
+export interface TeamMember {
   user_id: string;
+  /** "Dr. …" for doctors and the admin, the plain name otherwise. */
   name: string;
+  /** The role key: doctor, assistant, a custom role… */
+  role: string;
+  /** The clinic's name for that role. */
+  role_name: string;
 }
 
-/** One of the clinic's own doctors, for the "who helped" picker. */
-export interface ClinicDoctor {
-  id: string;
-  name: string;
+/** A doctor or assistant of the clinic listed on a piece of work. */
+export interface HelpingDoctor extends TeamMember {
+  record_id: string;
 }
 
 export const CONSULTATION_DIRECTIONS = ["referred_out", "referred_in", "visiting"] as const;
@@ -45,6 +49,7 @@ export interface Specialist {
   name: string;
   specialty: string | null;
   clinic_name?: string | null;
+  phone?: string | null;
   is_active?: boolean;
 }
 
@@ -59,10 +64,8 @@ export interface Consultation {
   outcome: string | null;
 }
 
-export const LAB_WORK_TYPES = ["crown", "bridge", "denture", "implant", "aligner", "retainer", "veneer", "other"] as const;
-export type LabWorkType = (typeof LAB_WORK_TYPES)[number];
-export const LAB_MATERIALS = ["zirconia", "emax", "pfm", "full_metal", "acrylic", "composite", "ceramic", "flexible", "other"] as const;
-export type LabMaterial = (typeof LAB_MATERIALS)[number];
+// A lab case's work type and material are keys of the clinic's lists
+// (Settings, Lists): lib/api/clinic-lists.ts.
 /** A lab case walks ordered → sent → received → fitted; cancelled stops it. */
 export type LabCaseStatus = "ordered" | "sent" | "received" | "fitted" | "cancelled";
 
@@ -101,6 +104,8 @@ export function labFileKind(fileName: string): LabFileKind | null {
 export interface Lab {
   id: string;
   name: string;
+  phone?: string | null;
+  contact_person?: string | null;
   turnaround_days: number | null;
   is_active?: boolean;
 }
@@ -109,8 +114,8 @@ export interface LabCase {
   id: string;
   record_id: string | null;
   lab: { id: string; name: string; phone: string | null } | null;
-  work_type: LabWorkType;
-  material: LabMaterial | null;
+  work_type: string;
+  material: string | null;
   shade: string | null;
   units: number | null;
   tooth_numbers: string | null;
@@ -134,13 +139,8 @@ export const addHelpingDoctor = (recordId: number, userId: string) =>
 export const removeHelpingDoctor = (recordId: number, userId: string) =>
   request<{ removed: true }>(`/api/patient-work/records/${recordId}/helpers/${userId}`, json("DELETE"));
 
-/** The clinic's active doctors (a public list, used for booking too). */
-export async function fetchClinicDoctors(): Promise<ClinicDoctor[]> {
-  const rows = await request<{ id: string | number; first_name: string; last_name: string }[]>("/api/users/doctors");
-  return rows
-    .map((d) => ({ id: String(d.id), name: `Dr. ${[d.first_name, d.last_name].filter(Boolean).join(" ")}` }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
+/** The clinic's active staff who can be listed on work: doctors, then assistants, then the rest. */
+export const fetchTeam = () => request<TeamMember[]>("/api/patient-work/team");
 
 // ── Outside doctors ─────────────────────────────────────────────────────────
 
@@ -151,6 +151,13 @@ export const fetchSpecialists = async () => (await request<Page<Specialist>>("/a
 
 export const createSpecialist = (body: { name: string; specialty: string; clinic_name?: string; phone?: string }) =>
   request<Specialist>("/api/specialists", json("POST", body));
+
+/** Edits an outside doctor (specialists:edit); is_active false hides them from new work. */
+export const updateSpecialist = (id: string, body: Partial<Omit<Specialist, "id">>) =>
+  request<Specialist>(`/api/specialists/${id}`, json("PATCH", body));
+
+/** Deletes an outside doctor with no consultations; one with history is refused (hide them instead). */
+export const deleteSpecialist = (id: string) => request<unknown>(`/api/specialists/${id}`, json("DELETE"));
 
 export const createConsultation = (body: {
   patient_id: number;
@@ -174,15 +181,22 @@ export const fetchLabCases = async (patientId: number) =>
 
 export const fetchLabs = async () => (await request<Page<Lab>>("/api/labs?limit=100")).data;
 
-export const createLab = (body: { name: string; phone?: string; turnaround_days?: number }) =>
+export const createLab = (body: { name: string; phone?: string; contact_person?: string; turnaround_days?: number }) =>
   request<Lab>("/api/labs", json("POST", body));
+
+/** Edits a lab (lab:edit); is_active false hides it from new lab cases. */
+export const updateLab = (id: string, body: Partial<Omit<Lab, "id">>) =>
+  request<Lab>(`/api/labs/${id}`, json("PATCH", body));
+
+/** Deletes a lab with no cases; one with history is refused (hide it instead). */
+export const deleteLab = (id: string) => request<unknown>(`/api/labs/${id}`, json("DELETE"));
 
 export const createLabCase = (body: {
   patient_id: number;
   lab_id: number;
   record_id: number;
-  work_type: LabWorkType;
-  material?: LabMaterial;
+  work_type: string;
+  material?: string;
   shade?: string;
   units?: number;
   tooth_numbers?: string;
