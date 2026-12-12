@@ -8,7 +8,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -keyout "$DIR/key.pem" \
   -out    "$DIR/cert.pem" \
-  -subj   "/C=US/ST=State/L=City/O=BrightSmile Dental/CN=localhost"
+  -subj   "/C=US/ST=State/L=City/O=Basmaflow/CN=localhost"
 
 echo "Self-signed certificates written to $DIR"
 echo "  cert.pem  — certificate"

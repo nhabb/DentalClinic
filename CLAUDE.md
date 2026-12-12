@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**BrightSmile Dental Clinic** — a dental practice management SaaS: Next.js 16 frontends and NestJS backends, using Supabase for auth and PostgreSQL via Prisma. **This repository holds the frontends only;** the backends live in `nhabb/BrightsmileClinicBack`.
+**Basmaflow** — a dental practice management SaaS: Next.js 16 frontends and NestJS backends, using Supabase for auth and PostgreSQL via Prisma. **This repository holds the frontends only;** the backends live in `nhabb/BrightsmileClinicBack`.
 
 ## Repositories & deployment
 

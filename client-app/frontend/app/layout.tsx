@@ -24,12 +24,12 @@ const display = Fraunces({
 })
 
 export const metadata: Metadata = {
-  title: 'BrightSmile Dental Clinic - Comprehensive Family Dental Care',
+  title: 'Basmaflow - Comprehensive Family Dental Care',
   description: 'Quality dental care for the whole family. Offering general dentistry, cosmetic procedures, orthodontics, and emergency care. Your trusted dental partner.',
   keywords: 'dentist, dental clinic, teeth cleaning, cosmetic dentistry, family dentist, orthodontics, dental implants, teeth whitening',
-  authors: [{ name: 'BrightSmile Dental Clinic' }],
+  authors: [{ name: 'Basmaflow' }],
   openGraph: {
-    title: 'BrightSmile Dental Clinic - Your Trusted Dental Partner',
+    title: 'Basmaflow - Your Trusted Dental Partner',
     description: 'Comprehensive dental care for the whole family. General dentistry, cosmetic procedures, orthodontics, and more.',
     type: 'website',
   },

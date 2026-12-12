@@ -47,7 +47,7 @@ export function Sidebar({ open, onToggle, user, onLogout }: Props) {
             </span>
             {open && (
               <span className="min-w-0 animate-fade-in">
-                <ClinicName size="sm" name="Dental Platform" detail="Operator console" />
+                <ClinicName size="sm" name="Basmaflow" detail="Operator console" />
               </span>
             )}
           </Link>

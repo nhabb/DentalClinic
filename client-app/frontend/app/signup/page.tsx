@@ -239,7 +239,7 @@ export default function SignupPage() {
             <div className="w-12 h-12 bg-gradient-to-br from-brand to-brand-400 rounded-lg flex items-center justify-center shadow-lg">
               <FaTooth className="text-white text-2xl" />
             </div>
-            <span className="text-2xl font-bold text-white">BrightSmile</span>
+            <span className="text-2xl font-bold text-white">Basmaflow</span>
           </Link>
           <h2 className="mt-4 text-3xl font-extrabold text-white tracking-tight">
             {t("signup.createAccount")}

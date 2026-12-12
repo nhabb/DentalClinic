@@ -105,7 +105,7 @@ export default function LoginPage() {
               <div className="w-12 h-12 bg-gradient-to-br from-brand to-brand-400 rounded-lg flex items-center justify-center shadow-lg">
                 <FaTooth className="text-white text-2xl" />
               </div>
-              <span className="text-2xl font-bold text-gray-900">BrightSmile</span>
+              <span className="text-2xl font-bold text-gray-900">Basmaflow</span>
             </Link>
             <h2 className="mt-6 text-3xl font-bold text-gray-900">{t("login.welcomeBack")}</h2>
             <p className="mt-2 text-sm text-gray-600">{t("login.signInSubtitle")}</p>

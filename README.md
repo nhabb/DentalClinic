@@ -2,7 +2,7 @@
 
 ---
 
-# BrightSmile — Dental Clinic Management SaaS
+# Basmaflow — Dental Clinic Management SaaS
 
 A full-stack web application for managing a dental clinic: appointments, patient records, inventory, billing, AI assistant, and more. Built as a team project for the 42 Common Core ft_transcendence.
 
@@ -25,7 +25,7 @@ A full-stack web application for managing a dental clinic: appointments, patient
 
 ## Description
 
-**BrightSmile** is a dental practice management SaaS designed for clinics that need to coordinate doctors, secretaries, and patients in one place.
+**Basmaflow** is a dental practice management SaaS designed for clinics that need to coordinate doctors, secretaries, and patients in one place.
 
 ### Key Features
 
@@ -482,13 +482,13 @@ We chose to support Firefox, Safari, and Edge because a clinic management tool i
 
 #### Bonus 2 — Data Export and Import (Minor, 1pt)
 
-Clinics routinely need to move data in and out of their systems — for accountants reviewing billing, for importing existing patient lists, or for regulatory reporting. Supporting multiple export formats (Excel, CSV, JSON) and import with validation makes BrightSmile practical beyond a demo. This module was a natural extension of the billing and analytics work already done by the team.
+Clinics routinely need to move data in and out of their systems — for accountants reviewing billing, for importing existing patient lists, or for regulatory reporting. Supporting multiple export formats (Excel, CSV, JSON) and import with validation makes Basmaflow practical beyond a demo. This module was a natural extension of the billing and analytics work already done by the team.
 
 ---
 
 #### Bonus 3 — Advanced Analytics Dashboard (Major, 2pts)
 
-A dental clinic's administration needs visibility into its operations: which appointments are pending, how much revenue is outstanding, which expenses are climbing. We built an analytics dashboard with interactive charts (Recharts) covering financial KPIs, appointment statistics, inventory trends, and expense breakdowns with date-range filtering. This transforms BrightSmile from a data-entry tool into a decision-support platform — which we felt was essential for a credible clinic SaaS.
+A dental clinic's administration needs visibility into its operations: which appointments are pending, how much revenue is outstanding, which expenses are climbing. We built an analytics dashboard with interactive charts (Recharts) covering financial KPIs, appointment statistics, inventory trends, and expense breakdowns with date-range filtering. This transforms Basmaflow from a data-entry tool into a decision-support platform — which we felt was essential for a credible clinic SaaS.
 
 ---
 

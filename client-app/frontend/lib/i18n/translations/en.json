@@ -130,7 +130,7 @@
   },
   "signup": {
     "createAccount": "Create an account",
-    "joinToday": "Join BrightSmile today",
+    "joinToday": "Join Basmaflow today",
     "patient": "Patient",
     "clinic": "Clinic",
     "firstName": "First Name",
@@ -901,7 +901,7 @@
     "credentials": "Credentials",
     "patientPortal": "portal",
     "heroTitle": "Welcome to",
-    "heroBrand": "BrightSmile Dental",
+    "heroBrand": "Basmaflow",
     "heroSubtitle": "Your trusted partner in comprehensive dental care. From routine checkups to advanced cosmetic procedures, we're dedicated to keeping your smile bright and healthy.",
     "ourServices": "Our Dental Services",
     "servicesSubtitle": "Comprehensive dental care for the entire family, from routine checkups to advanced procedures.",
@@ -932,7 +932,7 @@
     "trustedPartner": "Your trusted partner in comprehensive dental care. Serving the community with excellence since 2010.",
     "bookAppointment": "Book Appointment",
     "aboutUs": "About Us",
-    "aboutTitle": "About BrightSmile Dental",
+    "aboutTitle": "About Basmaflow",
     "aboutP1": "Since 2010, we've been dedicated to providing exceptional dental care to our community. Our state-of-the-art facility and experienced team ensure you receive the highest quality treatment in a comfortable, welcoming environment.",
     "aboutP2": "We believe everyone deserves a healthy, beautiful smile. That's why we offer comprehensive services for the whole family, from preventive care to advanced cosmetic procedures.",
     "yearsExperience": "Years Experience",
@@ -980,9 +980,9 @@
     "title": "Terms of Service",
     "lastUpdated": "Last updated: January 1, 2024",
     "backHome": "← Back to Home",
-    "intro": "Welcome to BrightSmile Dental Clinic. By accessing our services, you agree to be bound by these Terms of Service. Please read them carefully before using our services.",
+    "intro": "Welcome to Basmaflow. By accessing our services, you agree to be bound by these Terms of Service. Please read them carefully before using our services.",
     "s1Title": "1. Services",
-    "s1Body": "BrightSmile Dental Clinic provides professional dental care services including general dentistry, cosmetic procedures, orthodontics, and emergency dental care. All services are performed by licensed dental professionals in compliance with applicable health regulations.",
+    "s1Body": "Basmaflow provides professional dental care services including general dentistry, cosmetic procedures, orthodontics, and emergency dental care. All services are performed by licensed dental professionals in compliance with applicable health regulations.",
     "s2Title": "2. Appointments & Cancellations",
     "s2Body": "Appointments must be scheduled in advance. We kindly request at least 24 hours notice for cancellations. Repeated missed appointments without notice may result in restrictions on future bookings. Emergency appointments are available and subject to availability.",
     "s3Title": "3. Payment & Insurance",
@@ -992,17 +992,17 @@
     "s5Title": "5. Privacy & Data",
     "s5Body": "Your personal and medical information is collected and used solely for providing dental care and related administrative purposes. We are committed to protecting your privacy in accordance with applicable laws. Please refer to our Privacy Policy for full details.",
     "s6Title": "6. Limitation of Liability",
-    "s6Body": "BrightSmile Dental Clinic is not liable for any indirect, incidental, or consequential damages arising from the use of our services beyond the limits permitted by law. Our liability is limited to the direct cost of the specific dental service in question.",
+    "s6Body": "Basmaflow is not liable for any indirect, incidental, or consequential damages arising from the use of our services beyond the limits permitted by law. Our liability is limited to the direct cost of the specific dental service in question.",
     "s7Title": "7. Governing Law",
     "s7Body": "These terms are governed by the laws of Lebanon. Any disputes shall be resolved in the courts of Beirut, Lebanon. If any provision of these Terms is found to be unenforceable, the remaining provisions will continue in full force and effect.",
     "contactTitle": "Contact Us",
-    "contactBody": "If you have any questions about these Terms of Service, please contact us at contact@brightsmile.com or call +961 1 234 567."
+    "contactBody": "If you have any questions about these Terms of Service, please contact us at contact@basmaflow.com or call +961 1 234 567."
   },
   "privacyPolicy": {
     "title": "Privacy Policy",
     "lastUpdated": "Last updated: January 1, 2024",
     "backHome": "← Back to Home",
-    "intro": "At BrightSmile Dental Clinic, we are committed to protecting your privacy and the confidentiality of your personal and medical information. This Privacy Policy explains how we collect, use, and safeguard your data.",
+    "intro": "At Basmaflow, we are committed to protecting your privacy and the confidentiality of your personal and medical information. This Privacy Policy explains how we collect, use, and safeguard your data.",
     "s1Title": "1. Information We Collect",
     "s1Body": "We collect personal information you provide when registering or using our services, including your name, contact details, date of birth, and insurance information. We also collect medical history, dental records, and treatment details necessary for providing dental care.",
     "s2Title": "2. How We Use Your Information",
@@ -1014,11 +1014,11 @@
     "s5Title": "5. Your Rights",
     "s5Body": "You have the right to access your personal and medical records, request corrections to inaccurate information, request deletion of your data where legally permissible, and opt out of non-essential communications. To exercise these rights, please contact our clinic directly.",
     "s6Title": "6. HIPAA Compliance",
-    "s6Body": "BrightSmile Dental Clinic is committed to complying with applicable healthcare privacy laws, including HIPAA (Health Insurance Portability and Accountability Act) standards where applicable. We maintain a Notice of Privacy Practices available upon request.",
+    "s6Body": "Basmaflow is committed to complying with applicable healthcare privacy laws, including HIPAA (Health Insurance Portability and Accountability Act) standards where applicable. We maintain a Notice of Privacy Practices available upon request.",
     "s7Title": "7. Cookies & Online Services",
     "s7Body": "Our website and online portals use essential cookies to keep you signed in and protect your account. We do not use tracking or advertising cookies. See our Cookie Policy for the full list and to change your choices.",
     "contactTitle": "Contact Us",
-    "contactBody": "If you have any questions about this Privacy Policy or how we handle your data, please contact us at contact@brightsmile.com or call +961 1 234 567."
+    "contactBody": "If you have any questions about this Privacy Policy or how we handle your data, please contact us at contact@basmaflow.com or call +961 1 234 567."
   },
   "roles": {
     "title": "Roles & permissions",
@@ -1106,7 +1106,7 @@
   "cookiePolicy": {
     "title": "Cookie Policy",
     "lastUpdated": "Last updated: October 19, 2026",
-    "intro": "This policy explains which cookies and similar browser storage BrightSmile Dental Clinic uses on this website and in the patient and staff portals, why, and how you can control them.",
+    "intro": "This policy explains which cookies and similar browser storage Basmaflow uses on this website and in the patient and staff portals, why, and how you can control them.",
     "s1Title": "1. What cookies are",
     "s1Body": "Cookies are small text files a website stores in your browser. Similar technologies, such as local storage and session storage, keep data in your browser in the same way. We describe all of them here and call them \"cookies\" for short.",
     "s2Title": "2. How we use them",
@@ -1158,7 +1158,7 @@
     "s5Title": "5. Changes to this policy",
     "s5Body": "If we change the cookies we use, we will update this page and its date. If a change needs your consent, the cookie banner will ask you again.",
     "changeChoice": "Change the cookies you allow on this browser.",
-    "contactBody": "Questions about cookies or your data? Contact us at contact@brightsmile.com or call +961 1 234 567."
+    "contactBody": "Questions about cookies or your data? Contact us at contact@basmaflow.com or call +961 1 234 567."
   },
   "whatsapp": {
     "subtitle": "Reminders and messages from the clinic's number",

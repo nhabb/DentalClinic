@@ -76,7 +76,7 @@ function ClinicInfo({ trustedPartner }: { trustedPartner: string }) {
         <div className="w-8 h-8 bg-gradient-to-br from-brand to-brand-400 rounded-lg flex items-center justify-center">
           <FaTooth className="text-white text-lg" />
         </div>
-        <span className="text-xl font-bold text-white">BrightSmile</span>
+        <span className="text-xl font-bold text-white">Basmaflow</span>
       </div>
       <p className="text-sm text-gray-400 mb-4">
         {trustedPartner}
@@ -177,8 +177,8 @@ function ContactSection({ title }: { title: string }) {
     },
     {
       icon: <Mail className="w-5 h-5 flex-shrink-0 mt-0.5" />,
-      text: "contact@brightsmile.com",
-      href: "mailto:contact@brightsmile.com",
+      text: "contact@basmaflow.com",
+      href: "mailto:contact@basmaflow.com",
     },
     {
       icon: <MapPin className="w-5 h-5 flex-shrink-0 mt-0.5" />,
@@ -227,7 +227,7 @@ function BottomBar({
     <div className="border-t border-gray-800 pt-8 mt-8">
       <div className="flex flex-col md:flex-row justify-between items-center">
         <p className="text-sm text-gray-400 mb-4 md:mb-0">
-          © {currentYear} BrightSmile Dental Clinic. {allRightsReserved}
+          © {currentYear} Basmaflow. {allRightsReserved}
         </p>
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
           {legalLinks.map((link, index) => (

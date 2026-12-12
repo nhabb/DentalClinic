@@ -21,8 +21,8 @@ export default function Appointment() {
     {
       icon: <Mail className="w-6 h-6" />,
       label: "Email",
-      value: "contact@brightsmile.com",
-      href: "mailto:contact@brightsmile.com",
+      value: "contact@basmaflow.com",
+      href: "mailto:contact@basmaflow.com",
     },
     {
       icon: <MapPin className="w-6 h-6" />,

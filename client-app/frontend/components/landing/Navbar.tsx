@@ -45,7 +45,7 @@ export function Logo() {
         <div className="w-8 h-8 bg-gradient-to-br from-brand to-brand-400 rounded-lg flex items-center justify-center">
           <FaTooth className="text-white text-lg" />
         </div>
-        <span className="text-xl font-bold text-gray-900">BrightSmile</span>
+        <span className="text-xl font-bold text-gray-900">Basmaflow</span>
       </Link>
     </div>
   );

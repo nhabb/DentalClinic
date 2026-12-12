@@ -220,7 +220,7 @@ export default function MedicalRecords() {
 
   const handleDownloadReport = (visit: typeof visitHistory[0]) => {
     const lines = [
-      "BrightSmile Dental Clinic — Visit Report",
+      "Basmaflow — Visit Report",
       "==========================================",
       "",
       `Patient:     ${patientInfo.name}`,

@@ -227,7 +227,7 @@ export const SAMPLE: Record<string, Record<MessageLanguage, string>> = {
   date: { en: "Tuesday, 12 November 2026", ar: "الثلاثاء، 12 تشرين الثاني 2026" },
   time: { en: "10:30", ar: "10:30" },
   doctor: { en: "Dr. Karim Nasser", ar: "د. كريم نصر" },
-  clinic: { en: "BrightSmile Dental", ar: "عيادة برايت سمايل" },
+  clinic: { en: "Basmaflow", ar: "Basmaflow" },
   amount: { en: "$120.00", ar: "US$ 120.00" },
   bill_number: { en: "IV26-00017", ar: "IV26-00017" },
   months: { en: "6", ar: "6" },

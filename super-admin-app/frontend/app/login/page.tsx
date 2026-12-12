@@ -49,7 +49,7 @@ export default function LoginPage() {
             <FaTooth className="text-2xl text-white" />
           </span>
           <span className="text-left">
-            <span className="block font-display text-2xl font-bold text-white">Dental Platform</span>
+            <span className="block font-display text-2xl font-bold text-white">Basmaflow</span>
             <span className="block text-sm text-gray-400">Operator console</span>
           </span>
         </div>

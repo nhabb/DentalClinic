@@ -149,7 +149,7 @@ export default function CompleteProfilePage() {
             <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand to-brand-400 flex items-center justify-center shadow-lg">
               <FaTooth className="text-white text-xl" />
             </div>
-            <span className="text-2xl font-bold text-gray-900">BrightSmile</span>
+            <span className="text-2xl font-bold text-gray-900">Basmaflow</span>
           </Link>
           <h1 className="text-3xl font-bold text-gray-900">Complete Your Profile</h1>
           <p className="mt-2 text-gray-500">

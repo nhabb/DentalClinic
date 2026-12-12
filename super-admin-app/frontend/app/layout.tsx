@@ -8,7 +8,7 @@ const sans = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", variable: 
 const display = Fraunces({ subsets: ["latin"], display: "swap", variable: "--font-display-stack", axes: ["SOFT", "WONK"] });
 
 export const metadata: Metadata = {
-  title: "Dental Platform Console",
+  title: "Basmaflow Console",
   description: "Onboard and monitor every clinic on the platform.",
   robots: { index: false, follow: false },
 };

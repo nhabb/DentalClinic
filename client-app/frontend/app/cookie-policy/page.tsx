@@ -36,7 +36,7 @@ export default function CookiePolicyPage() {
             <div className="w-8 h-8 bg-gradient-to-br from-brand to-brand-400 rounded-lg flex items-center justify-center">
               <FaTooth className="text-white text-sm" />
             </div>
-            <span className="text-lg font-bold text-gray-900">BrightSmile</span>
+            <span className="text-lg font-bold text-gray-900">Basmaflow</span>
           </Link>
           <Link href="/" className="text-sm text-brand hover:text-brand-400 transition-colors font-medium">
             {t("privacyPolicy.backHome")}

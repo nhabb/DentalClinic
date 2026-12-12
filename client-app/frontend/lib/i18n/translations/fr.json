@@ -130,7 +130,7 @@
   },
   "signup": {
     "createAccount": "Créer un compte",
-    "joinToday": "Rejoignez BrightSmile aujourd'hui",
+    "joinToday": "Rejoignez Basmaflow aujourd'hui",
     "patient": "Patient",
     "clinic": "Clinique",
     "firstName": "Prénom",
@@ -901,7 +901,7 @@
     "credentials": "Diplômes",
     "patientPortal": "Portail",
     "heroTitle": "Bienvenue à",
-    "heroBrand": "BrightSmile Dental",
+    "heroBrand": "Basmaflow",
     "heroSubtitle": "Votre partenaire de confiance pour des soins dentaires complets. Des bilans de routine aux procédures cosmétiques avancées, nous nous engageons à garder votre sourire brillant et sain.",
     "ourServices": "Nos services dentaires",
     "servicesSubtitle": "Des soins dentaires complets pour toute la famille, des bilans de routine aux procédures avancées.",
@@ -932,7 +932,7 @@
     "trustedPartner": "Votre partenaire de confiance pour des soins dentaires complets. Au service de la communauté avec excellence depuis 2010.",
     "bookAppointment": "Prendre rendez-vous",
     "aboutUs": "À propos de nous",
-    "aboutTitle": "À propos de BrightSmile Dental",
+    "aboutTitle": "À propos de Basmaflow",
     "aboutP1": "Depuis 2010, nous nous consacrons à fournir des soins dentaires exceptionnels à notre communauté. Notre établissement de pointe et notre équipe expérimentée vous garantissent un traitement de la plus haute qualité dans un environnement confortable et accueillant.",
     "aboutP2": "Nous pensons que chacun mérite un sourire sain et beau. C'est pourquoi nous proposons des services complets pour toute la famille, des soins préventifs aux procédures cosmétiques avancées.",
     "yearsExperience": "Années d'expérience",
@@ -980,9 +980,9 @@
     "title": "Conditions d'utilisation",
     "lastUpdated": "Dernière mise à jour : 1er janvier 2024",
     "backHome": "← Retour à l'accueil",
-    "intro": "Bienvenue à la clinique dentaire BrightSmile. En accédant à nos services, vous acceptez d'être lié par ces Conditions d'utilisation. Veuillez les lire attentivement avant d'utiliser nos services.",
+    "intro": "Bienvenue sur Basmaflow. En accédant à nos services, vous acceptez d'être lié par ces Conditions d'utilisation. Veuillez les lire attentivement avant d'utiliser nos services.",
     "s1Title": "1. Services",
-    "s1Body": "La clinique dentaire BrightSmile fournit des soins dentaires professionnels comprenant la dentisterie générale, les procédures cosmétiques, l'orthodontie et les soins d'urgence dentaire. Tous les services sont assurés par des professionnels dentaires agréés, conformément aux réglementations sanitaires applicables.",
+    "s1Body": "Basmaflow fournit des soins dentaires professionnels comprenant la dentisterie générale, les procédures cosmétiques, l'orthodontie et les soins d'urgence dentaire. Tous les services sont assurés par des professionnels dentaires agréés, conformément aux réglementations sanitaires applicables.",
     "s2Title": "2. Rendez-vous et annulations",
     "s2Body": "Les rendez-vous doivent être pris à l'avance. Nous vous demandons de nous prévenir au moins 24 heures avant toute annulation. Les absences répétées sans préavis peuvent entraîner des restrictions sur les futures réservations. Les rendez-vous d'urgence sont disponibles sous réserve de disponibilité.",
     "s3Title": "3. Paiement et assurance",
@@ -992,17 +992,17 @@
     "s5Title": "5. Confidentialité et données",
     "s5Body": "Vos informations personnelles et médicales sont collectées et utilisées uniquement pour fournir des soins dentaires et à des fins administratives connexes. Nous nous engageons à protéger votre vie privée conformément aux lois applicables. Veuillez consulter notre Politique de confidentialité pour plus de détails.",
     "s6Title": "6. Limitation de responsabilité",
-    "s6Body": "La clinique dentaire BrightSmile n'est pas responsable des dommages indirects, accessoires ou consécutifs découlant de l'utilisation de nos services, dans les limites autorisées par la loi. Notre responsabilité est limitée au coût direct du service dentaire concerné.",
+    "s6Body": "Basmaflow n'est pas responsable des dommages indirects, accessoires ou consécutifs découlant de l'utilisation de nos services, dans les limites autorisées par la loi. Notre responsabilité est limitée au coût direct du service dentaire concerné.",
     "s7Title": "7. Droit applicable",
     "s7Body": "Ces conditions sont régies par les lois du Liban. Tout litige sera résolu devant les tribunaux de Beyrouth, Liban. Si une disposition de ces conditions s'avère inapplicable, les dispositions restantes continueront à s'appliquer pleinement.",
     "contactTitle": "Nous contacter",
-    "contactBody": "Si vous avez des questions concernant ces Conditions d'utilisation, veuillez nous contacter à contact@brightsmile.com ou appelez le +961 1 234 567."
+    "contactBody": "Si vous avez des questions concernant ces Conditions d'utilisation, veuillez nous contacter à contact@basmaflow.com ou appelez le +961 1 234 567."
   },
   "privacyPolicy": {
     "title": "Politique de confidentialité",
     "lastUpdated": "Dernière mise à jour : 1er janvier 2024",
     "backHome": "← Retour à l'accueil",
-    "intro": "À la clinique dentaire BrightSmile, nous nous engageons à protéger votre vie privée et la confidentialité de vos informations personnelles et médicales. Cette Politique de confidentialité explique comment nous collectons, utilisons et protégeons vos données.",
+    "intro": "Chez Basmaflow, nous nous engageons à protéger votre vie privée et la confidentialité de vos informations personnelles et médicales. Cette Politique de confidentialité explique comment nous collectons, utilisons et protégeons vos données.",
     "s1Title": "1. Informations que nous collectons",
     "s1Body": "Nous collectons les informations personnelles que vous fournissez lors de l'inscription ou de l'utilisation de nos services, notamment votre nom, vos coordonnées, votre date de naissance et vos informations d'assurance. Nous collectons également les antécédents médicaux, les dossiers dentaires et les détails de traitement nécessaires à la prestation de soins dentaires.",
     "s2Title": "2. Utilisation de vos informations",
@@ -1014,11 +1014,11 @@
     "s5Title": "5. Vos droits",
     "s5Body": "Vous avez le droit d'accéder à vos données personnelles et médicales, de demander la correction d'informations inexactes, de demander la suppression de vos données dans la mesure où la loi le permet, et de vous désabonner des communications non essentielles. Pour exercer ces droits, veuillez contacter directement notre clinique.",
     "s6Title": "6. Conformité HIPAA",
-    "s6Body": "La clinique dentaire BrightSmile s'engage à respecter les lois applicables sur la confidentialité des soins de santé, y compris les normes HIPAA (Health Insurance Portability and Accountability Act) lorsqu'elles s'appliquent. Nous maintenons un Avis de pratiques de confidentialité disponible sur demande.",
+    "s6Body": "Basmaflow s'engage à respecter les lois applicables sur la confidentialité des soins de santé, y compris les normes HIPAA (Health Insurance Portability and Accountability Act) lorsqu'elles s'appliquent. Nous maintenons un Avis de pratiques de confidentialité disponible sur demande.",
     "s7Title": "7. Cookies et services en ligne",
     "s7Body": "Notre site et nos portails en ligne utilisent des cookies essentiels pour vous garder connecté et protéger votre compte. Nous n'utilisons pas de cookies de suivi ni publicitaires. Consultez notre politique de cookies pour la liste complète et pour modifier vos choix.",
     "contactTitle": "Nous contacter",
-    "contactBody": "Si vous avez des questions concernant cette Politique de confidentialité ou la manière dont nous traitons vos données, veuillez nous contacter à contact@brightsmile.com ou appelez le +961 1 234 567."
+    "contactBody": "Si vous avez des questions concernant cette Politique de confidentialité ou la manière dont nous traitons vos données, veuillez nous contacter à contact@basmaflow.com ou appelez le +961 1 234 567."
   },
   "roles": {
     "title": "Rôles et permissions",
@@ -1106,7 +1106,7 @@
   "cookiePolicy": {
     "title": "Politique de cookies",
     "lastUpdated": "Dernière mise à jour : 19 octobre 2026",
-    "intro": "Cette politique explique quels cookies et stockages similaires du navigateur la Clinique Dentaire BrightSmile utilise sur ce site et dans les portails patients et personnel, pourquoi, et comment vous pouvez les contrôler.",
+    "intro": "Cette politique explique quels cookies et stockages similaires du navigateur Basmaflow utilise sur ce site et dans les portails patients et personnel, pourquoi, et comment vous pouvez les contrôler.",
     "s1Title": "1. Qu'est-ce qu'un cookie",
     "s1Body": "Les cookies sont de petits fichiers texte qu'un site enregistre dans votre navigateur. Des technologies similaires, comme le stockage local et le stockage de session, conservent des données dans votre navigateur de la même manière. Nous les décrivons tous ici et les appelons « cookies » pour simplifier.",
     "s2Title": "2. Comment nous les utilisons",
@@ -1158,7 +1158,7 @@
     "s5Title": "5. Modifications de cette politique",
     "s5Body": "Si nous modifions les cookies utilisés, nous mettrons à jour cette page et sa date. Si un changement nécessite votre consentement, le bandeau vous le redemandera.",
     "changeChoice": "Modifier les cookies autorisés sur ce navigateur.",
-    "contactBody": "Des questions sur les cookies ou vos données ? Écrivez-nous à contact@brightsmile.com ou appelez le +961 1 234 567."
+    "contactBody": "Des questions sur les cookies ou vos données ? Écrivez-nous à contact@basmaflow.com ou appelez le +961 1 234 567."
   },
   "whatsapp": {
     "subtitle": "Rappels et messages depuis le numéro de la clinique",
