@@ -12,6 +12,7 @@ import { ensureSession, isStaffRole } from "@/lib/auth/session";
 import AgentChat from "@/components/ui/AgentChat";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { AdminScreenGuard } from "@/components/ui/AdminScreenGuard";
+import { SubscriptionNotice } from "@/components/settings/SubscriptionNotice";
 import { clearPreferences, useStaffPreferences } from "@/lib/preferences";
 
 export default function AdminLayout({
@@ -97,6 +98,7 @@ export default function AdminLayout({
       <AdminScreenGuard>{children}</AdminScreenGuard>
       {showChat && <AgentChat doctorName={doctorName} doctorId={doctorId} />}
       {showChat && <CommandPalette />}
+      {showChat && <SubscriptionNotice />}
     </>
   );
 }

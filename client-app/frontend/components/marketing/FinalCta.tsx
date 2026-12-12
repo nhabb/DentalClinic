@@ -2,8 +2,7 @@
 
 import { useTranslation } from "@/lib/i18n";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { DemoButton, EmailLink } from "./CtaButtons";
-import { CONTACT } from "./site";
+import { DemoLink, TrialButton } from "./CtaButtons";
 
 export function FinalCta() {
   const { t } = useTranslation();
@@ -30,8 +29,8 @@ export function FinalCta() {
         </h2>
         <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">{t("marketing.final.text")}</p>
         <div className="mt-11 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-4">
-          <DemoButton tone="onDark" label={CONTACT.whatsapp ? t("marketing.final.whatsapp") : undefined} />
-          <EmailLink tone="onDark" />
+          <TrialButton tone="onDark" />
+          <DemoLink tone="onDark" />
         </div>
       </div>
     </section>

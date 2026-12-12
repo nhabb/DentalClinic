@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { FaCreditCard, FaExclamationTriangle, FaHospital, FaPlus, FaTags } from "react-icons/fa";
+import { FaCreditCard, FaExclamationTriangle, FaGift, FaHospital, FaPlus, FaTags } from "react-icons/fa";
 import { PageHeader } from "@/components/console/PageHeader";
 import { DataTable, type Column } from "@/components/console/DataTable";
 import { ErrorNote } from "@/components/console/ErrorNote";
@@ -102,9 +102,16 @@ export default function BillingPage() {
         {(plans.error || subscriptions.error) && <ErrorNote message={plans.error ?? subscriptions.error ?? ""} />}
 
         {subscriptions.data && (
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatsCard icon={FaExclamationTriangle} tone="brick" value={formatNumber(count("overdue"))} label="Overdue" hint="paid-until has passed" />
             <StatsCard icon={FaCreditCard} tone="honey" value={formatNumber(count("due_soon"))} label="Due within 7 days" />
+            <StatsCard
+              icon={FaGift}
+              tone="brand"
+              value={formatNumber(count("trial"))}
+              label="On a free trial"
+              hint={`${formatNumber(count("trial_ended"))} trials ended without paying`}
+            />
             <StatsCard icon={FaHospital} tone="leaf" value={formatNumber(count("active"))} label="Paid up" />
           </section>
         )}
@@ -140,7 +147,7 @@ export default function BillingPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Clinics" subtitle="Overdue first, then due soon. Open a clinic to record a payment." icon={<FaHospital />} />
+          <CardHeader title="Clinics" subtitle="Overdue first, then trials that ended, then due soon. Open a clinic to record a payment." icon={<FaHospital />} />
           {subscriptions.loading && !subscriptions.data ? (
             <LoadingSpinner />
           ) : (

@@ -20,8 +20,10 @@ export const ENDPOINTS = {
   AUTH: {
     /** POST - Patient login with email/password */
     LOGIN: "/api/auth/login",
-    /** POST - Patient registration */
-    REGISTER: "/api/auth/register",
+    /** POST - A clinic signs itself up: its own Basmaflow with a free trial; the owner is emailed a link to set a password (public) */
+    SIGNUP: "/api/auth/signup",
+    /** POST - { email } send that confirmation link again; same answer whether or not one was sent (public) */
+    SIGNUP_RESEND: "/api/auth/signup/resend",
     /** GET - Check authentication status / get current user */
     ME: "/api/auth/me",
     /** POST - Patient logout */

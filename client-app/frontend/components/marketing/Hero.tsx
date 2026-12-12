@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useTranslation } from "@/lib/i18n";
-import { DemoButton, EmailLink } from "./CtaButtons";
+import { DemoLink, TrialButton } from "./CtaButtons";
 import { ProductMockup } from "./ProductMockup";
 
 function Backdrop() {
@@ -91,9 +91,12 @@ export function Hero() {
           </p>
 
           <div className="mk-rise mt-11 flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-4" style={{ animationDelay: "270ms" }}>
-            <DemoButton tone="onDark" />
-            <EmailLink tone="onDark" />
+            <TrialButton tone="onDark" />
+            <DemoLink tone="onDark" />
           </div>
+          <p className="mk-rise mt-4 text-sm text-white/50" style={{ animationDelay: "320ms" }}>
+            {t("marketing.cta.trialNote")}
+          </p>
         </div>
 
         <div className="mk-rise mt-20 [perspective:2200px] sm:mt-24" style={{ animationDelay: "380ms" }}>

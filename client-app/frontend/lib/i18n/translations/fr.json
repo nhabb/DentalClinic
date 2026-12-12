@@ -107,12 +107,13 @@
     "continueWithGoogle": "Continuer avec Google",
     "demoAccounts": "Comptes de démo — cliquer pour remplir",
     "passwordForAll": "Mot de passe pour tous :",
-    "noAccount": "Pas de compte ?",
+    "noAccount": "Nouveau sur Basmaflow ?",
     "signUp": "S'inscrire",
     "invalidCredentials": "E-mail ou mot de passe incorrect. Veuillez réessayer.",
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
-    "serverUnreachable": "Impossible de joindre le serveur. Veuillez réessayer."
+    "serverUnreachable": "Impossible de joindre le serveur. Veuillez réessayer.",
+    "startTrial": "Commencer un essai gratuit"
   },
   "adminLogin": {
     "staffPortal": "Portail du personnel",
@@ -793,7 +794,9 @@
         "due_soon": "Bientôt dû",
         "overdue": "En retard",
         "canceled": "Résilié",
-        "none": "Pas encore de formule"
+        "none": "Pas encore de formule",
+        "trial": "Essai gratuit",
+        "trial_ended": "Essai terminé"
       },
       "plan": "Formule",
       "noPlan": "Aucune formule enregistrée",
@@ -832,7 +835,19 @@
         "card": "Carte",
         "other": "Autre"
       },
-      "loadFailed": "Impossible de charger votre abonnement."
+      "loadFailed": "Impossible de charger votre abonnement.",
+      "noteTrial": "Vous êtes en essai gratuit jusqu'au {date}. Choisissez une formule et payez avant cette date pour continuer à utiliser Basmaflow.",
+      "noteTrialEnded": "Votre essai gratuit s'est terminé le {date}. Choisissez une formule et contactez-nous pour continuer à utiliser Basmaflow.",
+      "trialDaysLeft": "{n} jours d'essai restants",
+      "trialOneDay": "1 jour d'essai restant",
+      "trialLastDay": "Aujourd'hui est le dernier jour de votre essai",
+      "trialEndedOn": "Essai terminé le {date}",
+      "plansTitle": "Formules",
+      "bannerTrial": "Essai gratuit : {n} jours restants.",
+      "bannerTrialLastDay": "Aujourd'hui est le dernier jour de votre essai gratuit.",
+      "bannerTrialEnded": "Votre essai gratuit est terminé.",
+      "bannerOverdue": "Votre abonnement Basmaflow est en retard.",
+      "bannerAction": "Choisir une formule"
     }
   },
   "expenses": {
@@ -1150,7 +1165,8 @@
   "session": {
     "switchedAccount": "Vous vous êtes connecté avec un autre compte dans un autre onglet. Reconnectez-vous pour continuer ici.",
     "sessionExpired": "Votre session a pris fin. Reconnectez-vous pour continuer.",
-    "googleFailed": "Nous n'avons pas pu terminer votre connexion avec Google. Réessayez ou utilisez votre e-mail et votre mot de passe."
+    "googleFailed": "Nous n'avons pas pu terminer votre connexion avec Google. Réessayez ou utilisez votre e-mail et votre mot de passe.",
+    "noAccount": "Aucun compte Basmaflow n'utilise cette adresse Google. Commencez un essai gratuit, ou demandez à votre cabinet de vous ajouter."
   },
   "cookies": {
     "bannerTitle": "Nous utilisons des cookies",
@@ -1249,7 +1265,9 @@
       "demoWhatsapp": "Réserver une démo sur WhatsApp",
       "email": "Nous écrire",
       "whatsappMessage": "Bonjour Basmaflow, je souhaite une démo pour ma clinique.",
-      "emailSubject": "Demande de démo Basmaflow"
+      "emailSubject": "Demande de démo Basmaflow",
+      "trial": "Essai gratuit",
+      "trialNote": "14 jours gratuits · Aucune carte requise"
     },
     "hero": {
       "eyebrow": "Le logiciel des cliniques dentaires",
@@ -1483,5 +1501,44 @@
     "s4Body": "Les remboursements sont effectués par le même moyen que le paiement lorsque c'est possible (virement, Whish, OMT ou espèces ; un paiement par carte est remboursé sur la même carte), dans les 14 jours suivant leur approbation. Votre banque peut mettre quelques jours de plus à l'afficher.",
     "s5Title": "5. Vos données après résiliation",
     "s5Body": "Pendant 30 jours après votre dernier jour payé, vous pouvez nous demander un export des données de votre cabinet. Elles sont ensuite supprimées comme décrit dans notre Politique de confidentialité."
+  },
+  "trial": {
+    "eyebrow": "Essai gratuit de 14 jours",
+    "title": "Commencez votre essai gratuit",
+    "subtitle": "Le Basmaflow de votre cabinet en quelques minutes. Aucune carte requise.",
+    "panelTitle": "14 jours gratuits.",
+    "panelAccent": "Toutes les fonctionnalités.",
+    "perk1": "Sans carte, sans engagement",
+    "perk2": "Votre cabinet prêt en quelques minutes",
+    "perk3": "En arabe, anglais et français",
+    "clinicName": "Nom du cabinet",
+    "clinicNamePlaceholder": "ex. Centre Dentaire Sourire",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "email": "E-mail professionnel",
+    "emailPlaceholder": "vous@votrecabinet.com",
+    "phone": "Téléphone (WhatsApp)",
+    "city": "Ville",
+    "optional": "(facultatif)",
+    "agreeStart": "J'accepte les",
+    "agreeAnd": "et la",
+    "submit": "Commencer mon essai gratuit",
+    "creating": "Création de votre cabinet…",
+    "noCard": "Aucune carte requise. Ensuite, vous confirmez votre e-mail.",
+    "haveAccount": "Vous avez déjà un compte ?",
+    "patientsNote": "Vous êtes patient ? Votre cabinet crée votre compte pour vous.",
+    "emailTaken": "Cet e-mail a déjà un compte Basmaflow.",
+    "tooMany": "Trop de tentatives. Réessayez dans une heure.",
+    "failed": "Nous n'avons pas pu créer votre compte. Veuillez réessayer.",
+    "checkInbox": "Consultez votre boîte de réception",
+    "sentTo": "Nous avons envoyé un lien à",
+    "openLink": "Ouvrez-le pour confirmer votre e-mail et choisir votre mot de passe. Votre essai de 14 jours a commencé.",
+    "checkSpam": "Vous ne le trouvez pas ? Regardez dans vos spams ou l'onglet Promotions.",
+    "notSentYet": "Nous n'avons pas pu envoyer l'e-mail pour l'instant. Renvoyez-le dans un moment.",
+    "resent": "Nous vous avons envoyé un nouveau lien.",
+    "resendFailed": "Envoi impossible. Réessayez dans une minute.",
+    "resend": "Renvoyer le lien",
+    "resendIn": "Renvoyer dans {n} s",
+    "otherEmail": "Utiliser un autre e-mail"
   }
 }

@@ -91,7 +91,10 @@ export function RecordPaymentModal({
     () => coveragePreview(subscription, paidAt, monthsNumber, from || undefined),
     [subscription, paidAt, monthsNumber, from],
   );
-  const newPaidUntil = subscription.paid_until && !subscription.canceled_at && subscription.paid_until > period.end ? subscription.paid_until : period.end;
+  const newPaidUntil =
+    subscription.paid_until && !subscription.canceled_at && subscription.status !== "trial_ended" && subscription.paid_until > period.end
+      ? subscription.paid_until
+      : period.end;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

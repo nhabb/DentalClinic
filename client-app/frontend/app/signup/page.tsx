@@ -1,661 +1,347 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { ChevronDownIcon } from "lucide-react";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Check, MailCheck } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
-import LanguageSwitcher from "@/components/ui/LanguageSwitcher";
+import { Wordmark } from "@/components/brand/BrandMark";
+import { LanguagePicker } from "@/components/marketing/LanguagePicker";
+import { arabicFont } from "@/components/marketing/fonts";
+import { ApiError } from "@/lib/api/request";
+import { resendSignupEmail, signUpClinic, type ClinicSignup } from "@/lib/api/signup";
 
-import { apiFetch } from "@/lib/api/client";
-import { rememberUser } from "@/lib/auth/session";
-import { toast } from "sonner";
-import { ar, fr, enUS } from "date-fns/locale";
-import { BrandMark } from "@/components/brand/BrandMark";
+const INPUT =
+  "block h-12 w-full rounded-xl border border-ink-200 bg-white px-4 text-[15px] text-ink-950 placeholder:text-ink-400 transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10";
+const LABEL = "mb-2 block text-sm font-medium text-ink-700";
+const PERKS = ["perk1", "perk2", "perk3"];
+const RESEND_WAIT_SECONDS = 60;
 
-function OptionalBadge() {
+const EMPTY: ClinicSignup = {
+  clinic_name: "",
+  first_name: "",
+  last_name: "",
+  email: "",
+  phone: "",
+  city: "",
+  accept_terms: false,
+  website: "",
+};
+
+/** The photo half (large screens): what the trial gives, over a clinic photo. */
+function TrialPanel() {
+  const { t } = useTranslation();
   return (
-    <span className="ml-2 text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
-      Optional
-    </span>
+    <aside className="relative isolate hidden overflow-hidden bg-ink-950 lg:block">
+      <img src="/marketing/instruments.avif" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover saturate-[0.8]" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-br from-brand-700/40 to-leaf-600/20 mix-blend-multiply" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink-950/95 via-ink-950/40 to-ink-950/50" />
+      <div className="flex h-full flex-col justify-between p-12 xl:p-16">
+        <Link href="/" aria-label="Basmaflow" className="w-fit">
+          <Wordmark tone="light" />
+        </Link>
+        <div className="max-w-lg">
+          <p className="font-display text-5xl font-medium leading-[1.04] tracking-tight text-white xl:text-6xl">
+            {t("trial.panelTitle")}
+            <br />
+            <span className="italic text-leaf-200 rtl:not-italic">{t("trial.panelAccent")}</span>
+          </p>
+          <ul className="mt-8 space-y-3">
+            {PERKS.map((p) => (
+              <li key={p} className="flex items-center gap-3 text-[15px] text-white/80">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20">
+                  <Check className="h-3.5 w-3.5 text-leaf-200" aria-hidden />
+                </span>
+                {t(`trial.${p}`)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </aside>
   );
 }
 
-function hasNumbers(value: string) {
-  return /\d/.test(value);
-}
+/** After sign-up: the link is in their inbox; they may ask for it again. */
+function CheckInbox({ email, emailed, onRestart }: { email: string; emailed: boolean; onRestart: () => void }) {
+  const { t } = useTranslation();
+  const [wait, setWait] = useState(emailed ? RESEND_WAIT_SECONDS : 0);
+  const [note, setNote] = useState(emailed ? "" : t("trial.notSentYet"));
 
-function getAge(dob: string): number {
-  const birthDate = new Date(dob);
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const m = today.getMonth() - birthDate.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
-  return age;
-}
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
 
-export default function SignupPage() {
-  const router = useRouter();
-  const { t, language } = useTranslation();
-  const dateLocale = language === "ar" ? ar : language === "fr" ? fr : enUS;
-
-  const [isLoading, setIsLoading] = useState(false);
-  const [calendarOpen, setCalendarOpen] = useState(false);
-
-  const [form, setForm] = useState({
-    // Account
-    email: "",
-    password: "",
-    confirmPassword: "",
-    // Personal
-    firstName: "",
-    lastName: "",
-    phone: "",
-    dateOfBirth: null as string | null,
-    // Address
-    address: "",
-    city: "",
-    governate: "",
-    // Emergency
-    emergencyContact: "",
-    emergencyPhone: "",
-    // Insurance
-    insuranceProvider: "",
-    insurancePolicy: "",
-    // Medical
-    bloodType: "",
-    medicalConditions: "",
-    allergies: "",
-    currentMedications: "",
-  });
-
-  // Per-field errors
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const setFieldError = (field: string, msg: string) =>
-    setErrors((prev) => ({ ...prev, [field]: msg }));
-  const clearFieldError = (field: string) =>
-    setErrors((prev) => { const next = { ...prev }; delete next[field]; return next; });
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-
-    // Phone fields: strip all non-digit characters except +, -, space, parens
-    if (name === "phone" || name === "emergencyPhone") {
-      const stripped = value.replace(/[^0-9+\-\s()]/g, "");
-      setForm({ ...form, [name]: stripped });
-      if (stripped !== value) return; // nothing more to validate yet
-      clearFieldError(name);
-      return;
-    }
-
-    setForm({ ...form, [name]: value });
-
-    // Live validation for name fields
-    if ((name === "firstName" || name === "lastName" || name === "emergencyContact") && value && hasNumbers(value)) {
-      setFieldError(name, "Names cannot contain numbers.");
-    } else {
-      clearFieldError(name);
-    }
-  };
-
-  const validate = (): boolean => {
-    const newErrors: Record<string, string> = {};
-
-    if (!form.firstName.trim()) newErrors.firstName = "First name is required.";
-    else if (hasNumbers(form.firstName)) newErrors.firstName = "Names cannot contain numbers.";
-
-    if (!form.lastName.trim()) newErrors.lastName = "Last name is required.";
-    else if (hasNumbers(form.lastName)) newErrors.lastName = "Names cannot contain numbers.";
-
-    if (!form.phone.trim()) newErrors.phone = "Phone is required.";
-    else if (/[a-zA-Z]/.test(form.phone)) newErrors.phone = "Phone number cannot contain letters.";
-
-    if (!form.dateOfBirth) {
-      newErrors.dateOfBirth = "Date of birth is required.";
-    } else if (getAge(form.dateOfBirth) < 18) {
-      newErrors.dateOfBirth = "You must be at least 18 years old to sign up.";
-    }
-
-    if (!form.email.trim()) newErrors.email = "Email is required.";
-
-    if (!form.password) {
-      newErrors.password = "Password is required.";
-    } else if (form.password.length < 8) {
-      newErrors.password = "Password must be at least 8 characters.";
-    }
-
-    if (!form.confirmPassword) {
-      newErrors.confirmPassword = "Please confirm your password.";
-    } else if (form.password !== form.confirmPassword) {
-      newErrors.confirmPassword = t("signup.passwordsDoNotMatch");
-    }
-
-    if (!form.emergencyContact.trim()) {
-      newErrors.emergencyContact = "Emergency contact name is required.";
-    } else if (hasNumbers(form.emergencyContact)) {
-      newErrors.emergencyContact = "Names cannot contain numbers.";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validate()) return;
-
-    setIsLoading(true);
-
+  const resend = async () => {
+    setWait(RESEND_WAIT_SECONDS);
     try {
-      const address = [form.address, form.city, form.governate]
-        .filter(Boolean)
-        .join(", ");
-
-      const res = await apiFetch("/api/auth/signup", {
-        method: "POST",
-        body: JSON.stringify({
-          email: form.email,
-          password: form.password,
-          first_name: form.firstName,
-          last_name: form.lastName,
-          phone: form.phone || undefined,
-          date_of_birth: form.dateOfBirth || undefined,
-          address: address || undefined,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setErrors({ email: data.message || "Signup failed. Please try again." });
-        return;
-      }
-
-      // The API set the session cookie; keep only display hints here.
-      const { user } = data;
-      rememberUser(user);
-
-      // The rest of the form lives on the patient profile. The emergency
-      // contact is required above, so this save always runs; it used to run
-      // only when a medical field was filled, and never sent the contact.
-      try {
-        const profileRes = await apiFetch(`/api/patients/by-user/${user.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            emergency_contact_name: form.emergencyContact.trim(),
-            emergency_contact_phone: form.emergencyPhone.trim() || undefined,
-            blood_type: form.bloodType || undefined,
-            medical_notes: form.medicalConditions || undefined,
-            allergies: form.allergies || undefined,
-            current_medications: form.currentMedications || undefined,
-          }),
-        });
-        if (!profileRes.ok) {
-          toast.error("Your account was created, but your details could not be saved. Add them from your profile.");
-        }
-      } catch {
-        toast.error("Your account was created, but your details could not be saved. Add them from your profile.");
-      }
-
-      router.push("/patient-dashboard");
-    } catch {
-      setErrors({ email: "Unable to connect to server. Please try again." });
-    } finally {
-      setIsLoading(false);
+      await resendSignupEmail(email);
+      setNote(t("trial.resent"));
+    } catch (err) {
+      setNote(err instanceof ApiError && err.status === 429 ? t("trial.tooMany") : t("trial.resendFailed"));
     }
   };
-
-  const FieldError = ({ field }: { field: string }) =>
-    errors[field] ? (
-      <p className="text-xs text-red-600 mt-1">{errors[field]}</p>
-    ) : null;
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center px-4 sm:px-6 lg:px-8 gradient-auth-bg py-12">
-      <div className="w-full max-w-2xl">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-4">
-            <LanguageSwitcher />
-          </div>
-          <Link href="/" className="inline-flex items-center space-x-2">
-            <BrandMark className="w-12 h-12" />
-            <span className="font-display text-2xl font-semibold tracking-tight text-white">Basma<span className="text-leaf-300">flow</span></span>
+    <div className="text-center">
+      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-leaf-50 ring-1 ring-leaf-200">
+        <MailCheck className="h-8 w-8 text-leaf-600" aria-hidden />
+      </span>
+      <h1 className="mt-8 font-display text-4xl font-medium tracking-tight text-ink-950">{t("trial.checkInbox")}</h1>
+      <p className="mt-4 text-[15px] leading-relaxed text-ink-600">
+        {t("trial.sentTo")} <span className="font-semibold text-ink-950" dir="ltr">{email}</span>
+      </p>
+      <p className="mt-2 text-[15px] leading-relaxed text-ink-600">{t("trial.openLink")}</p>
+      <p className="mt-6 rounded-xl bg-ink-50 px-4 py-3 text-sm text-ink-500">{t("trial.checkSpam")}</p>
+      {note && (
+        <p role="status" className="mt-4 text-sm font-medium text-ink-700">
+          {note}
+        </p>
+      )}
+      <div className="mt-8 flex flex-col items-center gap-3">
+        <button
+          type="button"
+          onClick={resend}
+          disabled={wait > 0}
+          className="h-11 rounded-xl border border-ink-200 px-5 text-sm font-semibold text-ink-800 transition-colors hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {wait > 0 ? t("trial.resendIn").replace("{n}", String(wait)) : t("trial.resend")}
+        </button>
+        <button type="button" onClick={onRestart} className="text-sm text-ink-500 underline-offset-4 hover:text-ink-900 hover:underline">
+          {t("trial.otherEmail")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * basmaflow.com's sign-up, for clinics: their own Basmaflow with a free trial.
+ * No password here; the owner sets it from the emailed link, which confirms
+ * the address. Patients do not sign up here: their clinic adds them.
+ */
+export default function SignupPage() {
+  const { t } = useTranslation();
+  const [form, setForm] = useState<ClinicSignup>(EMPTY);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ text: string; signIn?: boolean } | null>(null);
+  const [sent, setSent] = useState<{ email: string; emailed: boolean } | null>(null);
+
+  const set = <K extends keyof ClinicSignup>(key: K, value: ClinicSignup[K]) => setForm((f) => ({ ...f, [key]: value }));
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const answer = await signUpClinic({ ...form, city: form.city?.trim() || undefined, website: form.website || undefined });
+      setSent({ email: answer.email, emailed: answer.emailed });
+      window.scrollTo({ top: 0 });
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "email_taken") setError({ text: t("trial.emailTaken"), signIn: true });
+      else if (err instanceof ApiError && err.status === 429) setError({ text: t("trial.tooMany") });
+      else if (err instanceof ApiError && err.status === 400) setError({ text: err.message });
+      else setError({ text: t("trial.failed") });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={`marketing min-h-screen bg-white lg:grid lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] ${arabicFont.variable}`}>
+      <TrialPanel />
+
+      <main className="flex min-h-screen flex-col px-6 py-7 sm:px-10 lg:px-14">
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/" aria-label="Basmaflow" className="lg:invisible">
+            <Wordmark tone="dark" />
           </Link>
-          <h2 className="mt-4 text-3xl font-extrabold text-white tracking-tight">
-            {t("signup.createAccount")}
-          </h2>
-          <p className="mt-2 text-base text-white/90 font-light">
-            {t("signup.joinToday")}
-          </p>
+          <LanguagePicker tone="onLight" />
         </div>
 
-        <form className="space-y-6" onSubmit={handleSubmit}>
-          {/* Personal Information — Required (section 1) */}
-          <FieldSet className="border-2 border-brand/20 rounded-xl p-6 bg-white shadow-xl">
-            <FieldLegend className="text-2xl font-bold text-brand px-3 bg-white tracking-tight">
-              {t("continueLogin.personalInfo")}
-            </FieldLegend>
-            <FieldDescription className="text-gray-600 mb-6 font-light text-base">
-              {t("continueLogin.personalInfoDesc")}
-            </FieldDescription>
-            <FieldGroup className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <Field>
-                  <FieldLabel htmlFor="firstName" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("continueLogin.firstName")}
-                  </FieldLabel>
-                  <Input
-                    id="firstName"
-                    name="firstName"
-                    type="text"
-                    value={form.firstName}
-                    onChange={handleChange}
-                    placeholder="Ahmad"
-                    className={`focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal ${errors.firstName ? "border-red-400" : ""}`}
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
+          {sent ? (
+            <CheckInbox email={sent.email} emailed={sent.emailed} onRestart={() => setSent(null)} />
+          ) : (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-600">{t("trial.eyebrow")}</p>
+              <h1 className="mt-4 font-display text-4xl font-medium tracking-tight text-ink-950 sm:text-[2.75rem]">{t("trial.title")}</h1>
+              <p className="mt-3 text-[15px] text-ink-500">{t("trial.subtitle")}</p>
+
+              {error && (
+                <p role="alert" className="mt-8 rounded-xl border border-brick-200 bg-brick-50 px-4 py-3 text-sm text-brick-700">
+                  {error.text}{" "}
+                  {error.signIn && (
+                    <Link href="/login" className="font-semibold underline underline-offset-4">
+                      {t("login.signIn")}
+                    </Link>
+                  )}
+                </p>
+              )}
+
+              <form className="mt-10 space-y-5" onSubmit={submit}>
+                <div>
+                  <label htmlFor="clinic_name" className={LABEL}>
+                    {t("trial.clinicName")}
+                  </label>
+                  <input
+                    id="clinic_name"
+                    value={form.clinic_name}
+                    onChange={(e) => set("clinic_name", e.target.value)}
+                    autoComplete="organization"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    className={INPUT}
+                    placeholder={t("trial.clinicNamePlaceholder")}
                   />
-                  <FieldError field="firstName" />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="lastName" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("continueLogin.lastName")}
-                  </FieldLabel>
-                  <Input
-                    id="lastName"
-                    name="lastName"
-                    type="text"
-                    value={form.lastName}
-                    onChange={handleChange}
-                    placeholder="Khoury"
-                    className={`focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal ${errors.lastName ? "border-red-400" : ""}`}
-                  />
-                  <FieldError field="lastName" />
-                </Field>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <Field>
-                  <FieldLabel htmlFor="phone" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("continueLogin.phone")}
-                  </FieldLabel>
-                  <Input
-                    id="phone"
-                    name="phone"
-                    type="tel"
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="first_name" className={LABEL}>
+                      {t("trial.firstName")}
+                    </label>
+                    <input
+                      id="first_name"
+                      value={form.first_name}
+                      onChange={(e) => set("first_name", e.target.value)}
+                      autoComplete="given-name"
+                      required
+                      maxLength={60}
+                      className={INPUT}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="last_name" className={LABEL}>
+                      {t("trial.lastName")}
+                    </label>
+                    <input
+                      id="last_name"
+                      value={form.last_name}
+                      onChange={(e) => set("last_name", e.target.value)}
+                      autoComplete="family-name"
+                      required
+                      maxLength={60}
+                      className={INPUT}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="email" className={LABEL}>
+                    {t("trial.email")}
+                  </label>
+                  <input
+                    id="email"
+                    type="email"
                     dir="ltr"
-                    value={form.phone}
-                    onChange={handleChange}
-                    placeholder="+961 3 123 456"
-                    className={`focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal ${errors.phone ? "border-red-400" : ""}`}
+                    value={form.email}
+                    onChange={(e) => set("email", e.target.value)}
+                    autoComplete="email"
+                    required
+                    maxLength={254}
+                    className={`${INPUT} rtl:text-right`}
+                    placeholder={t("trial.emailPlaceholder")}
                   />
-                  <FieldError field="phone" />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="dateOfBirth" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("continueLogin.dateOfBirth")}
-                  </FieldLabel>
-                  <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        id="dateOfBirth"
-                        className={`w-full justify-between font-normal ${errors.dateOfBirth ? "border-red-400" : ""}`}
-                      >
-                        {form.dateOfBirth
-                          ? new Date(form.dateOfBirth).toLocaleDateString()
-                          : t("continueLogin.selectDate")}
-                        <ChevronDownIcon />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className="w-auto p-4 max-h-[600px] overflow-auto"
-                      align="center"
-                      side="bottom"
-                      sideOffset={10}
-                      avoidCollisions={false}
-                    >
-                      <Calendar
-                        mode="single"
-                        selected={form.dateOfBirth ? new Date(form.dateOfBirth) : undefined}
-                        onSelect={(date) => {
-                          const iso = date ? date.toISOString() : null;
-                          setForm({ ...form, dateOfBirth: iso });
-                          setCalendarOpen(false);
-                          if (iso && getAge(iso) < 18) {
-                            setFieldError("dateOfBirth", "You must be at least 18 years old to sign up.");
-                          } else {
-                            clearFieldError("dateOfBirth");
-                          }
-                        }}
-                        captionLayout="dropdown"
-                        locale={dateLocale}
-                        fromYear={1920}
-                        toYear={new Date().getFullYear() - 18}
-                        classNames={{ nav: "hidden" }}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FieldError field="dateOfBirth" />
-                </Field>
-              </div>
-            </FieldGroup>
-          </FieldSet>
+                </div>
 
-          {/* Address — Optional (section 2) */}
-          <FieldSet className="border-2 border-brand/20 rounded-xl p-6 bg-white shadow-xl">
-            <FieldLegend className="text-2xl font-bold text-brand px-3 bg-white tracking-tight flex items-center">
-              {t("continueLogin.addressInfo")}
-              <OptionalBadge />
-            </FieldLegend>
-            <FieldDescription className="text-gray-600 mb-6 font-light text-base">
-              {t("continueLogin.addressInfoDesc")}
-            </FieldDescription>
-            <FieldGroup className="space-y-4">
-              <Field>
-                <FieldLabel htmlFor="address" className="text-gray-900 font-semibold text-sm tracking-wide">
-                  {t("continueLogin.streetAddress")}
-                </FieldLabel>
-                <Input
-                  id="address"
-                  name="address"
-                  type="text"
-                  value={form.address}
-                  onChange={handleChange}
-                  placeholder="Hamra Street, Building 123"
-                  className="focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal"
-                />
-              </Field>
-              <div className="grid grid-cols-2 gap-4">
-                <Field>
-                  <FieldLabel htmlFor="city" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("continueLogin.city")}
-                  </FieldLabel>
-                  <Input
-                    id="city"
-                    name="city"
-                    type="text"
-                    value={form.city}
-                    onChange={handleChange}
-                    placeholder="Beirut"
-                    className="focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal"
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="governate" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("continueLogin.governorate")}
-                  </FieldLabel>
-                  <Input
-                    id="governate"
-                    name="governate"
-                    type="text"
-                    value={form.governate}
-                    onChange={handleChange}
-                    placeholder="Beirut"
-                    className="focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal"
-                  />
-                </Field>
-              </div>
-            </FieldGroup>
-          </FieldSet>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="phone" className={LABEL}>
+                      {t("trial.phone")}
+                    </label>
+                    <input
+                      id="phone"
+                      type="tel"
+                      dir="ltr"
+                      value={form.phone}
+                      onChange={(e) => set("phone", e.target.value)}
+                      autoComplete="tel"
+                      required
+                      className={`${INPUT} rtl:text-right`}
+                      placeholder="+961 3 123 456"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="city" className={LABEL}>
+                      {t("trial.city")} <span className="font-normal text-ink-400">{t("trial.optional")}</span>
+                    </label>
+                    <input
+                      id="city"
+                      value={form.city}
+                      onChange={(e) => set("city", e.target.value)}
+                      autoComplete="address-level2"
+                      maxLength={80}
+                      className={INPUT}
+                    />
+                  </div>
+                </div>
 
-          {/* Emergency Contact — Required (section 3) */}
-          <FieldSet className="border-2 border-brand/20 rounded-xl p-6 bg-white shadow-xl">
-            <FieldLegend className="text-2xl font-bold text-brand px-3 bg-white tracking-tight flex items-center">
-              {t("continueLogin.emergencyContact")}
-            </FieldLegend>
-            <FieldDescription className="text-gray-600 mb-6 font-light text-base">
-              {t("continueLogin.emergencyContactDesc")}
-            </FieldDescription>
-            <FieldGroup className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <Field>
-                  <FieldLabel htmlFor="emergencyContact" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("continueLogin.contactName")}
-                  </FieldLabel>
-                  <Input
-                    id="emergencyContact"
-                    name="emergencyContact"
-                    type="text"
-                    value={form.emergencyContact}
-                    onChange={handleChange}
-                    placeholder="Layla Khoury"
-                    className={`focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal ${errors.emergencyContact ? "border-red-400" : ""}`}
+                {/* Hidden from people and screen readers; a bot that fills it is ignored. */}
+                <div aria-hidden className="absolute -start-[9999px] h-px w-px overflow-hidden">
+                  <label htmlFor="website">Website</label>
+                  <input
+                    id="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={form.website}
+                    onChange={(e) => set("website", e.target.value)}
                   />
-                  <FieldError field="emergencyContact" />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="emergencyPhone" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("continueLogin.contactPhone")}
-                  </FieldLabel>
-                  <Input
-                    id="emergencyPhone"
-                    name="emergencyPhone"
-                    type="tel"
-                    dir="ltr"
-                    value={form.emergencyPhone}
-                    onChange={handleChange}
-                    placeholder="+961 3 987 654"
-                    className="focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal"
-                  />
-                </Field>
-              </div>
-            </FieldGroup>
-          </FieldSet>
+                </div>
 
-          {/* Insurance — Optional (section 4) */}
-          <FieldSet className="border-2 border-brand/20 rounded-xl p-6 bg-white shadow-xl">
-            <FieldLegend className="text-2xl font-bold text-brand px-3 bg-white tracking-tight flex items-center">
-              {t("continueLogin.insuranceInfo")}
-              <OptionalBadge />
-            </FieldLegend>
-            <FieldDescription className="text-gray-600 mb-6 font-light text-base">
-              {t("continueLogin.insuranceInfoDesc")}
-            </FieldDescription>
-            <FieldGroup className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <Field>
-                  <FieldLabel htmlFor="insuranceProvider" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("continueLogin.insuranceProvider")}
-                  </FieldLabel>
-                  <Input
-                    id="insuranceProvider"
-                    name="insuranceProvider"
-                    type="text"
-                    value={form.insuranceProvider}
-                    onChange={handleChange}
-                    placeholder="Globemed"
-                    className="focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal"
+                <label className="flex items-start gap-3 text-sm leading-relaxed text-ink-600">
+                  <input
+                    type="checkbox"
+                    checked={form.accept_terms}
+                    onChange={(e) => set("accept_terms", e.target.checked)}
+                    required
+                    className="mt-1 h-4 w-4 shrink-0 rounded accent-ink-950"
                   />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="insurancePolicy" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("continueLogin.policyNumber")}
-                  </FieldLabel>
-                  <Input
-                    id="insurancePolicy"
-                    name="insurancePolicy"
-                    type="text"
-                    value={form.insurancePolicy}
-                    onChange={handleChange}
-                    placeholder="ABC123456789"
-                    className="focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal"
-                  />
-                </Field>
-              </div>
-            </FieldGroup>
-          </FieldSet>
+                  <span>
+                    {t("trial.agreeStart")}{" "}
+                    <Link href="/terms-of-service" target="_blank" className="font-semibold text-ink-900 underline underline-offset-4">
+                      {t("legal.terms")}
+                    </Link>{" "}
+                    {t("trial.agreeAnd")}{" "}
+                    <Link href="/privacy-policy" target="_blank" className="font-semibold text-ink-900 underline underline-offset-4">
+                      {t("legal.privacy")}
+                    </Link>
+                    .
+                  </span>
+                </label>
 
-          {/* Medical History — Optional (section 5) */}
-          <FieldSet className="border-2 border-brand/20 rounded-xl p-6 bg-white shadow-xl">
-            <FieldLegend className="text-2xl font-bold text-brand px-3 bg-white tracking-tight flex items-center">
-              {t("continueLogin.medicalHistory")}
-              <OptionalBadge />
-            </FieldLegend>
-            <FieldDescription className="text-gray-600 mb-6 font-light text-base">
-              {t("continueLogin.medicalHistoryDesc")}
-            </FieldDescription>
-            <FieldGroup className="space-y-4">
-              <Field>
-                <FieldLabel htmlFor="bloodType" className="text-gray-900 font-semibold text-sm tracking-wide">
-                  Blood Type
-                </FieldLabel>
-                <select
-                  id="bloodType"
-                  name="bloodType"
-                  value={form.bloodType}
-                  onChange={(e) => setForm({ ...form, bloodType: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ink-950 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgb(19_24_35/0.7)] transition-colors hover:bg-ink-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <option value="">Select blood type</option>
-                  {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((bt) => (
-                    <option key={bt} value={bt}>{bt}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="medicalConditions" className="text-gray-900 font-semibold text-sm tracking-wide">
-                  {t("continueLogin.medicalConditions")}
-                </FieldLabel>
-                <Input
-                  id="medicalConditions"
-                  name="medicalConditions"
-                  type="text"
-                  value={form.medicalConditions}
-                  onChange={handleChange}
-                  placeholder="e.g., Diabetes, Hypertension"
-                  className="focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="allergies" className="text-gray-900 font-semibold text-sm tracking-wide">
-                  {t("continueLogin.allergies")}
-                </FieldLabel>
-                <Input
-                  id="allergies"
-                  name="allergies"
-                  type="text"
-                  value={form.allergies}
-                  onChange={handleChange}
-                  placeholder="e.g., Penicillin, Latex"
-                  className="focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="currentMedications" className="text-gray-900 font-semibold text-sm tracking-wide">
-                  {t("continueLogin.currentMedications")}
-                </FieldLabel>
-                <Input
-                  id="currentMedications"
-                  name="currentMedications"
-                  type="text"
-                  value={form.currentMedications}
-                  onChange={handleChange}
-                  placeholder="e.g., Aspirin, Lisinopril"
-                  className="focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal"
-                />
-              </Field>
-            </FieldGroup>
-          </FieldSet>
+                  {busy ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                      {t("trial.creating")}
+                    </>
+                  ) : (
+                    t("trial.submit")
+                  )}
+                </button>
+                <p className="text-center text-xs text-ink-400">{t("trial.noCard")}</p>
+              </form>
 
-          {/* Account — Required (section 6 / last) */}
-          <FieldSet className="border-2 border-brand/20 rounded-xl p-6 bg-white shadow-xl">
-            <FieldLegend className="text-2xl font-bold text-brand px-3 bg-white tracking-tight">
-              {t("signup.createAccount")}
-            </FieldLegend>
-            <FieldDescription className="text-gray-600 mb-6 font-light text-base">
-              {t("signup.joinToday")}
-            </FieldDescription>
-            <FieldGroup className="space-y-4">
-              <Field>
-                <FieldLabel htmlFor="email" className="text-gray-900 font-semibold text-sm tracking-wide">
-                  {t("signup.emailAddress")}
-                </FieldLabel>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  placeholder="ahmad@example.com"
-                  className={`focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal ${errors.email ? "border-red-400" : ""}`}
-                />
-                <FieldError field="email" />
-              </Field>
-              <div className="grid grid-cols-2 gap-4">
-                <Field>
-                  <FieldLabel htmlFor="password" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("signup.password")}
-                  </FieldLabel>
-                  <Input
-                    id="password"
-                    name="password"
-                    type="password"
-                    value={form.password}
-                    onChange={handleChange}
-                    placeholder={t("signup.createPassword")}
-                    className={`focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal ${errors.password ? "border-red-400" : ""}`}
-                  />
-                  <FieldError field="password" />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="confirmPassword" className="text-gray-900 font-semibold text-sm tracking-wide">
-                    {t("signup.confirmPassword")}
-                  </FieldLabel>
-                  <Input
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    type="password"
-                    value={form.confirmPassword}
-                    onChange={handleChange}
-                    placeholder={t("signup.repeatPassword")}
-                    className={`focus:ring-2 focus:ring-brand focus:border-brand text-base font-normal ${errors.confirmPassword ? "border-red-400" : ""}`}
-                  />
-                  <FieldError field="confirmPassword" />
-                </Field>
-              </div>
-            </FieldGroup>
-          </FieldSet>
+              <p className="mt-10 text-center text-sm text-ink-500">
+                {t("trial.haveAccount")}{" "}
+                <Link href="/login" className="font-semibold text-ink-950 underline-offset-4 hover:underline">
+                  {t("login.signIn")}
+                </Link>
+              </p>
+              <p className="mt-3 text-center text-xs text-ink-400">{t("trial.patientsNote")}</p>
+            </>
+          )}
+        </div>
 
-          <Button
-            type="submit"
-            disabled={isLoading}
-            className="w-full py-6 gradient-auth-card hover:shadow-xl transition-all transform hover:scale-[1.02]"
-            size="lg"
-          >
-            {isLoading ? (
-              <span className="flex items-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                {t("signup.creatingAccount")}
-              </span>
-            ) : (
-              t("signup.createPatientAccount")
-            )}
-          </Button>
-
-          <p className="text-center text-sm text-white/80">
-            {t("signup.alreadyHaveAccount")}{" "}
-            <Link href="/login" className="font-semibold text-white hover:text-white/80 underline">
-              {t("signup.signIn")}
-            </Link>
-          </p>
-        </form>
-      </div>
+        <p className="text-center text-xs text-ink-400">© {new Date().getFullYear()} Basmaflow</p>
+      </main>
     </div>
   );
 }

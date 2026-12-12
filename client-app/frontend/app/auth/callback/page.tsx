@@ -15,7 +15,11 @@ async function provisionAndPersist(supabaseToken: string): Promise<{ redirect: s
     headers: { Authorization: `Bearer ${supabaseToken}` },
   });
 
-  if (!res.ok) throw new Error("Provision failed");
+  if (!res.ok) {
+    // 404 no_account: Google signs in existing accounts only; it creates none.
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.code === "no_account" ? "no_account" : "Provision failed");
+  }
 
   const { user, is_new_user } = await res.json();
   const role = rememberUser(user);
@@ -60,11 +64,12 @@ export default function AuthCallbackPage() {
         } else {
           router.replace(redirect);
         }
-      } catch {
+      } catch (err) {
         // The API could not turn the Google sign-in into an account. Say so
         // instead of landing on a dashboard that cannot load anything.
         await supabase.auth.signOut().catch(() => {});
-        router.replace("/login?reason=google");
+        const noAccount = err instanceof Error && err.message === "no_account";
+        router.replace(noAccount ? "/login?reason=no_account" : "/login?reason=google");
       }
     };
 

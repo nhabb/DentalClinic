@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FaCreditCard, FaEnvelope, FaReceipt, FaWhatsapp } from "react-icons/fa";
+import { FaCreditCard, FaEnvelope, FaReceipt, FaTags, FaWhatsapp } from "react-icons/fa";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -10,9 +10,17 @@ import { CONTACT, emailHref, whatsappHref } from "@/components/marketing/site";
 import { useTranslation } from "@/lib/i18n";
 import { formatDateBeirut } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
-import { fetchSubscription, type ClinicSubscription, type PublicPlan, type SubscriptionStatus } from "@/lib/api/subscription";
+import {
+  fetchPublicPlans,
+  fetchSubscription,
+  type ClinicSubscription,
+  type PublicPlan,
+  type SubscriptionStatus,
+} from "@/lib/api/subscription";
 
 const STATUS_TONE: Record<SubscriptionStatus, BadgeTone> = {
+  trial: "brand",
+  trial_ended: "clay",
   active: "leaf",
   due_soon: "honey",
   overdue: "brick",
@@ -20,8 +28,13 @@ const STATUS_TONE: Record<SubscriptionStatus, BadgeTone> = {
   none: "neutral",
 };
 
+/** States where the plans on offer are shown, to choose one. */
+const SHOW_PLANS: SubscriptionStatus[] = ["trial", "trial_ended", "none", "canceled"];
+
 /** The note above everything, for the states that ask the clinic to act. */
 const STATUS_NOTE: Partial<Record<SubscriptionStatus, { key: string; className: string }>> = {
+  trial: { key: "noteTrial", className: "border-brand-200 bg-brand-50 text-brand-800" },
+  trial_ended: { key: "noteTrialEnded", className: "border-clay-200 bg-clay-50 text-clay-800" },
   overdue: { key: "noteOverdue", className: "border-brick-200 bg-brick-50 text-brick-800" },
   due_soon: { key: "noteDueSoon", className: "border-honey-200 bg-honey-50 text-honey-800" },
   none: { key: "noteNone", className: "border-ink-200 bg-ink-50 text-ink-700" },
@@ -45,12 +58,16 @@ export default function SubscriptionSettings() {
   const { t } = useTranslation();
   const w = (key: string) => t(`settings.subscription.${key}`);
   const [data, setData] = useState<ClinicSubscription | null>(null);
+  const [plans, setPlans] = useState<PublicPlan[]>([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
     fetchSubscription()
       .then(setData)
       .catch((err) => setError(errorText(err, w("loadFailed"))));
+    fetchPublicPlans()
+      .then(setPlans)
+      .catch(() => setPlans([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -63,6 +80,11 @@ export default function SubscriptionSettings() {
     if (s.days_left === null || !s.paid_until) return null;
     const date = formatDateBeirut(s.paid_until);
     if (s.status === "canceled") return (s.days_left >= 0 ? w("serviceUntil") : w("ended")).replace("{date}", date);
+    if (s.status === "trial") {
+      if (s.days_left === 0) return w("trialLastDay");
+      return s.days_left === 1 ? w("trialOneDay") : w("trialDaysLeft").replace("{n}", String(s.days_left));
+    }
+    if (s.status === "trial_ended") return w("trialEndedOn").replace("{date}", date);
     if (s.days_left < 0) return w("overdueBy").replace("{n}", String(-s.days_left));
     if (s.days_left === 0) return w("lastDayToday");
     return s.days_left === 1 ? w("oneDayLeft") : w("daysLeft").replace("{n}", String(s.days_left));
@@ -80,7 +102,7 @@ export default function SubscriptionSettings() {
         <>
           {STATUS_NOTE[data.status] && (
             <p className={`rounded-xl border px-4 py-3 text-sm ${STATUS_NOTE[data.status]!.className}`}>
-              {w(STATUS_NOTE[data.status]!.key)}
+              {w(STATUS_NOTE[data.status]!.key).replace("{date}", data.paid_until ? formatDateBeirut(data.paid_until) : "")}
             </p>
           )}
 
@@ -116,6 +138,27 @@ export default function SubscriptionSettings() {
               </dl>
             </CardBody>
           </Card>
+
+          {SHOW_PLANS.includes(data.status) && plans.length > 0 && (
+            <Card>
+              <CardBody>
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-ink-900">
+                  <FaTags className="size-3.5 text-ink-400" /> {w("plansTitle")}
+                </h3>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {plans.map((plan) => (
+                    <li key={plan.id} className="rounded-xl border border-ink-200 p-4">
+                      <p className="text-sm font-semibold text-ink-900">{plan.name}</p>
+                      <p className="mt-1 text-lg font-bold text-ink-950">
+                        {money(plan.price, plan.currency)} <span className="text-sm font-normal text-ink-500">{interval(plan)}</span>
+                      </p>
+                      {plan.description && <p className="mt-1 text-xs text-ink-500">{plan.description}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+          )}
 
           <Card>
             <CardBody>

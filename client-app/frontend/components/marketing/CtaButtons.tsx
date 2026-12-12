@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { emailHref, whatsappHref } from "./site";
@@ -10,11 +11,10 @@ const ARROW =
   "h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1";
 
 /**
- * The main action: a WhatsApp chat with the demo request typed in, or an
- * email when no WhatsApp number is set (site.ts). Solid white on dark, solid
+ * The main action: start a free trial (/signup). Solid white on dark, solid
  * ink on light: one quiet, confident button rather than a gradient.
  */
-export function DemoButton({
+export function TrialButton({
   tone,
   size = "lg",
   label,
@@ -26,36 +26,40 @@ export function DemoButton({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const wa = whatsappHref(t("marketing.cta.whatsappMessage"));
-  const href = wa ?? emailHref(t("marketing.cta.emailSubject"));
   const sizing = size === "sm" ? "h-10 px-5 text-sm" : "h-[3.25rem] px-7 text-[15px]";
   const colours =
     tone === "onDark"
       ? "bg-white text-ink-950 shadow-[0_8px_30px_-8px_rgb(147_197_253/0.45)] hover:bg-brand-50 focus-visible:ring-white/60"
       : "bg-ink-950 text-white shadow-[0_8px_24px_-10px_rgb(19_24_35/0.6)] hover:bg-ink-800 focus-visible:ring-ink-400";
   return (
+    <Link
+      href="/signup"
+      className={`group inline-flex items-center justify-center gap-2.5 rounded-full font-semibold transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${sizing} ${colours} ${className}`}
+    >
+      {label ?? t("marketing.cta.trial")}
+      <ArrowRight className={ARROW} aria-hidden />
+    </Link>
+  );
+}
+
+/**
+ * The second action, a quiet link beside the main button: book a demo on
+ * WhatsApp with the request typed in, or by email while no WhatsApp number
+ * is set (site.ts).
+ */
+export function DemoLink({ tone, className = "" }: { tone: Tone; className?: string }) {
+  const { t } = useTranslation();
+  const wa = whatsappHref(t("marketing.cta.whatsappMessage"));
+  const href = wa ?? emailHref(t("marketing.cta.emailSubject"));
+  const colours = tone === "onDark" ? "text-white/75 hover:text-white" : "text-ink-600 hover:text-ink-950";
+  return (
     <a
       href={href}
       target={wa ? "_blank" : undefined}
       rel={wa ? "noopener noreferrer" : undefined}
-      className={`group inline-flex items-center justify-center gap-2.5 rounded-full font-semibold transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${sizing} ${colours} ${className}`}
-    >
-      {label ?? (wa ? t("marketing.cta.demoWhatsapp") : t("marketing.cta.demo"))}
-      <ArrowRight className={ARROW} aria-hidden />
-    </a>
-  );
-}
-
-/** A quiet text link beside the main button. */
-export function EmailLink({ tone, className = "" }: { tone: Tone; className?: string }) {
-  const { t } = useTranslation();
-  const colours = tone === "onDark" ? "text-white/75 hover:text-white" : "text-ink-600 hover:text-ink-950";
-  return (
-    <a
-      href={emailHref(t("marketing.cta.emailSubject"))}
       className={`group inline-flex h-[3.25rem] items-center justify-center gap-2 px-3 text-[15px] font-semibold transition-colors ${colours} ${className}`}
     >
-      {t("marketing.cta.email")}
+      {wa ? t("marketing.cta.demoWhatsapp") : t("marketing.cta.demo")}
       <ArrowRight className={ARROW} aria-hidden />
     </a>
   );

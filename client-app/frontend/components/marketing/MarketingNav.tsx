@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { Wordmark } from "@/components/brand/BrandMark";
-import { DemoButton } from "./CtaButtons";
+import { TrialButton } from "./CtaButtons";
 import { LanguagePicker } from "./LanguagePicker";
 import { SECTIONS } from "./site";
 
@@ -105,7 +105,7 @@ export function MarketingNav({ showPricing = false }: { showPricing?: boolean })
           >
             {t("marketing.nav.login")}
           </Link>
-          <DemoButton tone={tone} size="sm" label={t("marketing.cta.demo")} />
+          <TrialButton tone={tone} size="sm" />
         </div>
 
         <button
@@ -140,7 +140,7 @@ export function MarketingNav({ showPricing = false }: { showPricing?: boolean })
               {t("marketing.nav.login")}
             </Link>
           </div>
-          <DemoButton tone="onLight" className="mt-5 w-full" />
+          <TrialButton tone="onLight" className="mt-5 w-full" />
         </div>
       )}
     </header>

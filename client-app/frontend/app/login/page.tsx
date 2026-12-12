@@ -68,6 +68,7 @@ export default function LoginPage() {
     if (reason === "switched") setError(t("session.switchedAccount"));
     if (reason === "expired") setError(t("session.sessionExpired"));
     if (reason === "google") setError(t("session.googleFailed"));
+    if (reason === "no_account") setError(t("session.noAccount"));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -259,7 +260,7 @@ export default function LoginPage() {
           <p className="mt-10 text-center text-sm text-ink-500">
             {t("login.noAccount")}{" "}
             <Link href="/signup" className="font-semibold text-ink-950 underline-offset-4 hover:underline">
-              {t("login.signUp")}
+              {t("login.startTrial")}
             </Link>
           </p>
         </div>

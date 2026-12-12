@@ -107,12 +107,13 @@
     "continueWithGoogle": "Continue with Google",
     "demoAccounts": "Demo accounts — click to fill",
     "passwordForAll": "Password for all:",
-    "noAccount": "Don't have an account?",
+    "noAccount": "New to Basmaflow?",
     "signUp": "Sign up",
     "invalidCredentials": "Invalid email or password. Please try again.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "serverUnreachable": "Cannot reach the server. Please try again."
+    "serverUnreachable": "Cannot reach the server. Please try again.",
+    "startTrial": "Start a free trial"
   },
   "adminLogin": {
     "staffPortal": "Staff Portal",
@@ -793,7 +794,9 @@
         "due_soon": "Due soon",
         "overdue": "Overdue",
         "canceled": "Canceled",
-        "none": "No plan yet"
+        "none": "No plan yet",
+        "trial": "Free trial",
+        "trial_ended": "Trial ended"
       },
       "plan": "Plan",
       "noPlan": "No plan on record",
@@ -832,7 +835,19 @@
         "card": "Card",
         "other": "Other"
       },
-      "loadFailed": "Could not load your subscription."
+      "loadFailed": "Could not load your subscription.",
+      "noteTrial": "You are on a free trial until {date}. Choose a plan and pay before then to keep using Basmaflow.",
+      "noteTrialEnded": "Your free trial ended on {date}. Choose a plan and contact us to keep using Basmaflow.",
+      "trialDaysLeft": "{n} days left in your trial",
+      "trialOneDay": "1 day left in your trial",
+      "trialLastDay": "Today is the last day of your trial",
+      "trialEndedOn": "Trial ended on {date}",
+      "plansTitle": "Plans",
+      "bannerTrial": "Free trial: {n} days left.",
+      "bannerTrialLastDay": "Today is the last day of your free trial.",
+      "bannerTrialEnded": "Your free trial has ended.",
+      "bannerOverdue": "Your Basmaflow subscription is overdue.",
+      "bannerAction": "Choose a plan"
     }
   },
   "expenses": {
@@ -1150,7 +1165,8 @@
   "session": {
     "switchedAccount": "You signed in with a different account in another tab. Sign in again to continue here.",
     "sessionExpired": "Your session ended. Sign in again to continue.",
-    "googleFailed": "We couldn't finish signing you in with Google. Please try again, or use your email and password."
+    "googleFailed": "We couldn't finish signing you in with Google. Please try again, or use your email and password.",
+    "noAccount": "No Basmaflow account uses this Google address. Start a free trial, or ask your clinic to add you."
   },
   "cookies": {
     "bannerTitle": "We use cookies",
@@ -1249,7 +1265,9 @@
       "demoWhatsapp": "Book a demo on WhatsApp",
       "email": "Email us",
       "whatsappMessage": "Hi Basmaflow, I'd like a demo for my clinic.",
-      "emailSubject": "Basmaflow demo request"
+      "emailSubject": "Basmaflow demo request",
+      "trial": "Start free trial",
+      "trialNote": "14 days free · No card needed"
     },
     "hero": {
       "eyebrow": "Software for dental clinics",
@@ -1483,5 +1501,44 @@
     "s4Body": "Refunds are paid by the same method as the payment where possible (bank transfer, Whish, OMT or cash; a card payment goes back to the same card), within 14 days of being approved. Your bank may take a few more days to show it.",
     "s5Title": "5. Your data after cancelling",
     "s5Body": "For 30 days after your last paid day, you can ask us for an export of your clinic's data. After that it is deleted as described in our Privacy Policy."
+  },
+  "trial": {
+    "eyebrow": "14-day free trial",
+    "title": "Start your free trial",
+    "subtitle": "Your clinic's own Basmaflow in minutes. No card needed.",
+    "panelTitle": "14 days free.",
+    "panelAccent": "Every feature.",
+    "perk1": "No card, no commitment",
+    "perk2": "Your clinic ready in minutes",
+    "perk3": "In Arabic, English and French",
+    "clinicName": "Clinic name",
+    "clinicNamePlaceholder": "e.g. Smile Dental Center",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Work email",
+    "emailPlaceholder": "you@yourclinic.com",
+    "phone": "Phone (WhatsApp)",
+    "city": "City",
+    "optional": "(optional)",
+    "agreeStart": "I agree to the",
+    "agreeAnd": "and the",
+    "submit": "Start my free trial",
+    "creating": "Creating your clinic…",
+    "noCard": "No card needed. Next, you confirm your email.",
+    "haveAccount": "Already have an account?",
+    "patientsNote": "Are you a patient? Your clinic creates your account for you.",
+    "emailTaken": "This email already has a Basmaflow account.",
+    "tooMany": "Too many attempts. Please try again in an hour.",
+    "failed": "We couldn't create your account. Please try again.",
+    "checkInbox": "Check your inbox",
+    "sentTo": "We sent a link to",
+    "openLink": "Open it to confirm your email and choose your password. Your 14-day trial has started.",
+    "checkSpam": "Can't find it? Look in your spam or promotions folder.",
+    "notSentYet": "We couldn't send the email just now. Send it again in a moment.",
+    "resent": "We sent you a new link.",
+    "resendFailed": "Couldn't send it. Try again in a minute.",
+    "resend": "Send the link again",
+    "resendIn": "Send again in {n}s",
+    "otherEmail": "Use a different email"
   }
 }

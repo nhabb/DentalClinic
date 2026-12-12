@@ -6,7 +6,7 @@ import type { BadgeTone } from "@/components/ui/Badge";
  */
 
 export type Interval = "month" | "year";
-export type SubscriptionStatus = "none" | "active" | "due_soon" | "overdue" | "canceled";
+export type SubscriptionStatus = "none" | "trial" | "trial_ended" | "active" | "due_soon" | "overdue" | "canceled";
 export type PaymentMethod = "card" | "bank_transfer" | "whish" | "omt" | "cash" | "other";
 
 export interface Plan {
@@ -67,6 +67,8 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
 export const MANUAL_METHODS: PaymentMethod[] = ["bank_transfer", "whish", "omt", "cash", "other"];
 
 export const STATUS_LABEL: Record<SubscriptionStatus, string> = {
+  trial: "Free trial",
+  trial_ended: "Trial ended",
   active: "Active",
   due_soon: "Due soon",
   overdue: "Overdue",
@@ -75,6 +77,8 @@ export const STATUS_LABEL: Record<SubscriptionStatus, string> = {
 };
 
 export const STATUS_TONE: Record<SubscriptionStatus, BadgeTone> = {
+  trial: "brand",
+  trial_ended: "clay",
   active: "leaf",
   due_soon: "honey",
   overdue: "brick",
@@ -96,6 +100,8 @@ export function planMonths(plan: Pick<Plan, "interval" | "interval_count">): num
 export function daysLine(state: SubscriptionState): string | null {
   if (state.days_left === null) return null;
   if (state.status === "canceled") return state.days_left >= 0 ? `service until ${state.paid_until}` : `ended ${state.paid_until}`;
+  if (state.status === "trial") return state.days_left === 0 ? "last day of the trial" : `${state.days_left} day${state.days_left === 1 ? "" : "s"} of trial left`;
+  if (state.status === "trial_ended") return `ended ${-state.days_left} day${state.days_left === -1 ? "" : "s"} ago`;
   if (state.days_left < 0) return `${-state.days_left} day${state.days_left === -1 ? "" : "s"} overdue`;
   if (state.days_left === 0) return "last paid day is today";
   return `${state.days_left} day${state.days_left === 1 ? "" : "s"} left`;
@@ -125,12 +131,13 @@ export function addMonths(day: string, months: number): string {
 
 /** The period a payment would cover, to show before it is recorded. */
 export function coveragePreview(
-  current: Pick<ClinicSubscription, "paid_until" | "canceled_at">,
+  current: Pick<ClinicSubscription, "paid_until" | "canceled_at" | "status">,
   paidAt: string,
   months: number,
   from?: string,
 ): { start: string; end: string } {
-  const paidUntil = current.paid_until && !current.canceled_at ? current.paid_until : null;
+  // A trial that ended is a gift, not a debt: the paid time starts on the day paid.
+  const paidUntil = current.paid_until && !current.canceled_at && current.status !== "trial_ended" ? current.paid_until : null;
   const start = from || (paidUntil ? addDays(paidUntil, 1) : paidAt);
   return { start, end: addDays(addMonths(start, months), -1) };
 }

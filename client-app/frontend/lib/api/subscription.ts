@@ -6,7 +6,7 @@ import { request } from "./request";
  * payments). Days are YYYY-MM-DD strings in the platform's calendar.
  */
 
-export type SubscriptionStatus = "none" | "active" | "due_soon" | "overdue" | "canceled";
+export type SubscriptionStatus = "none" | "trial" | "trial_ended" | "active" | "due_soon" | "overdue" | "canceled";
 export type PaymentMethod = "card" | "bank_transfer" | "whish" | "omt" | "cash" | "other";
 
 export interface PublicPlan {

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { fetchPublicPlans, type PublicPlan } from "@/lib/api/subscription";
-import { DemoButton } from "./CtaButtons";
+import { TrialButton } from "./CtaButtons";
 import { SectionHeading } from "./SectionHeading";
 import { SECTIONS } from "./site";
 
@@ -86,7 +86,7 @@ export function Pricing({ plans, num }: { plans: PublicPlan[]; num: string }) {
                     </li>
                   ))}
                 </ul>
-                <DemoButton tone={dark ? "onDark" : "onLight"} size="sm" label={t("marketing.pricing.cta")} className="mt-10 w-full" />
+                <TrialButton tone={dark ? "onDark" : "onLight"} size="sm" className="mt-10 w-full" />
               </article>
             );
           })}
