@@ -58,7 +58,9 @@
     "billing": "Billing",
     "quotes": "Quotes",
     "roles": "Roles & access",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "rooms": "Rooms",
+    "reminders": "Reminders"
   },
   "continueLogin": {
     "title": "Complete Your Profile",
@@ -365,7 +367,8 @@
       "Thu",
       "Fri",
       "Sat"
-    ]
+    ],
+    "cancelledOrMoved": "Cancelled / moved"
   },
   "money": {
     "planTotal": "Quote total",
@@ -575,7 +578,19 @@
     "emailReminders": "Email reminders",
     "emailRemindersHint": "Appointment reminders and confirmations also go to this email address when a reminder is set to email. Switch off if the patient asked not to receive them.",
     "emailOff": "Email reminders off",
-    "emailOn": "Receives email reminders"
+    "emailOn": "Receives email reminders",
+    "visit": "visit",
+    "addAppointment": "Add appointment",
+    "appointment": "Appointment",
+    "appointmentsHint": "Add a walk-in or a visit that already happened: it counts as a visit. No free slot is needed.",
+    "appointmentStatus": {
+      "scheduled": "Scheduled",
+      "confirmed": "Confirmed",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "no_show": "No-show",
+      "postponed": "Postponed"
+    }
   },
   "dentalChart": {
     "tab": "Dental Chart",
@@ -740,14 +755,32 @@
       "work": "Work",
       "messaging": "Messaging",
       "people": "People",
-      "location": "Address & hours"
+      "location": "Address & hours",
+      "personal": "Personal"
     },
     "locationHoursDesc": "Where patients find you, when you are open, and the logo on your documents",
     "whatsappNumber": "WhatsApp number",
     "whatsappNumberDesc": "The clinic's WhatsApp Business number that reminders are sent from",
     "emailSender": "Email sender",
     "emailSenderDesc": "Who reminder emails come from and where replies go",
-    "reminders": "Reminders"
+    "reminders": "Reminders",
+    "appearance": "Appearance",
+    "appearanceDesc": "Light or dark, and the colour of buttons and highlights. Only for you, on every computer you sign in on.",
+    "mode": "Mode",
+    "accentColor": "Accent colour",
+    "accentPreview": "This is how buttons and highlights look",
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Same as this computer"
+    },
+    "accents": {
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "violet": "Violet",
+      "rose": "Rose",
+      "graphite": "Graphite"
+    }
   },
   "expenses": {
     "tableShows": "Table shows",

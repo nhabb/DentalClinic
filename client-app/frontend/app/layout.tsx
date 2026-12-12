@@ -3,6 +3,8 @@ import { Plus_Jakarta_Sans, Fraunces } from 'next/font/google'
 import './globals.css'
 import { Providers } from './providers'
 import { Toaster } from 'sonner'
+import Script from 'next/script'
+import { EARLY_PREFERENCES_SCRIPT } from '@/lib/preferences-early'
 
 /* Plus Jakarta Sans for the interface — open counters and a tall x-height
  * keep dense tables legible. Fraunces carries the headings: a warm,
@@ -45,8 +47,15 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable}`}>
+    // suppressHydrationWarning: the staff app's look (dark, accent) is set on
+    // <html> by the script below before React runs.
+    <html lang="en" className={`${sans.variable} ${display.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className="font-sans antialiased">
+        {/* Next places a beforeInteractive script in <head>, ahead of the page:
+            a hand-written <head> here broke every nested route. */}
+        <Script id="staff-preferences" strategy="beforeInteractive">
+          {EARLY_PREFERENCES_SCRIPT}
+        </Script>
         <Providers>{children}</Providers>
         <Toaster
           richColors

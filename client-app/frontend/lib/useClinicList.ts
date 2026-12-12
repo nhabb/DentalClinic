@@ -62,8 +62,13 @@ export function useTreatmentNames(): string[] {
   return useMemo(() => (items?.length ? items.map((i) => i.label) : DEFAULT_TREATMENTS), [items]);
 }
 
-/** A lab list's labels by key, for showing a stored key in words; a key no longer listed shows as itself. */
+/**
+ * A list recorded by key (lab values, patient sources): its labels by key, for showing a stored key in words. Until the
+ * list arrives, or for a key no longer listed, the key itself, readable
+ * ("full_metal" -> "Full metal").
+ */
 export function labelsByKey(items: ListItem[] | null): (key: string | null | undefined) => string {
   const map = new Map((items ?? []).map((i) => [i.key, i.label]));
-  return (key) => (key ? (map.get(key) ?? key.replace(/_/g, " ")) : "");
+  const readable = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ");
+  return (key) => (key ? (map.get(key) ?? readable(key)) : "");
 }

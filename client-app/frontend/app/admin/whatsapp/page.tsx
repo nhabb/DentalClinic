@@ -40,7 +40,7 @@ export default function WhatsAppPage() {
   const { can } = usePermissions();
   const canEdit = can("whatsapp:edit");
   const canSend = can("whatsapp:send");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const signOut = useSignOut();
 
   const { file, loading, failed, reload, setTemplates, setTemplate, setRule, setCustomReminders, reloadTemplates } = useWhatsApp();
@@ -142,7 +142,7 @@ export default function WhatsAppPage() {
       <AdminSidebar activePage="whatsapp" sidebarOpen={sidebarOpen} onToggle={() => setSidebarOpen((v) => !v)} onLogout={signOut} />
       <div className="min-w-0 flex-1">
         <AdminPageHeader
-          title={t("nav.whatsapp")}
+          title={t("nav.reminders")}
           subtitle={t("whatsapp.subtitle")}
           eyebrow={eyebrow}
           actions={actions}

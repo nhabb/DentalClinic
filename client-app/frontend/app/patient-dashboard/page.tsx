@@ -246,6 +246,8 @@ export default function PatientDashboard() {
                       <span className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded-full">Missed</span>
                     ) : visit.status === "cancelled" ? (
                       <span className="text-xs px-2 py-1 bg-red-100 text-red-700 rounded-full">Cancelled</span>
+                    ) : visit.status === "postponed" ? (
+                      <span className="text-xs px-2 py-1 bg-clay-50 text-clay-800 rounded-full">Moved to another day</span>
                     ) : (
                       <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full">Completed</span>
                     )}

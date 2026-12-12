@@ -41,7 +41,10 @@ import {
 import { useSignOut } from "@/lib/auth/useSignOut";
 import { ShowMore } from "@/components/ui/ShowMore";
 import { useDebounced, usePagedList } from "@/lib/api/paged";
-import { addMinutesToTime, reschedule } from "@/lib/appointments/reschedule";
+import { reschedule } from "@/lib/appointments/reschedule";
+import { createDirectAppointment } from "@/lib/api/appointments";
+import { errorText } from "@/lib/api/request";
+import { AppointmentsViewSwitch } from "@/components/appointments/AppointmentsViewSwitch";
 import { fetchAllPatients } from "@/lib/api/patients";
 
 
@@ -104,7 +107,8 @@ function mapAppointment(a: any, users: any[]): Appointment {
     doctor: doctor ? `Dr. ${doctor.first_name} ${doctor.last_name}` : "",
     doctorId: Number(doctorId),
     patientId: Number(a.patient_id || 0),
-    isRescheduled: (a.reason || "").startsWith("Rescheduled:"),
+    // Moved here from a postponed appointment (or, before the postponed status, booked as "Rescheduled: …").
+    isRescheduled: (a.postponed_from?.length ?? 0) > 0 || (a.reason || "").startsWith("Rescheduled:"),
   };
 }
 
@@ -300,7 +304,7 @@ export default function AppointmentsManagement() {
     total: dayTotal,
     completed: dayCount("completed"),
     upcoming: dayCount("scheduled", "confirmed"),
-    cancelled: dayCount("cancelled", "no_show"),
+    cancelled: dayCount("cancelled", "no_show", "postponed"),
   };
 
   const navigateDate = (direction: "prev" | "next") => {
@@ -469,80 +473,26 @@ export default function AppointmentsManagement() {
     setAddLoading(true);
     setAddError("");
     try {
-      // Look for an existing unbooked slot for this doctor/date/time
-      const slotsRes = await apiFetch(`/api/appointment-slots?doctor_id=${newAppt.doctorId}&date=${newAppt.date}&limit=100`);
-      const slotsData = slotsRes.ok ? await slotsRes.json() : { data: [] };
-
-      const toHHMM = (t: string) => {
-        const d = new Date(t);
-        return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
-      };
-      const toMins = (hhmm: string) => {
-        const [h, m] = hhmm.split(":").map(Number);
-        return h * 60 + m;
-      };
-
-      const requestedStart = toMins(newAppt.time);
-      const requestedEnd = requestedStart + getProcedureDuration(newAppt.reason);
-
-      // Reject if any booked slot overlaps with the requested time range
-      const bookedConflict = (slotsData.data || []).find((s: any) => {
-        if (!s.is_booked) return false;
-        const slotStart = toMins(toHHMM(s.start_time));
-        const slotEnd = s.end_time ? toMins(toHHMM(s.end_time)) : slotStart + 30;
-        return requestedStart < slotEnd && requestedEnd > slotStart;
+      // No slot to open first: the API refuses a time the doctor is already
+      // booked, takes any free slot under it off online booking, and confirms
+      // it at once because staff booked it.
+      await createDirectAppointment({
+        patient_id: Number(newAppt.patientId),
+        doctor_id: Number(newAppt.doctorId),
+        appointment_date: newAppt.date,
+        start_time: newAppt.time,
+        duration_minutes: getProcedureDuration(newAppt.reason),
+        status: "confirmed",
+        reason: newAppt.reason || undefined,
       });
-      if (bookedConflict) throw new Error("This time overlaps with an existing appointment.");
-
-      let slot = (slotsData.data || []).find((s: any) =>
-        toHHMM(s.start_time) === newAppt.time && !s.is_booked
-      );
-
-      if (!slot) {
-        const duration = getProcedureDuration(newAppt.reason);
-        const toTime = addMinutesToTime(newAppt.time, duration);
-        const createRes = await apiFetch(`/api/appointment-slots/bulk`, {
-          method: "POST",
-          body: JSON.stringify({
-            doctor_id: Number(newAppt.doctorId),
-            slot_date: newAppt.date,
-            from_time: newAppt.time,
-            to_time: toTime,
-            duration_minutes: duration,
-          }),
-        });
-        if (!createRes.ok) {
-          const err = await createRes.json();
-          throw new Error(err.message || "Failed to create time slot.");
-        }
-        const refetchRes = await apiFetch(`/api/appointment-slots?doctor_id=${newAppt.doctorId}&date=${newAppt.date}&limit=100`);
-        const refetchData = refetchRes.ok ? await refetchRes.json() : { data: [] };
-        slot = (refetchData.data || []).find((s: any) =>
-          toHHMM(s.start_time) === newAppt.time && !s.is_booked
-        );
-        if (!slot) throw new Error("Could not find the created slot.");
-      }
-
-      const res = await apiFetch(`/api/appointments`, {
-        method: "POST",
-        body: JSON.stringify({
-          patient_id: Number(newAppt.patientId),
-          slot_id: Number(slot.id),
-          reason: newAppt.reason,
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(Array.isArray(err.message) ? err.message.join(", ") : err.message);
-      }
       toast.success("Appointment created.");
       setShowAddModal(false);
       // Navigate to the appointment's date — this triggers fetchData via useEffect
       const [y, mo, d] = newAppt.date.split("-").map(Number);
       setSelectedDate(new Date(y, mo - 1, d));
       if (newAppt.date === selectedDateStr) void list.reload();
-    } catch (e: any) {
-      setAddError(e.message || "Failed to create appointment.");
+    } catch (e) {
+      setAddError(errorText(e, "Failed to create appointment."));
     } finally {
       setAddLoading(false);
     }
@@ -616,20 +566,19 @@ export default function AppointmentsManagement() {
     try {
       const result = await reschedule({
         appointmentId: appt.id,
-        patientId: appt.patientId,
-        doctorId: appt.doctorId,
         date: postponeDate,
         time: postponeTime,
-        durationMinutes: getProcedureDuration(appt.type),
-        reason: `Rescheduled: ${appt.type}`,
       });
       if (!result.ok) { toast.error(result.message); return; }
 
       toast.success(`Appointment postponed to ${postponeDate} at ${postponeTime}.`);
       setPostponeApptId(null);
-      // Navigate to the new appointment's date — triggers fetchData via useEffect
-      const [y, mo, d] = postponeDate.split("-").map(Number);
-      setSelectedDate(new Date(y, mo - 1, d));
+      // Show the new appointment's day; a change of day reloads by itself, the same day does not.
+      if (postponeDate === selectedDateStr) void list.reload();
+      else {
+        const [y, mo, d] = postponeDate.split("-").map(Number);
+        setSelectedDate(new Date(y, mo - 1, d));
+      }
     } catch {
       toast.error("Something went wrong.");
     } finally {
@@ -702,6 +651,7 @@ export default function AppointmentsManagement() {
 
         {/* Content */}
         <main className="flex-1 p-8 overflow-auto">
+          <AppointmentsViewSwitch current="list" className="mb-6" />
           {isLoading ? (
             <LoadingSpinner />
           ) : (
@@ -734,7 +684,7 @@ export default function AppointmentsManagement() {
                   iconBgClass="bg-red-100"
                   iconColorClass="text-red-600"
                   value={todayStats.cancelled}
-                  label={t("appointments.cancelled")}
+                  label={t("appointments.cancelledOrMoved")}
                 />
               </div>
 
@@ -831,10 +781,10 @@ export default function AppointmentsManagement() {
                             {/* Patient Info */}
                             <div>
                               <div className="flex items-center gap-3 mb-1">
-                                <p className={`font-bold text-lg ${apt.status === "cancelled" && !apt.notes.includes("Postponed") ? "line-through text-red-400" : "text-gray-900"}`}>
+                                <p className={`font-bold text-lg ${apt.status === "cancelled" && !apt.notes.includes("Postponed") ? "line-through text-red-400" : apt.status === "postponed" ? "text-gray-500" : "text-gray-900"}`}>
                                   {apt.patient}
                                 </p>
-                                {apt.status === "cancelled" && apt.notes.includes("Postponed")
+                                {apt.status === "postponed" || (apt.status === "cancelled" && apt.notes.includes("Postponed"))
                                   ? <Badge icon={FaCalendarPlus} bgClass="bg-orange-100" textClass="text-orange-700">{t("appointments.postponed")}</Badge>
                                   : apt.isRescheduled
                                   ? <Badge icon={FaCalendarCheck} bgClass="bg-teal-100" textClass="text-teal-700">Rescheduled</Badge>
@@ -896,7 +846,7 @@ export default function AppointmentsManagement() {
                                 <FaTimes className="mr-1 rtl:mr-0 rtl:ml-1" /> {t("appointments.noShow")}
                               </Button>
                             )}
-                            {!["completed", "cancelled", "no_show"].includes(apt.status) && (
+                            {!["completed", "cancelled", "no_show", "postponed"].includes(apt.status) && (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-700">

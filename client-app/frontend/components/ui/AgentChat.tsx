@@ -118,7 +118,7 @@ export default function AgentChat({ doctorName = "Doctor", doctorId }: Props) {
       {/* Floating button */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-accent-blue-600 hover:bg-accent-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all"
+        className="fixed bottom-6 right-6 z-40 w-14 h-14 bg-accent-blue-600 hover:bg-accent-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all"
         title="Clinic AI Assistant"
       >
         {open ? <FaTimes size={18} /> : <FaRobot size={20} />}
@@ -126,7 +126,7 @@ export default function AgentChat({ doctorName = "Doctor", doctorId }: Props) {
 
       {/* Chat panel */}
       {open && (
-        <div className="fixed bottom-24 right-6 z-50 w-[380px] max-h-[600px] flex flex-col bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
+        <div className="fixed bottom-24 right-6 z-40 w-[380px] max-h-[600px] flex flex-col bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-accent-blue-600 text-white">
             <div className="flex items-center gap-2">

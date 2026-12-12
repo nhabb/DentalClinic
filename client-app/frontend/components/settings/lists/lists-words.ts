@@ -7,15 +7,17 @@ import type { ClinicListPath, ToothEffect } from "@/lib/api/clinic-lists";
 
 export const LISTS_TITLE = "Lists";
 export const LISTS_SUBTITLE =
-  "Everything the clinic picks from: treatments, labs and what they make, outside doctors and assistants.";
+  "Everything the clinic picks from: treatments, labs and what they make, outside doctors, assistants, where patients come from and the rooms.";
 
-export type ListsTab = "treatments" | "lab" | "outside" | "assistants";
+export type ListsTab = "treatments" | "lab" | "outside" | "assistants" | "sources" | "rooms";
 
 export const TAB_WORD: Record<ListsTab, string> = {
   treatments: "Treatments",
   lab: "Lab",
   outside: "Outside doctors",
   assistants: "Assistants",
+  sources: "Patient sources",
+  rooms: "Rooms",
 };
 
 export const LIST_WORDS: Record<ClinicListPath, { title: string; help: string; item: string; placeholder: string }> = {
@@ -36,6 +38,12 @@ export const LIST_WORDS: Record<ClinicListPath, { title: string; help: string; i
     help: "What a lab case's piece is made of.",
     item: "material",
     placeholder: "e.g. PEEK",
+  },
+  "patient-sources": {
+    title: "Where patients come from",
+    help: "Asked on each patient file: how did they find the clinic? Instagram, TikTok, word of mouth, the website, an AI assistant… The patient list can be filtered by it. A source already on a patient file can be hidden, not deleted.",
+    item: "source",
+    placeholder: "e.g. Snapchat",
   },
 };
 

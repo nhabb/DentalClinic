@@ -1,4 +1,5 @@
 import { json, request } from "./request";
+import { ENDPOINTS } from "./endpoints";
 import { supabase } from "@/lib/supabase/client";
 
 /*
@@ -105,6 +106,7 @@ export interface Lab {
   id: string;
   name: string;
   phone?: string | null;
+  email?: string | null;
   contact_person?: string | null;
   turnaround_days: number | null;
   is_active?: boolean;
@@ -181,7 +183,13 @@ export const fetchLabCases = async (patientId: number) =>
 
 export const fetchLabs = async () => (await request<Page<Lab>>("/api/labs?limit=100")).data;
 
-export const createLab = (body: { name: string; phone?: string; contact_person?: string; turnaround_days?: number }) =>
+export const createLab = (body: {
+  name: string;
+  phone?: string;
+  email?: string;
+  contact_person?: string;
+  turnaround_days?: number;
+}) =>
   request<Lab>("/api/labs", json("POST", body));
 
 /** Edits a lab (lab:edit); is_active false hides it from new lab cases. */
@@ -239,6 +247,35 @@ export async function downloadLabFile(labCaseId: string, file: LabFile): Promise
   a.click();
   a.remove();
 }
+
+// ── Sending a case to its lab ───────────────────────────────────────────────
+
+/** What the lab would receive, and whether it can be reached by email and WhatsApp. */
+export interface LabSendPreview {
+  subject: string;
+  text: string;
+  email: string | null;
+  /** The lab's number as WhatsApp dials it. */
+  phone: string | null;
+  files: number;
+}
+
+export const previewLabSend = (labCaseId: string, note: string) =>
+  request<LabSendPreview>(ENDPOINTS.WORK_CASE.LAB_SEND_PREVIEW(labCaseId), json("POST", { note }));
+
+/**
+ * Sends the case: an email from the clinic now, or a WhatsApp link to open on
+ * the lab's number with the message typed in. The patient goes by initials,
+ * files as links valid 7 days; mark_sent moves an ordered case to sent.
+ */
+export const sendLabCase = (
+  labCaseId: string,
+  body: { channel: "email" | "whatsapp"; note: string; mark_sent: boolean },
+) =>
+  request<{ channel: "email" | "whatsapp"; to: string; url?: string; marked_sent: boolean }>(
+    ENDPOINTS.WORK_CASE.LAB_SEND(labCaseId),
+    json("POST", body),
+  );
 
 export const deleteLabFile = (labCaseId: string, fileId: string) =>
   request<{ removed: true }>(`/api/lab-orders/${labCaseId}/files/${fileId}`, json("DELETE"));

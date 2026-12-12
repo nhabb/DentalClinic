@@ -353,7 +353,7 @@ export default function InventoryAnalyticsPage() {
                 ) : (
                   <>
                     <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-gray-400">Last 12 months · click a bar to inspect that month</p>
-                    <ResponsiveContainer width="100%" height={180}>
+                    <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height={180}>
                       <BarChart data={spendChart} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} barCategoryGap="25%">
                         <CartesianGrid vertical={false} stroke={INK.grid} />
                         <XAxis dataKey="label" interval="preserveStartEnd" tick={axisTick} tickLine={false} axisLine={false} />
@@ -487,7 +487,7 @@ export default function InventoryAnalyticsPage() {
                   {stockByCategory.length === 0 ? (
                     <p className="flex h-[200px] items-center justify-center text-sm text-gray-400">No inventory items yet.</p>
                   ) : (
-                    <ResponsiveContainer width="100%" height={200}>
+                    <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height={200}>
                       <BarChart data={stockByCategory} layout="vertical" margin={{ top: 0, right: 16, left: 8, bottom: 0 }} barCategoryGap="30%">
                         <CartesianGrid horizontal={false} stroke={INK.grid} />
                         <XAxis type="number" tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} />

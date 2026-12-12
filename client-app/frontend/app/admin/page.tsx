@@ -297,6 +297,12 @@ export default function AdminDashboard() {
             <FaTimes className="text-xs" /> {t("adminDashboard.cancelled")}
           </span>
         );
+      case "postponed":
+        return (
+          <span className="flex items-center gap-1 px-2 py-1 bg-clay-50 text-clay-800 text-xs font-medium rounded-full">
+            <FaClock className="text-xs" /> {t("appointments.postponed")}
+          </span>
+        );
       default:
         return null;
     }
@@ -318,17 +324,13 @@ export default function AdminDashboard() {
     try {
       const result = await reschedule({
         appointmentId: appt.id,
-        patientId: appt.patientId,
-        doctorId: appt.doctorId,
         date: postponeDate,
         time: postponeTime,
-        durationMinutes: 30,
-        reason: appt.type,
       });
       if (!result.ok) { toast.error(result.message); return; }
 
       toast.success(`Appointment postponed to ${postponeDate} at ${postponeTime}.`);
-      setTodayAppointments((prev) => prev.map((a) => a.id === appt.id ? { ...a, status: "cancelled" } : a));
+      setTodayAppointments((prev) => prev.map((a) => a.id === appt.id ? { ...a, status: "postponed" } : a));
       setPostponeApptId(null);
     } catch { toast.error("Something went wrong."); }
     finally { setPostponeLoading(false); }
@@ -407,7 +409,7 @@ export default function AdminDashboard() {
                         </div>
                         <div className="flex items-center gap-2">
                           {getStatusBadge(apt.status)}
-                          {apt.status !== "completed" && apt.status !== "cancelled" && (
+                          {!["completed", "cancelled", "postponed", "no_show"].includes(apt.status) && (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-700">

@@ -60,6 +60,7 @@ export function ListEditor({ list, canEdit }: { list: ClinicListPath; canEdit: b
       return true;
     } catch (err) {
       toast.error(errorText(err, "Could not save the change."));
+      await load();
       return false;
     } finally {
       setBusy(false);

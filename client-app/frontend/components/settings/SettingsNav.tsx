@@ -11,6 +11,7 @@ import {
   FaEnvelope,
   FaListUl,
   FaMapMarkerAlt,
+  FaPalette,
   FaUserShield,
   FaWhatsapp,
 } from "react-icons/fa";
@@ -68,7 +69,7 @@ export function useSettingsSections(): NavGroup[] {
           href: "/admin/settings/lists",
           label: t("settings.lists"),
           icon: FaListUl,
-          show: ["clinic:settings", "records:read", "lab:read", "specialists:read", "staff:read"].some(can),
+          show: ["clinic:settings", "records:read", "lab:read", "specialists:read", "staff:read", "patients:read", "appointments:read"].some(can),
         },
       ],
     },
@@ -95,6 +96,10 @@ export function useSettingsSections(): NavGroup[] {
           show: messaging,
         },
       ],
+    },
+    {
+      label: t("settings.nav.personal"),
+      items: [{ href: "/admin/settings/appearance", label: t("settings.appearance"), icon: FaPalette, show: true }],
     },
     {
       label: t("settings.nav.people"),

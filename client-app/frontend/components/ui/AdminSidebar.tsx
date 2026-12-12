@@ -18,12 +18,15 @@ import {
   FaMoneyBillWave,
   FaFileInvoiceDollar,
   FaBars,
-  FaEllipsisH, FaWhatsapp } from "react-icons/fa";
+  FaEllipsisH,
+  FaDoorOpen,
+  FaPaperPlane } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 
 type ActivePage =
   | "dashboard"
   | "appointments"
+  | "rooms"
   | "inventory"
   | "patients"
   | "quotes"
@@ -50,6 +53,8 @@ type Props = {
 const navItems = [
   { id: "dashboard",    href: "/admin",              icon: FaChartLine,         labelKey: "nav.dashboard"    },
   { id: "appointments", href: "/admin/appointments", icon: FaCalendarAlt,       labelKey: "nav.appointments" },
+  // Today's patients room by room (also the third view inside Appointments).
+  { id: "rooms",        href: "/admin/appointments/rooms", icon: FaDoorOpen,    labelKey: "nav.rooms"        },
   { id: "inventory",    href: "/admin/inventory",    icon: FaBoxes,             labelKey: "nav.inventory"    },
   { id: "patients",     href: "/admin/patients",     icon: FaUsers,             labelKey: "nav.patients"     },
   // The four money stages read in order: Patients (the plan), Quotes, Billing, Payments.
@@ -57,7 +62,8 @@ const navItems = [
   { id: "expenses",     href: "/admin/expenses",     icon: FaMoneyBillWave,     labelKey: "nav.expenses"     },
   { id: "billing",      href: "/admin/billing",      icon: FaFileInvoiceDollar, labelKey: "nav.billing"      },
   { id: "payments",     href: "/admin/payments",     icon: FaCashRegister,      labelKey: "nav.payments"     },
-  { id: "whatsapp",     href: "/admin/whatsapp",     icon: FaWhatsapp,          labelKey: "nav.whatsapp"     },
+  // Reminders by WhatsApp and email; the page keeps its /admin/whatsapp address.
+  { id: "whatsapp",     href: "/admin/whatsapp",     icon: FaPaperPlane,        labelKey: "nav.reminders"    },
 ] as const;
 
 // The per-section analytics pages are not listed here: each section's own

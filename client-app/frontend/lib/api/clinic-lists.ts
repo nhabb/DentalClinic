@@ -1,17 +1,18 @@
 import { json, request } from "./request";
 
 /*
- * The clinic's own lists, edited in Settings -> Lists: its treatments, and
- * its lab cases' work types and materials (/api/clinic-lists). Reading a
- * list needs the permission of the screens that use it (records:read for
- * treatments, lab:read for the lab lists); changing one needs clinic:settings.
+ * The clinic's own lists, edited in Settings -> Lists: its treatments, its
+ * lab cases' work types and materials, and where its patients come from
+ * (/api/clinic-lists). Reading a list needs the permission of the screens
+ * that use it (records:read for treatments, lab:read for the lab lists,
+ * patients:read for patient sources); changing one needs clinic:settings.
  *
  * Treatments are recorded by NAME (a rename applies from then on; past work
- * keeps the name it was recorded under), lab values by KEY. An item already
+ * keeps the name it was recorded under), lab values and patient sources by KEY. An item already
  * used is hidden, never deleted. Statuses are not lists and stay fixed.
  */
 
-export type ClinicListPath = "procedures" | "lab-work-types" | "lab-materials";
+export type ClinicListPath = "procedures" | "lab-work-types" | "lab-materials" | "patient-sources";
 
 export type ToothEffect = "removes" | "restores";
 

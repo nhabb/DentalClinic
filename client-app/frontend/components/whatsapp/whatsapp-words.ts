@@ -72,10 +72,10 @@ export const KIND_RECIPIENTS: Record<TemplateKind, string> = {
   appointment_reminder:
     "The patient, in their language (English or Arabic; French speakers get English). Patients who asked for no WhatsApp are skipped.",
   booking_confirmation: "The patient, in their language. Patients who asked for no WhatsApp are skipped.",
-  unpaid_bill: "The patient who owes the bill, in their language.",
+  unpaid_bill: "The patient who owes the invoice, in their language.",
   recall: "Patients with no visit for the set months and nothing booked, in their language.",
   staff_daily: "Every doctor with a mobile number on their account, in the clinic's language.",
-  custom: "The patients the rule describes, in their language. Once per subject (a procedure, a visit, a bill, a date), never twice.",
+  custom: "The patients the rule describes, in their language. Once per subject (a procedure, a visit, an invoice, a date), never twice.",
 };
 
 /** The triggers a reminder of the clinic's own can be built on. */
@@ -96,7 +96,7 @@ export const TRIGGER_HINT: Record<TriggerType, string> = {
   appointment: "Before an upcoming appointment, or after a completed visit; once per appointment.",
   since_last_visit: "When the last visit is that long ago and nothing newer happened; once, or again every N days while they stay away.",
   date_on_file: "The birthday, the anniversary of the first visit, or of joining the clinic; once a year each, on the day or a few days around it.",
-  unpaid_bill: "When a bill passes its due date by that many days; once per bill, or again every N days while unpaid.",
+  unpaid_bill: "When an invoice passes its due date by that many days; once per invoice, or again every N days while unpaid.",
   yearly: "A fixed date each year: New Year, the clinic's anniversary. A holiday with a moving date is a \"one date, once\" rule.",
   monthly: "The same day each month (1 to 28).",
   weekly: "The same weekday each week, to patients or to the doctors.",
@@ -138,7 +138,7 @@ export const FIELD_WORDS: Record<FieldKey, FieldWords> = {
   doctor: { kind: "history", label: "Seen by a doctor", group: "Visits", options: "doctors" },
   owed: { kind: "number", label: "Money owed", group: "Money", unit: "" },
   unpaid_bills: { kind: "number", label: "Unpaid invoices", group: "Money", unit: "invoices" },
-  overdue_days: { kind: "number", label: "Days overdue (oldest bill)", group: "Money", unit: "days" },
+  overdue_days: { kind: "number", label: "Days overdue (oldest invoice)", group: "Money", unit: "days" },
   paid_total: { kind: "number", label: "Money paid in all", group: "Money", unit: "" },
   last_payment: { kind: "past", label: "Last payment", group: "Money" },
   procedure: { kind: "history", label: "Had a procedure", group: "Treatment", options: "procedures" },

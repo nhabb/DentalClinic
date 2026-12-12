@@ -519,7 +519,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
                       </span>
                       {changes.list.some((c) => c.line.locked) && (
                         <span className="block text-xs text-ink-500">
-                          {changes.list.filter((c) => c.line.locked).length} on a bill: that bill is
+                          {changes.list.filter((c) => c.line.locked).length} on an invoice: that invoice is
                           reissued with the new prices when you save.
                         </span>
                       )}

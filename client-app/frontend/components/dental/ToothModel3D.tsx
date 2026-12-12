@@ -11,11 +11,11 @@
 // height fallback, side from the sign of x (patient's left = +x), and position
 // within the quadrant by ranking z (front teeth have the largest z).
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls, useGLTF, useCursor } from "@react-three/drei";
 import * as THREE from "three";
-import type { ToothState, ToothStatus } from "./ToothChart";
+import ToothChart, { type ToothState, type ToothStatus } from "./ToothChart";
 
 export const DENTITION_MODEL_URL = "/models/permanent-dentition/permanent-dentition.glb";
 
@@ -224,7 +224,7 @@ function DentitionScene({
   );
 }
 
-export default function ToothModel3D({
+function DentitionViewer({
   teeth = {},
   selected = [],
   onToggle,
@@ -395,3 +395,103 @@ export default function ToothModel3D({
 }
 
 useGLTF.preload(DENTITION_MODEL_URL);
+
+// ── When the browser cannot draw 3D ──────────────────────────────────────────
+//
+// With graphics acceleration off (a browser setting, a driver, a remote or
+// virtual machine) no WebGL context can be made, and three.js throws while
+// mounting. Uncaught, that took the whole dashboard down ("This page couldn't
+// load"). The viewer now asks first, and catches anything that still fails,
+// showing the flat chart, which takes the same props, in its place.
+
+let webglAnswer: boolean | null = null;
+
+/**
+ * The context three.js (0.182, WebGL 2 only) asks for, with the attributes
+ * react-three-fiber and the <Canvas> below pass: asking the browser for
+ * exactly this means three.js is never started where it would fail (and log
+ * "Error creating WebGL context", which the dev overlay shows as an error).
+ */
+const THREE_CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
+  alpha: true,
+  antialias: true,
+  depth: true,
+  stencil: false,
+  premultipliedAlpha: true,
+  preserveDrawingBuffer: true,
+  powerPreference: "high-performance",
+  failIfMajorPerformanceCaveat: false,
+};
+
+/** Whether this browser can give three.js its context; asked once, the test context released. */
+function canUseWebGL(): boolean {
+  if (webglAnswer !== null) return webglAnswer;
+  try {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2", THREE_CONTEXT_ATTRIBUTES);
+    // Browsers allow only a few live contexts: give the test one back.
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    webglAnswer = !!gl;
+  } catch {
+    webglAnswer = false;
+  }
+  return webglAnswer;
+}
+
+/** Catches a 3D failure the test could not foresee (a lost or refused context) and shows the fallback. */
+class ViewerBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.warn("3D tooth viewer unavailable, showing the flat chart:", error);
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/** The flat chart with the 3D viewer's selection and labels, and a line saying why. */
+function FlatFallback({ teeth, selected, onToggle, readOnly, labels = {}, className = "" }: ToothModel3DProps) {
+  const flatLabels = {
+    healthy: labels.healthy,
+    treated: labels.treated,
+    planned: labels.planned,
+    missing: labels.missing,
+    selected: labels.selected,
+    upper: labels.upper,
+    lower: labels.lower,
+  };
+  return (
+    <div className={className}>
+      <ToothChart teeth={teeth} selected={selected} onToggle={onToggle} readOnly={readOnly} labels={flatLabels} />
+      <p className="mt-2 text-xs text-gray-500">
+        The 3D view needs graphics acceleration, which is off in this browser, so the flat chart is shown.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The 3D dentition viewer, or the flat chart where the browser cannot draw
+ * 3D. Same props either way, so a page never has to know which it got.
+ */
+export default function ToothModel3D(props: ToothModel3DProps) {
+  // Asked after mount: the page is rendered on the server first, where there is no canvas.
+  const [webgl, setWebgl] = useState<boolean | null>(null);
+  useEffect(() => setWebgl(canUseWebGL()), []);
+
+  if (webgl === null) {
+    return <div className={props.className} style={{ height: props.height ?? 440 }} aria-busy="true" />;
+  }
+  if (!webgl) return <FlatFallback {...props} />;
+  return (
+    <ViewerBoundary fallback={<FlatFallback {...props} />}>
+      <DentitionViewer {...props} />
+    </ViewerBoundary>
+  );
+}

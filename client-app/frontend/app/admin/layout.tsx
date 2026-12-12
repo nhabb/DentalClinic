@@ -12,6 +12,7 @@ import { ensureSession, isStaffRole } from "@/lib/auth/session";
 import AgentChat from "@/components/ui/AgentChat";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { AdminScreenGuard } from "@/components/ui/AdminScreenGuard";
+import { clearPreferences, useStaffPreferences } from "@/lib/preferences";
 
 export default function AdminLayout({
   children,
@@ -35,7 +36,11 @@ export default function AdminLayout({
     // The session cookie decides; a new tab gets its role from /auth/me.
     ensureSession().then((session) => {
       if (session && isStaffRole(session.role)) setAuthChecked(true);
-      else router.push("/login");
+      else {
+        // The early script dressed this /admin page; the login page is not the staff app.
+        clearPreferences();
+        router.push("/login");
+      }
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -82,6 +87,8 @@ export default function AdminLayout({
 
   // Hide chat on login page
   const showChat = !pathname.includes("/login");
+  // The signed-in staff member's own look: light or dark, and an accent.
+  useStaffPreferences(authChecked && showChat);
 
   if (!authChecked) return null;
 

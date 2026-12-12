@@ -13,16 +13,6 @@ import { safeStorage } from "@/lib/browser-compat";
 import ChangePasswordModal from "@/components/ui/ChangePasswordModal";
 import { useTranslation } from "@/lib/i18n";
 import { useSignOut } from "@/lib/auth/useSignOut";
-import { usePermissions } from "@/lib/permissions";
-
-/** Any of these opens a section of /admin/settings. */
-const SETTINGS_PERMISSIONS = [
-  "clinic:settings",
-  "branches:create",
-  "branches:edit",
-  "branches:delete",
-  "staff:read",
-];
 
 /**
  * Avatar trigger + account menu, mounted in AdminPageHeader so it's present
@@ -40,8 +30,8 @@ export function ProfileMenu() {
   const [userId, setUserId] = useState<number>(0);
   const [isOAuth, setIsOAuth] = useState(false);
   const [userRole, setUserRole] = useState("");
-  const { can } = usePermissions();
-  const showSettings = SETTINGS_PERMISSIONS.some(can);
+  // Every staff member has a section there: Appearance, their own look.
+  const showSettings = true;
 
   useEffect(() => {
     setUserRole(safeStorage.getItem("userRole") ?? "");

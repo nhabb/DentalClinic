@@ -138,7 +138,7 @@ export default function ExpensesAnalyticsPage() {
                     <p className="flex h-64 items-center justify-center text-sm text-gray-400">No expenses in this period.</p>
                   ) : (
                     <div className="h-64">
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height="100%">
                         <BarChart data={monthlyChart} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke={INK.grid} vertical={false} />
                           <XAxis dataKey="label" tick={{ fontSize: 11, fill: INK.muted }} axisLine={false} tickLine={false} />

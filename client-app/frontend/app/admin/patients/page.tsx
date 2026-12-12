@@ -14,7 +14,8 @@ import { usePermissions } from "@/lib/permissions";
 import { PlanQuoteBand } from "@/components/chart/PlanQuoteBand";
 import { WorkCasePanel, WorkCaseToggle } from "@/components/chart/WorkCasePanel";
 import { useWorkCases } from "@/components/chart/useWorkCases";
-import { useTreatmentNames } from "@/lib/useClinicList";
+import { labelsByKey, useClinicList, useTreatmentNames } from "@/lib/useClinicList";
+import { PatientSourceFields } from "@/components/patients/PatientSourceFields";
 import type { Plan } from "@/components/billing/quote-doc";
 import AdminSidebar from "@/components/ui/AdminSidebar";
 import { StatsCard } from "@/components/ui/StatsCard";
@@ -72,6 +73,7 @@ import { deleteEach } from "@/lib/api/bulk";
 import { ShowMore } from "@/components/ui/ShowMore";
 import { useDebounced, usePagedList } from "@/lib/api/paged";
 import { fetchAllPatients } from "@/lib/api/patients";
+import { AddAppointmentModal } from "@/components/patients/AddAppointmentModal";
 
 
 interface Patient {
@@ -104,6 +106,9 @@ interface Patient {
   maritalStatus: string;
   nationality: string;
   preferredLanguage: string;
+  /** How they found the clinic: a key of the clinic's patient sources, "" when not asked. */
+  source: string;
+  sourceDetail: string;
   /** The patient asked for no WhatsApp messages; reminders are skipped. */
   whatsappOptOut: boolean;
   /** The patient asked for no reminder emails. */
@@ -123,6 +128,8 @@ interface InviteResult {
 interface PatientHistory {
   appointments: {
     date: string;
+    /** "HH:MM", empty when unknown. */
+    time: string;
     type: string;
     doctor: string;
     status: string;
@@ -326,6 +333,8 @@ const emptyNewPatient = {
   maritalStatus: "",
   nationality: "",
   preferredLanguage: "",
+  source: "",
+  sourceDetail: "",
   whatsappOptOut: false,
   emailOptOut: false,
 };
@@ -335,6 +344,8 @@ const emptyNewPatient = {
 /** meta.counts of GET /api/patients?with_counts=true. */
 type PatientCounts = {
   status: Record<"all" | "active" | "inactive", number>;
+  /** Patients per source key; "none" for those with no source. */
+  source?: Record<string, number>;
   clinic: { patients: number; active: number; visits: number };
 };
 
@@ -342,6 +353,16 @@ type PatientCounts = {
 async function exportAllPatients(): Promise<Patient[]> {
   return (await fetchAllPatients()).map((p) => mapPatientRow(p));
 }
+
+/** An appointment's status chip in the patient file. */
+const APPOINTMENT_STATUS_TONE: Record<string, string> = {
+  scheduled: "bg-brand-50 text-brand-700",
+  confirmed: "bg-brand-50 text-brand-700",
+  completed: "bg-leaf-50 text-leaf-700",
+  postponed: "bg-clay-50 text-clay-800",
+  cancelled: "bg-ink-100 text-ink-500",
+  no_show: "bg-brick-50 text-brick-700",
+};
 
 function mapPatientRow(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -386,6 +407,8 @@ function mapPatientRow(
     maritalStatus: p.marital_status || "",
     nationality: p.nationality || "",
     preferredLanguage: p.preferred_language || "",
+    source: p.source || "",
+    sourceDetail: p.source_detail || "",
     whatsappOptOut: p.whatsapp_opt_out === true,
     emailOptOut: p.email_opt_out === true,
     photoUrl: userEmbed?.avatar_url || user?.avatar_url || getStoredPhoto(userEmbed?.email || user?.email || ""),
@@ -407,15 +430,27 @@ export default function PatientsPage() {
     "all" | "active" | "inactive"
   >("all");
   const [patientsView, setPatientsView] = useState<"grid" | "list">("grid");
+  // A source key, "none" for patients with none recorded, "" for all.
+  const [sourceFilter, setSourceFilter] = useState("");
+  const patientSources = useClinicList("patient-sources", { includeHidden: true });
+  const sourceLabel = labelsByKey(patientSources);
   const [patientsSort, setPatientsSort] = useState<"name" | "recent" | "visits">("name");
 
   // The API searches, filters, sorts and counts; the screen shows ten patients at a time.
   const pq = useDebounced(searchQuery.trim());
   const list = usePagedList<Patient, PatientCounts>({
     path: "/api/patients",
-    params: { search: pq, status: statusFilter === "all" ? undefined : statusFilter, sort: patientsSort, with_visits: true },
+    params: {
+      search: pq,
+      status: statusFilter === "all" ? undefined : statusFilter,
+      source: sourceFilter || undefined,
+      sort: patientsSort,
+      with_visits: true,
+    },
     map: (p) => mapPatientRow(p),
     withCounts: true,
+    // Twelve fills the card grid's 2, 3 or 4 columns with no ragged row.
+    pageSize: 12,
   });
   const patients = list.rows;
   const fetchPatients = list.reload;
@@ -437,13 +472,8 @@ export default function PatientsPage() {
   // Data state
   const [patientHistory, setPatientHistory] = useState<PatientHistory | null>(null);
 
-  // Book appointment state
-  const [showBookModal, setShowBookModal] = useState(false);
-  const [bookDate, setBookDate] = useState(new Date().toISOString().split("T")[0]);
-  const [bookTime, setBookTime] = useState("09:00");
-  const [bookReason, setBookReason] = useState("");
-  const [bookLoading, setBookLoading] = useState(false);
-  const [bookError, setBookError] = useState("");
+  // Add appointment: a visit that happened or an upcoming one, no free slot needed.
+  const [addingAppointment, setAddingAppointment] = useState(false);
 
   // Documents state
   const [documents, setDocuments] = useState<any[]>([]);
@@ -478,6 +508,8 @@ export default function PatientsPage() {
     maritalStatus: "",
     nationality: "",
     preferredLanguage: "",
+    source: "",
+    sourceDetail: "",
     whatsappOptOut: false,
   emailOptOut: false,
   });
@@ -586,14 +618,20 @@ export default function PatientsPage() {
       const appointments = (appointmentsData.data || [])
         .filter((a: any) => Number(a.patient_id) === patientId)
         .map((a: any) => {
-          const doctor = users.find((u) => u.id === a.created_by || u.id === String(a.created_by));
+          // The appointment carries its doctor; appointments have no created_by.
+          const doc = a.users_appointments_doctor_idTousers;
           return {
             date: a.appointment_date?.split("T")[0] || "",
-            type: a.reason || "Checkup",
-            doctor: doctor ? `Dr. ${doctor.first_name} ${doctor.last_name}` : "",
+            time: typeof a.start_time === "string" ? a.start_time.slice(11, 16) : "",
+            type: a.reason || "",
+            doctor: doc ? `Dr. ${doc.first_name} ${doc.last_name}` : "",
             status: a.status,
           };
-        });
+        })
+        // Newest first, the way a file is read.
+        .sort((x: { date: string; time: string }, y: { date: string; time: string }) =>
+          `${y.date} ${y.time}`.localeCompare(`${x.date} ${x.time}`),
+        );
 
       const treatments = (recordsData.data || [])
         .filter((r: any) => Number(r.patient_id) === patientId)
@@ -616,53 +654,17 @@ export default function PatientsPage() {
     }
   };
 
-  const handleBookAppointment = async () => {
+  const handleAppointmentAdded = async (added: { status: "completed" | "confirmed"; date: string }) => {
     if (!selectedPatient) return;
-    setBookLoading(true);
-    setBookError("");
-    try {
-      // Fetch available slots for the chosen date and find one matching the chosen time
-      const slotsRes = await apiFetch(`/api/appointment-slots?date=${bookDate}&available_only=true&limit=100`);
-      const slotsData = await slotsRes.json();
-      const slots: any[] = slotsData.data || [];
-
-      // Find an exact or nearest-after match on start_time
-      const target = bookTime; // "HH:MM"
-      let matched = slots.find((s) => s.start_time?.slice(0, 5) === target);
-      if (!matched) matched = slots.find((s) => (s.start_time?.slice(0, 5) ?? "00:00") >= target);
-      if (!matched) matched = slots[0]; // fallback to first available
-
-      if (!matched) {
-        setBookError("No available slots on this date. Please try a different date.");
-        return;
-      }
-
-      const res = await apiFetch("/api/appointments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          patient_id: selectedPatient.id,
-          slot_id: matched.id,
-          reason: bookReason || undefined,
-        }),
-      });
-      if (res.ok) {
-        toast.success("Appointment booked.");
-        setShowBookModal(false);
-        setBookReason("");
-        setBookError("");
-        fetchPatientHistory(selectedPatient.id);
-      } else {
-        const err = await res.json().catch(() => ({}));
-        const msg = err.message || "Failed to book appointment.";
-        setBookError(msg);
-        toast.error(msg);
-      }
-    } catch {
-      setBookError("An error occurred. Please try again.");
-    } finally {
-      setBookLoading(false);
+    if (added.status === "completed") {
+      setSelectedPatient((prev) =>
+        prev && prev.id === selectedPatient.id
+          ? { ...prev, totalVisits: prev.totalVisits + 1, lastVisit: !prev.lastVisit || added.date > prev.lastVisit ? added.date : prev.lastVisit }
+          : prev,
+      );
     }
+    await fetchPatientHistory(selectedPatient.id);
+    fetchPatients();
   };
 
   const fetchDocuments = async (patientId: number) => {
@@ -803,6 +805,8 @@ export default function PatientsPage() {
       maritalStatus: patient.maritalStatus,
       nationality: patient.nationality,
       preferredLanguage: patient.preferredLanguage,
+      source: patient.source,
+      sourceDetail: patient.sourceDetail,
       whatsappOptOut: patient.whatsappOptOut,
       emailOptOut: patient.emailOptOut,
     });
@@ -840,6 +844,8 @@ export default function PatientsPage() {
           marital_status: blank(f.maritalStatus),
           nationality: blank(f.nationality),
           preferred_language: blank(f.preferredLanguage),
+          source: blank(f.source),
+          source_detail: blank(f.sourceDetail),
           whatsapp_opt_out: f.whatsappOptOut,
           email_opt_out: f.emailOptOut,
         }),
@@ -883,6 +889,8 @@ export default function PatientsPage() {
         maritalStatus: f.maritalStatus,
         nationality: f.nationality,
         preferredLanguage: f.preferredLanguage,
+        source: f.source,
+        sourceDetail: f.sourceDetail.trim(),
         whatsappOptOut: f.whatsappOptOut,
         emailOptOut: f.emailOptOut,
       };
@@ -959,6 +967,8 @@ export default function PatientsPage() {
           ...(newPatient.maritalStatus ? { marital_status: newPatient.maritalStatus } : {}),
           ...(newPatient.nationality.trim() ? { nationality: newPatient.nationality.trim() } : {}),
           ...(newPatient.preferredLanguage ? { preferred_language: newPatient.preferredLanguage } : {}),
+          ...(newPatient.source ? { source: newPatient.source } : {}),
+          ...(newPatient.sourceDetail.trim() ? { source_detail: newPatient.sourceDetail.trim() } : {}),
           ...(newPatient.whatsappOptOut ? { whatsapp_opt_out: true } : {}),
           ...(newPatient.emailOptOut ? { email_opt_out: true } : {}),
         }),
@@ -1335,8 +1345,9 @@ export default function PatientsPage() {
   };
   const selectedPatientRows = patients.filter((p) => selectedIds.has(p.id));
   const bulkExport = useImportExport({ data: selectedPatientRows, filename: "patients-selected", onImport: () => {} });
-  const hasPatientFilters = !!searchQuery.trim() || statusFilter !== "all";
-  const clearPatientFilters = () => { setSearchQuery(""); setStatusFilter("all"); };
+  const hasPatientFilters = !!searchQuery.trim() || statusFilter !== "all" || !!sourceFilter;
+  const clearPatientFilters = () => { setSearchQuery(""); setStatusFilter("all"); setSourceFilter(""); };
+  const sourceCounts = list.counts?.source ?? {};
   const statusBadgeClass = (active: boolean) =>
     cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset",
       active ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-gray-50 text-gray-500 ring-gray-200");
@@ -1474,6 +1485,26 @@ export default function PatientsPage() {
                 trailing={
                   <>
                     <label className="flex items-center gap-2 text-sm text-gray-500">
+                      <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-wide text-gray-400">From</span>
+                      <select
+                        value={sourceFilter}
+                        onChange={(e) => setSourceFilter(e.target.value)}
+                        aria-label="How they found the clinic"
+                        className={toolbarSelectClass}
+                      >
+                        <option value="">All sources</option>
+                        {(patientSources ?? [])
+                          .filter((s) => s.is_active || sourceCounts[s.key])
+                          .map((s) => (
+                            <option key={s.key} value={s.key}>
+                              {s.label}
+                              {sourceCounts[s.key] ? ` (${sourceCounts[s.key]})` : ""}
+                            </option>
+                          ))}
+                        <option value="none">Not asked{sourceCounts.none ? ` (${sourceCounts.none})` : ""}</option>
+                      </select>
+                    </label>
+                    <label className="flex items-center gap-2 text-sm text-gray-500">
                       <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t("patients.sortBy")}</span>
                       <select
                         value={patientsSort}
@@ -1513,11 +1544,14 @@ export default function PatientsPage() {
                   )}
                 </div>
               ) : patientsView === "grid" ? (
-                /* Patient cards */
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 stagger">
+                /* Patient cards: compact, so a screen shows a dozen or more. Only
+                   what is unusual stands out: an inactive file, a patient with
+                   no visit yet. "Active" is the normal state and says nothing. */
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 stagger">
                   {filteredPatients.map((patient) => {
                     const age = calculateAge(patient.dateOfBirth);
                     const isActive = patient.status === "active";
+                    const about = [age !== null ? `${age} ${t("patients.yearsOld")}` : null, patient.insurance || null].filter(Boolean).join(" · ");
                     return (
                       <div
                         key={patient.id}
@@ -1525,43 +1559,37 @@ export default function PatientsPage() {
                         tabIndex={0}
                         onClick={() => openPatientDetails(patient)}
                         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPatientDetails(patient); } }}
-                        className="group relative cursor-pointer bg-white rounded-2xl border border-gray-100 shadow-sm p-5 transition-all hover:-translate-y-0.5 hover:shadow-md hover:border-brand/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                        className={cn(
+                          "group flex cursor-pointer flex-col rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
+                          !isActive && "opacity-70",
+                        )}
                       >
-                        <div className="flex items-start gap-3.5">
-                          <div className="relative shrink-0">
-                            <Avatar name={patient.name} size="lg" src={patient.photoUrl} />
-                            <span
-                              className={cn("absolute bottom-0 end-0 h-3.5 w-3.5 rounded-full ring-2 ring-white", isActive ? "bg-emerald-500" : "bg-gray-300")}
-                              title={isActive ? t("patients.active") : t("patients.inactive")}
-                            />
-                          </div>
+                        <div className="flex items-center gap-3">
+                          <Avatar name={patient.name} size="md" src={patient.photoUrl} />
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-2">
-                              <h3 className="font-semibold text-gray-900 truncate">{patient.name}</h3>
-                              <span className={statusBadgeClass(isActive)}>{isActive ? t("patients.active") : t("patients.inactive")}</span>
-                            </div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-500">
-                              {age !== null && <span>{age} {t("patients.yearsOld")}</span>}
-                              {patient.insurance && (
-                                <span className="inline-flex items-center gap-1 truncate"><FaIdCard className="text-gray-300" /> {patient.insurance}</span>
-                              )}
+                            <div className="flex items-center gap-1.5">
+                              <h3 className="truncate font-semibold text-gray-900">{patient.name}</h3>
                               {patient.mustSetPassword && (
-                                <span className="inline-flex items-center gap-1 text-amber-600"><FaUserClock /> {t("patients.noPortalAccess")}</span>
+                                <span title={t("patients.noPortalAccess")} className="shrink-0 text-gray-300">
+                                  <FaUserClock className="text-[11px]" aria-label={t("patients.noPortalAccess")} />
+                                </span>
                               )}
                             </div>
+                            <p className="truncate text-xs text-gray-500">{about || " "}</p>
                           </div>
+                          {!isActive && <span className={statusBadgeClass(false)}>{t("patients.inactive")}</span>}
                         </div>
 
-                        <div className="mt-4 space-y-1.5">
+                        <div className="mt-3 flex-1 space-y-1">
                           {patient.phone && (
                             <p className="flex items-center gap-2 text-sm text-gray-700">
-                              <FaPhone className="text-xs text-gray-300 shrink-0" />
+                              <FaPhone className="shrink-0 text-[11px] text-gray-300" />
                               <span className="truncate" dir="ltr">{patient.phone}</span>
                             </p>
                           )}
                           {patient.email && (
-                            <p className="flex items-center gap-2 text-sm text-gray-700">
-                              <FaEnvelope className="text-xs text-gray-300 shrink-0" />
+                            <p className="flex items-center gap-2 text-xs text-gray-500">
+                              <FaEnvelope className="shrink-0 text-[11px] text-gray-300" />
                               <span className="truncate">{patient.email}</span>
                             </p>
                           )}
@@ -1570,20 +1598,24 @@ export default function PatientsPage() {
                           )}
                         </div>
 
-                        <div className="mt-4 grid grid-cols-2 gap-2">
-                          <div className="rounded-xl bg-gray-50 px-3 py-2">
-                            <p className="text-[11px] uppercase tracking-wide text-gray-400">{t("patients.lastVisit")}</p>
-                            <p className={cn("text-sm font-semibold", patient.lastVisit ? "text-gray-900" : "text-gray-400")}>
-                              {patient.lastVisit ? formatDate(patient.lastVisit) : t("patients.noVisitsYet")}
-                            </p>
-                          </div>
-                          <div className="rounded-xl bg-gray-50 px-3 py-2">
-                            <p className="text-[11px] uppercase tracking-wide text-gray-400">{t("patients.totalVisits")}</p>
-                            <p className="text-sm font-semibold text-gray-900 tabular-nums">{patient.totalVisits}</p>
-                          </div>
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 pt-3 text-xs">
+                          {patient.lastVisit ? (
+                            <span className="truncate text-gray-500">
+                              {t("patients.lastVisit")} <span className="font-medium text-gray-800">{formatDate(patient.lastVisit)}</span>
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-leaf-50 px-2 py-0.5 font-medium text-leaf-700">{t("patients.noVisitsYet")}</span>
+                          )}
+                          <span className="flex shrink-0 items-center gap-1.5 text-gray-500">
+                            {patient.totalVisits > 0 && (
+                              <span className="tabular-nums">
+                                <span className="font-semibold text-gray-800">{patient.totalVisits}</span>{" "}
+                                {patient.totalVisits === 1 ? t("patients.visit") : t("patients.visits").toLowerCase()}
+                              </span>
+                            )}
+                            <FaChevronRight className="text-[10px] text-gray-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand rtl:rotate-180" />
+                          </span>
                         </div>
-
-                        <FaChevronRight className="absolute bottom-5 end-5 text-gray-300 opacity-0 transition-opacity group-hover:opacity-100 rtl:rotate-180" />
                       </div>
                     );
                   })}
@@ -1595,12 +1627,11 @@ export default function PatientsPage() {
                     <table className="w-full table-fixed">
                       <colgroup>
                         <col className="w-[4%]" />
-                        <col className="w-[27%]" />
-                        <col className="w-[27%]" />
-                        <col className="w-[11%]" />
-                        <col className="w-[13%]" />
-                        <col className="w-[9%]" />
-                        <col className="w-[9%]" />
+                        <col className="w-[34%]" />
+                        <col className="w-[32%]" />
+                        <col className="w-[14%]" />
+                        <col className="w-[8%]" />
+                        <col className="w-[8%]" />
                       </colgroup>
                       <thead className="bg-gray-50/80 border-b border-gray-200">
                         <tr>
@@ -1615,7 +1646,6 @@ export default function PatientsPage() {
                           </th>
                           <th className="py-3 px-5 text-start text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("patients.patients")}</th>
                           <th className="py-3 px-5 text-start text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("patients.contact")}</th>
-                          <th className="py-3 px-5 text-start text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("common.status")}</th>
                           <th className="py-3 px-5 text-start text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("patients.lastVisit")}</th>
                           <th className="py-3 px-5 text-center text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("patients.visits")}</th>
                           <th className="py-3 px-5"><span className="sr-only">{t("patients.view")}</span></th>
@@ -1647,7 +1677,15 @@ export default function PatientsPage() {
                                 <div className="flex items-center gap-3 min-w-0">
                                   <Avatar name={patient.name} size="md" src={patient.photoUrl} />
                                   <div className="min-w-0">
-                                    <p className="font-semibold text-gray-900 truncate">{patient.name}</p>
+                                    <p className="flex items-center gap-1.5">
+                                      <span className={cn("truncate font-semibold", isActive ? "text-gray-900" : "text-gray-500")}>{patient.name}</span>
+                                      {patient.mustSetPassword && (
+                                        <span title={t("patients.noPortalAccess")} className="shrink-0 text-gray-300">
+                                          <FaUserClock className="text-[11px]" aria-label={t("patients.noPortalAccess")} />
+                                        </span>
+                                      )}
+                                      {!isActive && <span className={statusBadgeClass(false)}>{t("patients.inactive")}</span>}
+                                    </p>
                                     {(age !== null || patient.insurance) && (
                                       <p className="text-xs text-gray-500 truncate">
                                         {[age !== null ? `${age} ${t("patients.yearsOld")}` : null, patient.insurance || null].filter(Boolean).join(" · ")}
@@ -1660,14 +1698,12 @@ export default function PatientsPage() {
                                 <p className="text-sm text-gray-700 truncate" dir="ltr">{patient.phone || <span className="text-gray-300">—</span>}</p>
                                 <p className="text-xs text-gray-500 truncate">{patient.email}</p>
                               </td>
-                              <td className="py-3 px-5">
-                                <span className={statusBadgeClass(isActive)}>
-                                  <span className={cn("h-1.5 w-1.5 rounded-full", isActive ? "bg-emerald-500" : "bg-gray-400")} />
-                                  {isActive ? t("patients.active") : t("patients.inactive")}
-                                </span>
-                              </td>
                               <td className="py-3 px-5 text-sm">
-                                {patient.lastVisit ? <span className="text-gray-700">{formatDate(patient.lastVisit)}</span> : <span className="text-gray-400">{t("patients.noVisitsYet")}</span>}
+                                {patient.lastVisit ? (
+                                  <span className="text-gray-700">{formatDate(patient.lastVisit)}</span>
+                                ) : (
+                                  <span className="rounded-full bg-leaf-50 px-2 py-0.5 text-xs font-medium text-leaf-700">{t("patients.noVisitsYet")}</span>
+                                )}
                               </td>
                               <td className="py-3 px-5 text-center text-sm font-semibold text-gray-900 tabular-nums">{patient.totalVisits}</td>
                               <td className="py-3 px-5 text-end">
@@ -1739,9 +1775,9 @@ export default function PatientsPage() {
                 <Button
                   size="sm"
                   className="bg-brand hover:bg-brand/90 whitespace-nowrap"
-                  onClick={() => { setBookDate(new Date().toISOString().split("T")[0]); setBookTime("09:00"); setBookError(""); setShowBookModal(true); }}
+                  onClick={() => setAddingAppointment(true)}
                 >
-                  <FaCalendarPlus className="mr-2 rtl:mr-0 rtl:ml-2" /> {t("patients.bookAppointment")}
+                  <FaCalendarPlus className="mr-2 rtl:mr-0 rtl:ml-2" /> {t("patients.addAppointment")}
                 </Button>
                 )}
                 {can("patients:edit") && (
@@ -1919,6 +1955,12 @@ export default function PatientsPage() {
                               "Marital status",
                               MARITAL_STATUSES.find((m) => m.value === selectedPatient.maritalStatus)?.label,
                             ],
+                            [
+                              "Found us through",
+                              selectedPatient.source
+                                ? [sourceLabel(selectedPatient.source), selectedPatient.sourceDetail].filter(Boolean).join(" · ")
+                                : selectedPatient.sourceDetail || undefined,
+                            ],
                             ["Nationality", selectedPatient.nationality],
                             ["National ID", selectedPatient.nationalId],
                             [
@@ -1989,38 +2031,36 @@ export default function PatientsPage() {
 
               {/* Appointments Tab */}
               {activeTab === "appointments" && patientHistory && (
-                <div className="space-y-4">
+                <div className="space-y-3">
+                  {can("appointments:create") && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-gray-200 px-4 py-3">
+                      <p className="text-sm text-gray-500">{t("patients.appointmentsHint")}</p>
+                      <Button size="sm" variant="outline" className="whitespace-nowrap" onClick={() => setAddingAppointment(true)}>
+                        <FaCalendarPlus className="mr-2 rtl:mr-0 rtl:ml-2" /> {t("patients.addAppointment")}
+                      </Button>
+                    </div>
+                  )}
                   {patientHistory.appointments.length > 0 ? (
                     patientHistory.appointments.map((apt, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-between p-4 bg-gray-50 rounded-xl"
-                      >
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center shadow-sm">
-                            <FaCalendarAlt className="text-brand" />
+                      <div key={index} className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 p-4">
+                        <div className="flex min-w-0 items-center gap-4">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white shadow-sm">
+                            <FaCalendarAlt className={apt.status === "completed" ? "text-leaf-600" : "text-brand"} />
                           </div>
-                          <div>
-                            <p className="font-semibold text-gray-900">
-                              {apt.type}
-                            </p>
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-gray-900">{apt.type || t("patients.appointment")}</p>
                             <p className="text-sm text-gray-500">
-                              {apt.doctor} •{" "}
-                              {new Date(apt.date).toLocaleDateString()}
+                              {[formatDate(apt.date), apt.time, apt.doctor].filter(Boolean).join(" · ")}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-4">
-                          <span className="px-3 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">
-                            {apt.status}
-                          </span>
-                        </div>
+                        <span className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-medium", APPOINTMENT_STATUS_TONE[apt.status] ?? "bg-gray-100 text-gray-600")}>
+                          {APPOINTMENT_STATUS_TONE[apt.status] ? t(`patients.appointmentStatus.${apt.status}`) : apt.status}
+                        </span>
                       </div>
                     ))
                   ) : (
-                    <div className="text-center py-8 text-gray-500">
-                      {t("patients.noAppointmentsFound")}
-                    </div>
+                    <div className="py-8 text-center text-gray-500">{t("patients.noAppointmentsFound")}</div>
                   )}
                 </div>
               )}
@@ -2482,6 +2522,7 @@ export default function PatientsPage() {
                                           work={workCases.forRecord(h.id)}
                                           can={can}
                                           onChanged={workCases.reload}
+                                          onClose={() => setOpenCaseId(null)}
                                         />
                                       </td>
                                     </tr>
@@ -2606,78 +2647,15 @@ export default function PatientsPage() {
         </div>
       )}
 
-      {/* Book Appointment Modal */}
-      {showBookModal && selectedPatient && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4 animate-fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-scale-in">
-            <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-900">Book Appointment</h2>
-              <button
-                onClick={() => { setShowBookModal(false); setBookReason(""); setBookError(""); }}
-                className="p-2 hover:bg-gray-100 rounded-lg"
-              >
-                <FaTimes className="text-gray-500" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4">
-              <p className="text-sm text-gray-500">Patient: <span className="font-medium text-gray-900">{selectedPatient.name}</span></p>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-                  <input
-                    type="date"
-                    value={bookDate}
-                    min={new Date().toISOString().split("T")[0]}
-                    onChange={(e) => { setBookDate(e.target.value); setBookError(""); }}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Time</label>
-                  <input
-                    type="time"
-                    value={bookTime}
-                    onChange={(e) => { setBookTime(e.target.value); setBookError(""); }}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Reason (optional)</label>
-                <input
-                  type="text"
-                  value={bookReason}
-                  onChange={(e) => setBookReason(e.target.value)}
-                  placeholder="e.g. Routine checkup, tooth pain..."
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
-                />
-              </div>
-
-              {bookError && (
-                <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{bookError}</p>
-              )}
-            </div>
-
-            <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
-              <Button
-                variant="outline"
-                onClick={() => { setShowBookModal(false); setBookReason(""); setBookError(""); }}
-              >
-                Cancel
-              </Button>
-              <Button
-                className="bg-brand hover:bg-brand/90"
-                disabled={bookLoading}
-                onClick={handleBookAppointment}
-              >
-                {bookLoading ? "Booking..." : "Book Appointment"}
-              </Button>
-            </div>
-          </div>
-        </div>
+      {/* Add appointment: no free slot needed */}
+      {selectedPatient && (
+        <AddAppointmentModal
+          patient={{ id: selectedPatient.id, name: selectedPatient.name }}
+          open={addingAppointment}
+          initialMode="past"
+          onClose={() => setAddingAppointment(false)}
+          onAdded={handleAppointmentAdded}
+        />
       )}
 
       {/* Back to planned: one record, signed with the user's password */}
@@ -3085,6 +3063,16 @@ export default function PatientsPage() {
                 </div>
               </FieldGroup>
 
+              {/* ── How they found us ─────────────────────────────────────── */}
+              <FieldGroup title="How they found us">
+                <PatientSourceFields
+                  source={newPatient.source}
+                  detail={newPatient.sourceDetail}
+                  onSource={(source) => setNewPatient((f) => ({ ...f, source }))}
+                  onDetail={(sourceDetail) => setNewPatient((f) => ({ ...f, sourceDetail }))}
+                />
+              </FieldGroup>
+
               {/* ── Identity ─────────────────────────────────────────────── */}
               <FieldGroup title="Identity">
                 <div className="grid grid-cols-2 gap-4">
@@ -3307,6 +3295,16 @@ export default function PatientsPage() {
                     placeholder="e.g. Son"
                   />
                 </div>
+              </FieldGroup>
+
+              {/* ── How they found us ─────────────────────────────────────── */}
+              <FieldGroup title="How they found us">
+                <PatientSourceFields
+                  source={editPatientForm.source}
+                  detail={editPatientForm.sourceDetail}
+                  onSource={(source) => setEditPatientForm((f) => ({ ...f, source }))}
+                  onDetail={(sourceDetail) => setEditPatientForm((f) => ({ ...f, sourceDetail }))}
+                />
               </FieldGroup>
 
               {/* ── Identity ─────────────────────────────────────────────── */}

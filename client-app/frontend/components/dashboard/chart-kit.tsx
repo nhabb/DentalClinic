@@ -91,7 +91,7 @@ export function Donut({ slices, selected, onSelect, formatter, emptyLabel, hint 
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="relative h-40 w-40 shrink-0">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height="100%">
           <PieChart>
             <Pie
               data={slices}

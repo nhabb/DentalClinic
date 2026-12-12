@@ -219,7 +219,7 @@ function Donut({ slices, selected, onSelect, formatter, emptyLabel, hint }: {
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="relative h-40 w-40 shrink-0">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height="100%">
           <PieChart>
             <Pie
               data={slices}
@@ -611,7 +611,7 @@ export default function DashboardAnalytics({ data, pending = new Set(), operatio
           }
         >
           {series.some((s) => s.income || s.expenses) ? (
-            <ResponsiveContainer width="100%" height={260}>
+            <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height={260}>
               <ComposedChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2} barCategoryGap="30%">
                 <CartesianGrid vertical={false} stroke={INK.grid} />
                 <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={false} interval={series.length > 14 ? "preserveStartEnd" : 0} />
@@ -647,7 +647,7 @@ export default function DashboardAnalytics({ data, pending = new Set(), operatio
         </Card>
         <Card title={t("adminDashboard.busiestDays")} subtitle={hint} loading={waiting("appointments")}>
           {apptByWeekday.some((d) => d.value > 0) ? (
-            <ResponsiveContainer width="100%" height={176}>
+            <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height={176}>
               <BarChart data={apptByWeekday} margin={{ top: 8, right: 4, left: -24, bottom: 0 }} barCategoryGap="28%">
                 <CartesianGrid vertical={false} stroke={INK.grid} />
                 <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={false} interval={0} />
@@ -691,7 +691,7 @@ export default function DashboardAnalytics({ data, pending = new Set(), operatio
         </Card>
         <Card title={t("adminDashboard.newPatientsByPeriod")} subtitle={hint} loading={waiting("patients")}>
           {series.some((s) => s.newPatients > 0) ? (
-            <ResponsiveContainer width="100%" height={176}>
+            <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height={176}>
               <BarChart data={series} margin={{ top: 8, right: 4, left: -24, bottom: 0 }} barCategoryGap="28%">
                 <CartesianGrid vertical={false} stroke={INK.grid} />
                 <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={false} interval={series.length > 14 ? "preserveStartEnd" : 0} />
@@ -728,7 +728,7 @@ export default function DashboardAnalytics({ data, pending = new Set(), operatio
           }
         >
           {stockByCategory.length > 0 ? (
-            <ResponsiveContainer width="100%" height={200}>
+            <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height={200}>
               <BarChart data={stockByCategory} layout="vertical" margin={{ top: 0, right: 16, left: 8, bottom: 0 }} barCategoryGap="30%">
                 <CartesianGrid horizontal={false} stroke={INK.grid} />
                 <XAxis type="number" tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} />

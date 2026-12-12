@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ComponentType, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
-  FaChevronRight,
   FaCube,
   FaFileArchive,
   FaFilePdf,
@@ -11,6 +10,7 @@ import {
   FaImage,
   FaLock,
   FaPaperclip,
+  FaPaperPlane,
   FaPlus,
   FaTimes,
   FaUserFriends,
@@ -55,6 +55,7 @@ import {
   type Specialist,
 } from "@/lib/api/work-case";
 import type { WorkCase } from "./useWorkCases";
+import { SendToLabModal } from "./SendToLabModal";
 import { labelsByKey, useClinicList } from "@/lib/useClinicList";
 import type { ListItem } from "@/lib/api/clinic-lists";
 import {
@@ -93,6 +94,8 @@ interface WorkCasePanelProps {
   can: (permission: string) => boolean;
   /** Called after any change, to re-read the patient's team and lab cases. */
   onChanged: () => Promise<void> | void;
+  /** Closes the section. */
+  onClose?: () => void;
 }
 
 const field = cn(inputClass, "h-9 rounded-lg px-2.5 text-sm");
@@ -116,7 +119,7 @@ const LAB_TONE: Record<LabCaseStatus, BadgeTone> = {
   cancelled: "neutral",
 };
 
-export function WorkCasePanel({ patientId, record, work, can, onChanged }: WorkCasePanelProps) {
+export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose }: WorkCasePanelProps) {
   const [adding, setAdding] = useState<"outside" | "lab" | null>(null);
   const seesOutside = can("specialists:read");
   const seesLab = can("lab:read");
@@ -140,6 +143,23 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged }: WorkC
 
   return (
     <div className="space-y-3 border-s-[3px] border-brand-300 bg-brand-50/30 px-4 py-4">
+      <div className="flex items-center gap-2">
+        <p className="text-sm font-semibold text-gray-900">
+          {record.procedure}
+          {record.tooth && <span className="font-normal text-gray-500"> · tooth {record.tooth}</span>}
+        </p>
+        <span className="text-xs text-gray-400">Team and lab case</span>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="ms-auto inline-flex size-7 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+          >
+            <FaTimes className="text-xs" />
+          </button>
+        )}
+      </div>
       <div className={cn("grid gap-3", seesLab && "lg:grid-cols-2")}>
         <Section icon={FaUserFriends} title="Who did this work">
           <ul className="divide-y divide-gray-100">
@@ -248,10 +268,22 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged }: WorkC
   );
 }
 
+/** What a chip is tinted by: the lab case's state, or brand for helpers. */
+const CHIP_TONE: Record<BadgeTone, string> = {
+  brand: "border-brand-200 bg-brand-50 text-brand-700",
+  clay: "border-clay-200 bg-clay-50 text-clay-700",
+  honey: "border-honey-200 bg-honey-50 text-honey-800",
+  leaf: "border-leaf-200 bg-leaf-50 text-leaf-700",
+  brick: "border-brick-200 bg-brick-50 text-brick-700",
+  neutral: "border-ink-200 bg-ink-50 text-ink-600",
+};
+
 /**
- * Under the doctor's name on the chart row, and what opens Team & lab: who
- * else helped and where the lab case stands, or just "Team & lab" when
- * nothing is recorded yet. One place on every row, so it never moves.
+ * Under the doctor's name on the chart row: two chips that say what they
+ * hold. Empty, they read "+ Helper" and "+ Lab case" in a dashed outline;
+ * filled, they show who helped ("Dr. Karim +1") and where the lab case
+ * stands ("At the lab · due Dec 15"), tinted by its state. Either opens
+ * the work's team and lab section under the row.
  */
 export function WorkCaseToggle({ work, open, onToggle }: { work: WorkCase; open: boolean; onToggle: () => void }) {
   const helped = [
@@ -259,37 +291,51 @@ export function WorkCaseToggle({ work, open, onToggle }: { work: WorkCase; open:
     ...work.outside.filter((c) => c.status !== "cancelled").map((c) => c.specialist?.name ?? "Outside doctor"),
   ];
   const lab = work.lab.find((l) => l.status !== "cancelled") ?? null;
-  const empty = helped.length === 0 && !lab;
+  const late = !!lab && lab.status === "sent" && !!lab.due_at && lab.due_at.slice(0, 10) < clinicToday();
+  const labWhen =
+    lab?.status === "sent" && lab.due_at
+      ? ` · due ${day(lab.due_at)}`
+      : lab?.status === "fitted" && lab.fitted_at
+        ? ` · ${day(lab.fitted_at)}`
+        : "";
+
+  const chip = (filled: boolean, tone: BadgeTone) =>
+    cn(
+      "inline-flex max-w-[200px] items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors",
+      filled
+        ? CHIP_TONE[tone]
+        : "border-dashed border-ink-300 text-ink-500 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700",
+      open && "ring-2 ring-brand-500/25",
+    );
+
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      title="Team & lab: who did this work, and its lab case"
-      className={cn(
-        "mt-0.5 flex max-w-[240px] items-start gap-1.5 text-start text-xs transition-colors hover:text-brand",
-        open ? "text-brand" : empty ? "text-gray-400" : "text-gray-500",
-      )}
-    >
-      <FaChevronRight
-        aria-hidden
-        className={cn("mt-[3px] shrink-0 text-[9px] transition-transform", open ? "rotate-90" : "rtl:rotate-180")}
-      />
-      {empty ? (
-        <span>Team & lab</span>
-      ) : (
-        <span className="min-w-0">
-          {helped.length > 0 && <span className="block truncate">+ {helped.join(", ")}</span>}
-          {lab && (
-            <span className="flex items-center gap-1 truncate">
-              <FaFlask className="shrink-0 text-[10px]" aria-hidden /> {lab.lab?.name ?? "Lab"} ·{" "}
-              {LAB_STATUS_WORD[lab.status]}
-              {!!lab.files?.length && ` · ${lab.files.length} file${lab.files.length > 1 ? "s" : ""}`}
-            </span>
-          )}
+    <span className="mt-1 flex flex-wrap gap-1.5">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        title={helped.length ? `Helped by ${helped.join(", ")}` : "Add a doctor or assistant who helped"}
+        className={chip(helped.length > 0, "brand")}
+      >
+        <FaUserFriends className="shrink-0 text-[10px]" aria-hidden />
+        <span className="truncate">
+          {helped.length === 0 ? "+ Helper" : `${helped[0]}${helped.length > 1 ? ` +${helped.length - 1}` : ""}`}
         </span>
-      )}
-    </button>
+      </button>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        title={lab ? `${lab.lab?.name ?? "Lab"}: ${LAB_STATUS_WORD[lab.status]}` : "Send this work to a lab"}
+        className={chip(!!lab, late ? "brick" : lab ? LAB_TONE[lab.status] : "neutral")}
+      >
+        <FaFlask className="shrink-0 text-[10px]" aria-hidden />
+        <span className="truncate">
+          {!lab ? "+ Lab case" : late ? `Late${labWhen}` : `${LAB_STATUS_WORD[lab.status]}${labWhen}`}
+        </span>
+        {!!lab?.files?.length && <FaPaperclip className="shrink-0 text-[9px] opacity-70" aria-label="Has files" />}
+      </button>
+    </span>
   );
 }
 
@@ -601,6 +647,7 @@ function LabCaseRow({
   materialLabel: (key: string | null | undefined) => string;
 }) {
   const next = NEXT_LAB_STEP[l.status];
+  const [sending, setSending] = useState(false);
   const late = l.status === "sent" && !!l.due_at && l.due_at.slice(0, 10) < clinicToday();
   const what = [
     workTypeLabel(l.work_type),
@@ -639,6 +686,11 @@ function LabCaseRow({
       </p>
       {l.description && <p className="mt-0.5 text-xs text-gray-500">{l.description}</p>}
       <LabFiles labCase={l} can={can} act={act} onChanged={onChanged}>
+        {can("lab:edit") && l.status !== "cancelled" && (
+          <Button size="sm" className="h-7 px-2.5 text-xs" onClick={() => setSending(true)}>
+            <FaPaperPlane className="me-1 text-[10px]" /> Send to lab
+          </Button>
+        )}
         {next && can("lab:edit") && (
           <Button
             size="sm"
@@ -656,6 +708,7 @@ function LabCaseRow({
           </Button>
         )}
       </LabFiles>
+      <SendToLabModal labCase={l} open={sending} onClose={() => setSending(false)} onSent={onChanged} />
     </li>
   );
 }

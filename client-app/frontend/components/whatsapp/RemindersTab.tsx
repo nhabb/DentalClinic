@@ -1263,10 +1263,14 @@ function OneTemplate({
 
       <div>
         <div className="mb-1 text-xs font-medium text-ink-600">Example</div>
-        <div className="flex">
-          <div dir={isAr ? "rtl" : "ltr"} className="max-w-md rounded-2xl rounded-ss-sm bg-[#dcf8c6] px-3.5 py-2 text-sm leading-relaxed text-ink-900 shadow-sm">
-            {renderPreview(body, template.params, template.language, clinic?.name) || <span className="text-ink-400">Nothing yet</span>}
-            <span className="ms-2 inline-block align-bottom text-[10px] text-ink-500">10:31 ✓✓</span>
+        {/* WhatsApp's own colours, light and dark, not the app's: the preview
+            must read like the phone whatever the app's mode or accent. */}
+        <div className="flex rounded-xl bg-[#efeae2] p-3 dark:bg-[#0b141a]">
+          <div dir={isAr ? "rtl" : "ltr"} className="max-w-md rounded-2xl rounded-ss-sm bg-[#d9fdd3] px-3.5 py-2 text-sm leading-relaxed text-[#111b21] shadow-sm dark:bg-[#005c4b] dark:text-[#e9edef]">
+            {renderPreview(body, template.params, template.language, clinic?.name) || <span className="text-[#667781] dark:text-[#8696a0]">Nothing yet</span>}
+            <span className="ms-2 inline-block align-bottom text-[10px] text-[#667781] dark:text-[#8696a0]">
+              10:31 <span className="text-[#53bdeb]">✓✓</span>
+            </span>
           </div>
         </div>
         <p className="mt-1 text-xs text-ink-500">Dates and amounts are written by the system when sent.</p>

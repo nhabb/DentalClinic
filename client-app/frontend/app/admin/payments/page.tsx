@@ -709,7 +709,7 @@ export default function PaymentsPage() {
         isOpen={picking}
         onClose={() => setPicking(false)}
         title={`${MONEY_WORD.receivePayment}: from whom?`}
-        description="It pays their unpaid bills, oldest first; anything beyond that stays prepaid for their next bill."
+        description="It pays their unpaid invoices, oldest first; anything beyond that stays prepaid for their next invoice."
         maxWidth="max-w-lg"
       >
         <div className="space-y-3">

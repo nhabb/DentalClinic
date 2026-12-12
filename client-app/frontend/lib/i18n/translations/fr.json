@@ -58,7 +58,9 @@
     "billing": "Facturation",
     "quotes": "Devis",
     "roles": "Rôles et accès",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "rooms": "Salles",
+    "reminders": "Rappels"
   },
   "continueLogin": {
     "title": "Complétez votre profil",
@@ -365,7 +367,8 @@
       "Jeu",
       "Ven",
       "Sam"
-    ]
+    ],
+    "cancelledOrMoved": "Annulés / reportés"
   },
   "money": {
     "planTotal": "Total du devis",
@@ -575,7 +578,19 @@
     "emailReminders": "Rappels par e-mail",
     "emailRemindersHint": "Les rappels et confirmations vont aussi à cette adresse e-mail quand un rappel est réglé sur e-mail. Désactivez si le patient a demandé à ne pas les recevoir.",
     "emailOff": "Rappels par e-mail désactivés",
-    "emailOn": "Reçoit les rappels par e-mail"
+    "emailOn": "Reçoit les rappels par e-mail",
+    "visit": "visite",
+    "addAppointment": "Ajouter un rendez-vous",
+    "appointment": "Rendez-vous",
+    "appointmentsHint": "Ajoutez une visite sans rendez-vous ou déjà faite : elle compte comme une visite. Aucun créneau libre n’est nécessaire.",
+    "appointmentStatus": {
+      "scheduled": "Prévu",
+      "confirmed": "Confirmé",
+      "completed": "Terminé",
+      "cancelled": "Annulé",
+      "no_show": "Absent",
+      "postponed": "Reporté"
+    }
   },
   "dentalChart": {
     "tab": "Schéma dentaire",
@@ -740,14 +755,32 @@
       "work": "Travail",
       "messaging": "Messagerie",
       "people": "Équipe",
-      "location": "Adresse et horaires"
+      "location": "Adresse et horaires",
+      "personal": "Personnel"
     },
     "locationHoursDesc": "Où les patients vous trouvent, vos horaires et le logo de vos documents",
     "whatsappNumber": "Numéro WhatsApp",
     "whatsappNumberDesc": "Le numéro WhatsApp Business de la clinique, d'où partent les rappels",
     "emailSender": "Expéditeur des e-mails",
     "emailSenderDesc": "De qui viennent les e-mails de rappel et où vont les réponses",
-    "reminders": "Rappels"
+    "reminders": "Rappels",
+    "appearance": "Apparence",
+    "appearanceDesc": "Clair ou sombre, et la couleur des boutons et des repères. Pour vous seul, sur tous les ordinateurs où vous vous connectez.",
+    "mode": "Mode",
+    "accentColor": "Couleur d'accent",
+    "accentPreview": "Voici l'aspect des boutons et des repères",
+    "themes": {
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Comme cet ordinateur"
+    },
+    "accents": {
+      "blue": "Bleu",
+      "indigo": "Indigo",
+      "violet": "Violet",
+      "rose": "Rose",
+      "graphite": "Graphite"
+    }
   },
   "expenses": {
     "tableShows": "Le tableau affiche",

@@ -61,11 +61,45 @@ export const ENDPOINTS = {
   // ============================================
   // APPOINTMENTS
   // ============================================
+  // ============================================
+  // ROOMS AND THE ROOMS BOARD (patients moving room to room)
+  // ============================================
+  ME: {
+    /** GET / PUT - the signed-in person's look: theme and accent (any signed-in user, their own row) */
+    PREFERENCES: "/api/me/preferences",
+  },
+  ROOMS: {
+    /** GET - A branch's rooms (?branch_id=&include_hidden=true) (appointments:read); POST - add one (clinic:settings) */
+    LIST: "/api/rooms",
+    /** PATCH - rename, kind, hide/show; DELETE - only a room no visit used (clinic:settings) */
+    ONE: (id: string | number) => `/api/rooms/${id}`,
+    /** PUT - a branch's rooms in a new order { branch_id, ids } (clinic:settings) */
+    ORDER: "/api/rooms/order",
+  },
+  FLOOR: {
+    /** GET - today's board for a branch (?branch_id=): rooms, visits, expected appointments, staff (appointments:read) */
+    BOARD: "/api/floor",
+    /** POST - check in today's appointment { appointment_id } or a walk-in { patient_id, doctor_id, reason? } (appointments:edit) */
+    CHECK_IN: "/api/floor/check-in",
+    /** POST - { room_id | null, doctor_id?, assistant_id?, force? }; 409 code room_busy (appointments:edit) */
+    MOVE: (id: string | number) => `/api/floor/visits/${id}/move`,
+    /** POST - finish the visit: today's appointment becomes completed (appointments:edit) */
+    FINISH: (id: string | number) => `/api/floor/visits/${id}/finish`,
+    /** POST - { note? } left without finishing; the appointment is untouched (appointments:edit) */
+    LEAVE: (id: string | number) => `/api/floor/visits/${id}/leave`,
+  },
+
   APPOINTMENTS: {
     /** GET - Get available time slots for a date */
     SLOTS: "/api/appointments/slots",
     /** POST - Book a new appointment */
     CREATE: "/api/appointments",
+    /** POST - Staff add an appointment without a free slot: a visit that already happened (completed) or an upcoming one (scheduled) */
+    CREATE_DIRECT: "/api/appointments/direct",
+    /** POST - Move an upcoming appointment: it becomes postponed, pointing at a new confirmed one at the new time */
+    POSTPONE: (id: string | number) => `/api/appointments/${id}/postpone`,
+    /** PATCH - Change an upcoming appointment's time, length or doctor in place (no postponed record) */
+    RETIME: (id: string | number) => `/api/appointments/${id}/time`,
     /** GET - Get patient's appointments */
     LIST: "/api/appointments",
     /** GET - Get appointment by ID */
@@ -252,6 +286,10 @@ export const ENDPOINTS = {
     LAB_FILES: (id: string | number) => `/api/lab-orders/${id}/files`,
     /** GET (lab:read) - a download link valid for five minutes */
     LAB_FILE_DOWNLOAD: (id: string | number, fileId: string | number) => `/api/lab-orders/${id}/files/${fileId}/download`,
+    /** POST (lab:edit) { note } - the message the lab would receive, and its email / WhatsApp number */
+    LAB_SEND_PREVIEW: (id: string | number) => `/api/lab-orders/${id}/send/preview`,
+    /** POST (lab:edit) { channel: email|whatsapp, note, mark_sent } - email now, or a wa.me link to open */
+    LAB_SEND: (id: string | number) => `/api/lab-orders/${id}/send`,
     /** DELETE (lab:edit) - the row and its bytes */
     LAB_FILE: (id: string | number, fileId: string | number) => `/api/lab-orders/${id}/files/${fileId}`,
     /** GET (lab:read); POST (lab:create) - the labs the clinic works with */

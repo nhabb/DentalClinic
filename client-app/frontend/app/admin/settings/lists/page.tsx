@@ -15,16 +15,17 @@ import {
   updateSpecialist,
 } from "@/lib/api/work-case";
 import { ListEditor } from "@/components/settings/lists/ListEditor";
+import { RoomsEditor } from "@/components/settings/lists/RoomsEditor";
 import { DirectoryEditor, type DirectoryRow } from "@/components/settings/lists/DirectoryEditor";
 import { AssistantsSection } from "@/components/settings/lists/AssistantsSection";
 import { LISTS_SUBTITLE, LISTS_TITLE, TAB_WORD, type ListsTab } from "@/components/settings/lists/lists-words";
 
-const TABS: ListsTab[] = ["treatments", "lab", "outside", "assistants"];
+const TABS: ListsTab[] = ["treatments", "lab", "outside", "sources", "rooms", "assistants"];
 
 /**
  * Settings -> Lists: everything the clinic picks from, in one place. Its
  * treatments; its labs, what they make and the materials; the outside doctors
- * it works with; its assistants. Statuses are not lists and stay fixed. Each
+ * it works with; where its patients come from; its assistants. Statuses are not lists and stay fixed. Each
  * part is editable with its own permission and read-only otherwise.
  */
 export default function ListsPage() {
@@ -92,9 +93,10 @@ export default function ListsPage() {
                   },
                   {
                     key: "phone",
-                    label: "Phone",
+                    label: "Phone / WhatsApp",
                     placeholder: "+961 1 234 567",
                   },
+                  { key: "email", label: "Email", placeholder: "cases@dentalartlab.com" },
                   {
                     key: "contact_person",
                     label: "Contact person",
@@ -163,6 +165,16 @@ export default function ListsPage() {
           ) : (
             <NoAccess what="the outside doctors" />
           ))}
+
+        {tab === "sources" &&
+          (can("patients:read") ? (
+            <ListEditor list="patient-sources" canEdit={settings} />
+          ) : (
+            <NoAccess what="the patient sources" />
+          ))}
+
+        {tab === "rooms" &&
+          (can("appointments:read") ? <RoomsEditor canEdit={settings} /> : <NoAccess what="the rooms" />)}
 
         {tab === "assistants" && <AssistantsSection canRead={can("staff:read")} canCreate={can("staff:create")} />}
       </div>
