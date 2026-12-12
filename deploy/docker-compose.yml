@@ -1,0 +1,55 @@
+# Production stack on the VPS (basmaflow.com). The host's nginx terminates TLS
+# and proxies to these containers (deploy/nginx/basmaflow.conf), so each one
+# listens on 127.0.0.1 only and is never reachable from the internet directly.
+#
+# Expects both repos side by side, as on a developer machine:
+#   /opt/basmaflow/src/DentalClinic           (this file is deploy/ in here)
+#   /opt/basmaflow/src/BrightsmileClinicBack
+# Secrets live outside the code, in /opt/basmaflow/env (see deploy/README.md).
+
+name: basmaflow
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+
+  # ── Clinic API (NestJS) ─────────────────────────────────────────────────────
+  clinic-api:
+    <<: *defaults
+    build:
+      context: ../../BrightsmileClinicBack/client-app/backend
+    env_file: /opt/basmaflow/env/clinic-api.env
+    environment:
+      NODE_ENV: production
+    ports: ["127.0.0.1:5000:5000"]
+
+  # ── Clinic app (Next.js); NEXT_PUBLIC_* come from its .env.local at build ────
+  clinic-app:
+    <<: *defaults
+    build:
+      context: ../client-app/frontend
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [clinic-api]
+
+  # ── Platform API (NestJS); built from the backend repo root for the schema ──
+  platform-api:
+    <<: *defaults
+    build:
+      context: ../../BrightsmileClinicBack
+      dockerfile: super-admin-app/backend/Dockerfile
+    env_file: /opt/basmaflow/env/platform-api.env
+    environment:
+      NODE_ENV: production
+    ports: ["127.0.0.1:5100:5100"]
+
+  # ── Platform console (Next.js) ──────────────────────────────────────────────
+  platform-app:
+    <<: *defaults
+    build:
+      context: ../super-admin-app/frontend
+    ports: ["127.0.0.1:3100:3100"]
+    depends_on: [platform-api]

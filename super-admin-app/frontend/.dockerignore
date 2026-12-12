@@ -1,0 +1,10 @@
+node_modules
+.next
+.env.production
+*.md
+.git
+.gitignore
+Dockerfile
+.dockerignore
+# .env.local is intentionally NOT excluded: Next.js reads NEXT_PUBLIC_* from it
+# during the build stage.
