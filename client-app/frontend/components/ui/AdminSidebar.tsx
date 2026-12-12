@@ -8,7 +8,6 @@ import { usePermissions } from "@/lib/permissions";
 import { useClinicIdentity } from "@/lib/clinic";
 import { screenPermission } from "@/lib/adminAccess";
 import {
-  FaTooth,
   FaChartLine,
   FaCalendarAlt,
   FaBoxes,
@@ -22,6 +21,7 @@ import {
   FaDoorOpen,
   FaPaperPlane } from "react-icons/fa";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 type ActivePage =
   | "dashboard"
@@ -146,9 +146,7 @@ export default function AdminSidebar({
               sidebarOpen && "flex-1",
             )}
           >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 shadow-lg shadow-brand-700/20 transition-transform duration-200 group-hover:scale-105">
-              <FaTooth className="text-lg text-white" />
-            </span>
+            <BrandMark className="size-10 shrink-0 transition-transform duration-200 group-hover:scale-105" />
             {sidebarOpen && (
               <ClinicName
                 className="animate-fade-in"

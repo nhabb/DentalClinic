@@ -27,7 +27,7 @@ import { apiFetch } from "@/lib/api/client";
 import { rememberUser } from "@/lib/auth/session";
 import { toast } from "sonner";
 import { ar, fr, enUS } from "date-fns/locale";
-import { FaTooth } from "react-icons/fa";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 function OptionalBadge() {
   return (
@@ -236,10 +236,8 @@ export default function SignupPage() {
             <LanguageSwitcher />
           </div>
           <Link href="/" className="inline-flex items-center space-x-2">
-            <div className="w-12 h-12 bg-gradient-to-br from-brand to-brand-400 rounded-lg flex items-center justify-center shadow-lg">
-              <FaTooth className="text-white text-2xl" />
-            </div>
-            <span className="text-2xl font-bold text-white">Basmaflow</span>
+            <BrandMark className="w-12 h-12" />
+            <span className="font-display text-2xl font-semibold tracking-tight text-white">Basma<span className="text-leaf-300">flow</span></span>
           </Link>
           <h2 className="mt-4 text-3xl font-extrabold text-white tracking-tight">
             {t("signup.createAccount")}

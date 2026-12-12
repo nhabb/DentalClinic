@@ -8,12 +8,13 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FaTooth, FaCheckCircle, FaExclamationTriangle } from "react-icons/fa";
+import { FaCheckCircle, FaExclamationTriangle } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 import LanguageSwitcher from "@/components/ui/LanguageSwitcher";
 
 import { apiFetch } from "@/lib/api/client";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 const inputClass =
   "appearance-none block w-full px-4 py-3 border border-gray-300 placeholder-gray-400 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700 focus:border-transparent transition-all";
@@ -98,10 +99,8 @@ function SetPasswordForm() {
               <LanguageSwitcher />
             </div>
             <Link href="/" className="inline-flex items-center space-x-2">
-              <div className="w-12 h-12 bg-gradient-to-br from-brand to-brand-400 rounded-lg flex items-center justify-center shadow-lg">
-                <FaTooth className="text-white text-2xl" />
-              </div>
-              <span className="text-2xl font-bold text-gray-900">Basmaflow</span>
+              <BrandMark className="w-12 h-12" />
+              <span className="font-display text-2xl font-semibold tracking-tight text-ink-900">Basma<span className="text-leaf-500">flow</span></span>
             </Link>
             <h2 className="mt-6 text-3xl font-bold text-gray-900">{t("setPassword.title")}</h2>
             {state === "ready" && (

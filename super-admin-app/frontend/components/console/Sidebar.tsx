@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { ClinicName } from "@/components/ui/ClinicName";
 import { usePathname } from "next/navigation";
-import { FaTooth, FaChartLine, FaHospital, FaUsers, FaUserShield, FaBars, FaSignOutAlt, FaPlus, FaRobot } from "react-icons/fa";
+import { FaChartLine, FaHospital, FaUsers, FaUserShield, FaBars, FaSignOutAlt, FaPlus, FaRobot } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import type { PlatformUser } from "@/lib/auth";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: FaChartLine, exact: true },
@@ -42,9 +43,7 @@ export function Sidebar({ open, onToggle, user, onLogout }: Props) {
       >
         <div className={cn("flex items-center border-b border-ink-200", open ? "gap-2 p-4" : "justify-between px-2 py-4")}>
           <Link href="/" className={cn("group flex min-w-0 items-center gap-3 rounded-xl outline-none", open && "flex-1")}>
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 shadow-lg shadow-brand-700/20 transition-transform duration-200 group-hover:scale-105">
-              <FaTooth className="text-lg text-white" />
-            </span>
+            <BrandMark className="size-10 shrink-0 transition-transform duration-200 group-hover:scale-105" />
             {open && (
               <span className="min-w-0 animate-fade-in">
                 <ClinicName size="sm" name="Basmaflow" detail="Operator console" />

@@ -13,14 +13,13 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Avatar } from "@/components/ui/Avatar";
 import { fetchMyPhoto } from "@/lib/profilePhoto";
 import { supabase } from "@/lib/supabase/client";
-import {
-  FaTooth,
-  FaSignOutAlt,
+import {  FaSignOutAlt,
   FaFileInvoiceDollar,
   FaChevronDown,
   FaChevronUp,
 } from "react-icons/fa";
 import { useSignOut } from "@/lib/auth/useSignOut";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -151,9 +150,7 @@ export default function PatientBillingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex justify-between items-center">
             <Link href="/" className="flex items-center space-x-2">
-              <div className="w-10 h-10 bg-gradient-to-br from-brand to-brand-400 rounded-lg flex items-center justify-center">
-                <FaTooth className="text-white text-xl" />
-              </div>
+              <BrandMark className="w-10 h-10" />
               <ClinicName size="lg" name={clinic?.name} detail={clinic?.branch} />
             </Link>
             <div className="flex items-center gap-3">

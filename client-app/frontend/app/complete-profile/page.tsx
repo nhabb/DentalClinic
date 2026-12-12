@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { FaTooth } from "react-icons/fa";
 import Link from "next/link";
 
 import { apiFetch } from "@/lib/api/client";
 import { ensureSession, sessionUserId } from "@/lib/auth/session";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -146,10 +146,8 @@ export default function CompleteProfilePage() {
         {/* Header */}
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2 justify-center mb-4">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand to-brand-400 flex items-center justify-center shadow-lg">
-              <FaTooth className="text-white text-xl" />
-            </div>
-            <span className="text-2xl font-bold text-gray-900">Basmaflow</span>
+            <BrandMark className="w-12 h-12" />
+            <span className="font-display text-2xl font-semibold tracking-tight text-ink-900">Basma<span className="text-leaf-500">flow</span></span>
           </Link>
           <h1 className="text-3xl font-bold text-gray-900">Complete Your Profile</h1>
           <p className="mt-2 text-gray-500">

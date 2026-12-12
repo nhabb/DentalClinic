@@ -13,15 +13,14 @@ import { useClinicIdentity } from "@/lib/clinic";
 import { formatDateBeirut, formatTimeBeirut } from "@/lib/utils";
 import { Avatar } from "@/components/ui/Avatar";
 import ChangePasswordModal from "@/components/ui/ChangePasswordModal";
-import {
-  FaTooth,
-  FaCalendarAlt,
+import {  FaCalendarAlt,
   FaClipboardList,
   FaSignOutAlt,
   FaFileInvoiceDollar,
   FaKey,
 } from "react-icons/fa";
 import { useSignOut } from "@/lib/auth/useSignOut";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 export default function PatientDashboard() {
   const clinic = useClinicIdentity();
@@ -123,9 +122,7 @@ export default function PatientDashboard() {
           <div className="flex justify-between items-center">
             {/* Logo */}
             <Link href="/" className="flex items-center space-x-2">
-              <div className="w-10 h-10 bg-gradient-to-br from-brand to-brand-400 rounded-lg flex items-center justify-center">
-                <FaTooth className="text-white text-xl" />
-              </div>
+              <BrandMark className="w-10 h-10" />
               <ClinicName size="lg" name={clinic?.name} detail={clinic?.branch} />
             </Link>
 

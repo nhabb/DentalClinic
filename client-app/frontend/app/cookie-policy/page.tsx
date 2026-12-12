@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { FaTooth } from "react-icons/fa";
 import { useTranslation } from "@/lib/i18n";
 import { openCookieSettings } from "@/lib/consent";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 /**
  * Everything this site stores in the browser. Keep the table in step with the
@@ -33,10 +33,8 @@ export default function CookiePolicyPage() {
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-gradient-to-br from-brand to-brand-400 rounded-lg flex items-center justify-center">
-              <FaTooth className="text-white text-sm" />
-            </div>
-            <span className="text-lg font-bold text-gray-900">Basmaflow</span>
+            <BrandMark className="w-8 h-8" />
+            <span className="font-display text-lg font-semibold tracking-tight text-ink-900">Basma<span className="text-leaf-500">flow</span></span>
           </Link>
           <Link href="/" className="text-sm text-brand hover:text-brand-400 transition-colors font-medium">
             {t("privacyPolicy.backHome")}

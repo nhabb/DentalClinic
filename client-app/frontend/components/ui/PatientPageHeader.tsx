@@ -3,11 +3,12 @@
 import { useState, useEffect } from "react";
 import { ClinicName } from "@/components/ui/ClinicName";
 import Link from "next/link";
-import { FaTooth, FaArrowLeft } from "react-icons/fa";
+import { FaArrowLeft } from "react-icons/fa";
 import { Avatar } from "@/components/ui/Avatar";
 import { fetchMyPhoto } from "@/lib/profilePhoto";
 import { useClinicIdentity } from "@/lib/clinic";
 import { supabase } from "@/lib/supabase/client";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 interface PatientPageHeaderProps {
   backHref?: string;
@@ -54,9 +55,7 @@ export function PatientPageHeader({
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between gap-3">
           <Link href="/patient-dashboard" className="group flex items-center gap-2.5">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-sm shadow-brand-700/20 transition-transform duration-200 group-hover:scale-105">
-              <FaTooth className="text-lg text-white" />
-            </span>
+            <BrandMark className="size-10 transition-transform duration-200 group-hover:scale-105" />
             <ClinicName size="lg" name={clinic?.name} detail={clinic?.branch} />
           </Link>
 

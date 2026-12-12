@@ -13,9 +13,7 @@ import { fetchMyPhoto } from "@/lib/profilePhoto";
 import { supabase } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import {
-  FaTooth,
-  FaCalendarAlt,
+import {  FaCalendarAlt,
   FaClock,
   FaUserMd,
   FaCheckCircle,
@@ -25,7 +23,7 @@ import {
   FaTeeth,
   FaStar,
 } from "react-icons/fa";
-
+import { BrandMark } from "@/components/brand/BrandMark";
 
 type ServiceType = "checkup" | "procedure" | null;
 
@@ -308,9 +306,7 @@ export default function BookAppointment() {
               href="/patient-dashboard"
               className="flex items-center space-x-2"
             >
-              <div className="w-10 h-10 bg-gradient-to-br from-brand to-brand-400 rounded-lg flex items-center justify-center">
-                <FaTooth className="text-white text-xl" />
-              </div>
+              <BrandMark className="w-10 h-10" />
               <ClinicName size="lg" name={clinic?.name} detail={clinic?.branch} />
             </Link>
             <div className="flex items-center gap-4">
