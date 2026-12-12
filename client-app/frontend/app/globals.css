@@ -1159,3 +1159,49 @@
     min-height: -webkit-fill-available;
   }
 }
+
+/* =========================================================================
+ * Marketing page (components/marketing)
+ * ======================================================================= */
+/* Arabic: Fraunces and Jakarta carry no Arabic glyphs, and the negative
+ * tracking of the headings breaks joined letters. Covers the whole page in
+ * Arabic and any Arabic sample on the other languages. */
+.marketing:lang(ar),
+.marketing :lang(ar) {
+  font-family: var(--font-arabic-stack), var(--font-sans);
+  letter-spacing: 0;
+}
+
+@keyframes mk-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -8px; }
+}
+@keyframes mk-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.mk-float { animation: mk-float 7s ease-in-out infinite; }
+.mk-rise { animation: mk-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .mk-float, .mk-rise { animation: none; }
+}
+
+/* Scroll reveal. Only elements below the fold are hidden, by script, so the
+ * page never flashes and reads fine without JavaScript (MarketingPage). */
+.mk-hidden { opacity: 0; transform: translateY(28px); }
+.mk-reveal-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* The product tour's timer: the bar fills, and its animationend advances. */
+@keyframes mk-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.mk-progress { transform-origin: left; animation: mk-progress var(--mk-duration, 7s) linear forwards; }
+[dir="rtl"] .mk-progress { transform-origin: right; }
+.mk-paused .mk-progress { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-hidden { opacity: 1; transform: none; }
+  .mk-progress { animation: none; transform: scaleX(1); }
+}

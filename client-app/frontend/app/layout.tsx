@@ -21,16 +21,20 @@ const display = Fraunces({
   display: 'swap',
   variable: '--font-display-stack',
   axes: ['SOFT', 'WONK'],
+  // The italic is only downloaded where it is used (the marketing headlines).
+  style: ['normal', 'italic'],
 })
 
 export const metadata: Metadata = {
-  title: 'Basmaflow - Comprehensive Family Dental Care',
-  description: 'Quality dental care for the whole family. Offering general dentistry, cosmetic procedures, orthodontics, and emergency care. Your trusted dental partner.',
-  keywords: 'dentist, dental clinic, teeth cleaning, cosmetic dentistry, family dentist, orthodontics, dental implants, teeth whitening',
+  metadataBase: new URL('https://basmaflow.com'),
+  title: 'Basmaflow · Dental clinic software',
+  description: 'Appointments, dental charts, billing and WhatsApp reminders for dental clinics, in Arabic, English and French.',
+  keywords: 'dental clinic software, dental practice management, dental chart, clinic appointments, WhatsApp reminders, dental billing, Lebanon',
   authors: [{ name: 'Basmaflow' }],
   openGraph: {
-    title: 'Basmaflow - Your Trusted Dental Partner',
-    description: 'Comprehensive dental care for the whole family. General dentistry, cosmetic procedures, orthodontics, and more.',
+    title: 'Basmaflow · Dental clinic software',
+    description: 'Appointments, dental charts, billing and WhatsApp reminders for dental clinics, in Arabic, English and French.',
+    siteName: 'Basmaflow',
     type: 'website',
   },
 }
