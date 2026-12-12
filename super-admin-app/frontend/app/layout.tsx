@@ -5,7 +5,14 @@ import "./globals.css";
 
 /* Same type pairing as the clinic app so both products read as one family. */
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", variable: "--font-sans-stack" });
-const display = Fraunces({ subsets: ["latin"], display: "swap", variable: "--font-display-stack", axes: ["SOFT", "WONK"] });
+const display = Fraunces({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-display-stack",
+  axes: ["SOFT", "WONK"],
+  // The italic is only downloaded where it is used (the sign-in headline).
+  style: ["normal", "italic"],
+});
 
 export const metadata: Metadata = {
   title: "Basmaflow Console",
