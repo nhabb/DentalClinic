@@ -45,7 +45,7 @@ const TICK_MS = 30_000;
  */
 export function FloorBoard() {
   const { can } = usePermissions();
-  const canEdit = can("appointments:edit");
+  const canEdit = can("rooms:move");
 
   const [branches, setBranches] = useState<Branch[]>([]);
   // "" lets the API pick: the user's own branch, else the clinic's default.
@@ -323,7 +323,13 @@ export function FloorBoard() {
         </section>
       )}
 
-      <CheckInModal open={checkingIn} board={board} onClose={() => setCheckingIn(false)} onCheckedIn={() => void load()} />
+      <CheckInModal
+        open={checkingIn}
+        board={board}
+        canWalkIn={can("appointments:create")}
+        onClose={() => setCheckingIn(false)}
+        onCheckedIn={() => void load()}
+      />
       <MoveVisitModal pending={moving} board={board} onClose={() => setMoving(null)} onMoved={() => void load()} />
       <VisitDrawer
         visit={openVisit}

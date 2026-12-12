@@ -69,7 +69,7 @@ export function useSettingsSections(): NavGroup[] {
           href: "/admin/settings/lists",
           label: t("settings.lists"),
           icon: FaListUl,
-          show: ["clinic:settings", "records:read", "lab:read", "specialists:read", "staff:read", "patients:read", "appointments:read"].some(can),
+          show: ["clinic:settings", "records:read", "lab:read", "specialists:read", "staff:read", "patients:read", "rooms:read"].some(can),
         },
       ],
     },

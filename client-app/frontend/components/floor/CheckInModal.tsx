@@ -15,16 +15,19 @@ type Tab = "appointments" | "walk-in";
 
 /**
  * Checks a patient in to the waiting area: one of today's appointments with
- * one click, or a walk-in (who gets an appointment now, so the visit counts).
+ * one click, or a walk-in (who gets an appointment now, so the visit counts;
+ * only for someone who may book appointments).
  */
 export function CheckInModal({
   open,
   board,
+  canWalkIn,
   onClose,
   onCheckedIn,
 }: {
   open: boolean;
   board: FloorBoard;
+  canWalkIn: boolean;
   onClose: () => void;
   onCheckedIn: () => void;
 }) {
@@ -37,7 +40,7 @@ export function CheckInModal({
 
   useEffect(() => {
     if (!open) return;
-    setTab(board.expected.length ? "appointments" : "walk-in");
+    setTab(board.expected.length || !canWalkIn ? "appointments" : "walk-in");
     setPatient(null);
     setReason("");
     setError("");
@@ -103,7 +106,7 @@ export function CheckInModal({
           {(
             [
               ["appointments", `Today's appointments (${board.expected.length})`],
-              ["walk-in", "Walk-in"],
+              ...(canWalkIn ? ([["walk-in", "Walk-in"]] as const) : []),
             ] as const
           ).map(([value, label]) => (
             <button
@@ -125,7 +128,8 @@ export function CheckInModal({
         {tab === "appointments" &&
           (board.expected.length === 0 ? (
             <p className="rounded-xl bg-ink-50 px-4 py-6 text-center text-sm text-ink-500">
-              Everyone booked for today is checked in. Use Walk-in for a patient without a booking.
+              Everyone booked for today is checked in.
+              {canWalkIn ? " Use Walk-in for a patient without a booking." : ""}
             </p>
           ) : (
             <ul className="divide-y divide-ink-100 rounded-xl border border-ink-100">

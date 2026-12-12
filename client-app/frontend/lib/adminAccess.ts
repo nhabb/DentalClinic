@@ -7,6 +7,7 @@
  */
 export const ADMIN_SCREEN_PERMISSION: Readonly<Record<string, string>> = {
   "/admin/appointments": "appointments:read",
+  "/admin/appointments/rooms": "rooms:read",
   "/admin/patients": "patients:read",
   "/admin/inventory": "inventory:read",
   "/admin/expenses": "expenses:read",

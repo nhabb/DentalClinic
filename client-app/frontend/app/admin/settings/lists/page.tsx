@@ -174,7 +174,11 @@ export default function ListsPage() {
           ))}
 
         {tab === "rooms" &&
-          (can("appointments:read") ? <RoomsEditor canEdit={settings} /> : <NoAccess what="the rooms" />)}
+          (can("rooms:read") ? (
+            <RoomsEditor can={{ create: can("rooms:create"), edit: can("rooms:edit"), delete: can("rooms:delete") }} />
+          ) : (
+            <NoAccess what="the rooms" />
+          ))}
 
         {tab === "assistants" && <AssistantsSection canRead={can("staff:read")} canCreate={can("staff:create")} />}
       </div>

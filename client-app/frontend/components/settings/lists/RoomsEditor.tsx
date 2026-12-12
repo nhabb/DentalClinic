@@ -27,7 +27,8 @@ const KINDS = Object.keys(ROOM_KIND_WORD) as RoomKind[];
  * hidden. A room a visit has used can be hidden, not deleted, so past visits
  * keep it.
  */
-export function RoomsEditor({ canEdit }: { canEdit: boolean }) {
+export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; delete: boolean } }) {
+  const canEdit = can.edit;
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchId, setBranchId] = useState("");
   const [rooms, setRooms] = useState<Room[] | null>(null);
@@ -192,34 +193,34 @@ export function RoomsEditor({ canEdit }: { canEdit: boolean }) {
                 <span className="text-xs text-gray-500">{ROOM_KIND_WORD[room.kind]}</span>
               )}
               {canEdit && (
-                <>
-                  <Switch
-                    checked={room.is_active}
-                    onChange={(on) =>
-                      void save(
-                        () => updateRoom(room.id, { is_active: on }),
-                        on ? `"${room.name}" is on the board again.` : `"${room.name}" is hidden.`,
-                      )
-                    }
-                    label={room.is_active ? "Shown" : "Hidden"}
-                  />
-                  <button
-                    type="button"
-                    aria-label={`Delete ${room.name}`}
-                    disabled={busy}
-                    onClick={() => void save(() => deleteRoom(room.id), `"${room.name}" deleted.`)}
-                    className="rounded-lg p-1.5 text-gray-400 hover:bg-brick-50 hover:text-brick-700"
-                  >
-                    <FaTrash className="text-xs" />
-                  </button>
-                </>
+                <Switch
+                  checked={room.is_active}
+                  onChange={(on) =>
+                    void save(
+                      () => updateRoom(room.id, { is_active: on }),
+                      on ? `"${room.name}" is on the board again.` : `"${room.name}" is hidden.`,
+                    )
+                  }
+                  label={room.is_active ? "Shown" : "Hidden"}
+                />
+              )}
+              {can.delete && (
+                <button
+                  type="button"
+                  aria-label={`Delete ${room.name}`}
+                  disabled={busy}
+                  onClick={() => void save(() => deleteRoom(room.id), `"${room.name}" deleted.`)}
+                  className="rounded-lg p-1.5 text-gray-400 hover:bg-brick-50 hover:text-brick-700"
+                >
+                  <FaTrash className="text-xs" />
+                </button>
               )}
             </li>
           ))}
         </ul>
       )}
 
-      {canEdit && rooms !== null && branchId && (
+      {can.create && rooms !== null && branchId && (
         <form onSubmit={add} className="flex flex-wrap items-center gap-2 border-t border-gray-100 px-5 py-3">
           <input
             value={name}

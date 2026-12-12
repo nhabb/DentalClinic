@@ -7,7 +7,7 @@ import { AppointmentsViewSwitch } from "@/components/appointments/AppointmentsVi
 import { FloorBoard } from "@/components/floor/FloorBoard";
 import { useSignOut } from "@/lib/auth/useSignOut";
 
-/** Today's patients by room, with their dentist and assistant (`appointments:read`, from /admin/appointments). */
+/** Today's patients by room, with their dentist and assistant (`rooms:read`; moving them needs `rooms:move`). */
 export default function AppointmentsRoomsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const handleLogout = useSignOut();
