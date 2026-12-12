@@ -54,6 +54,7 @@ export function MarketingFooter() {
           <Column title={t("marketing.footer.legal")}>
             <li><Link href="/privacy-policy" className={linkClass}>{t("marketing.footer.privacy")}</Link></li>
             <li><Link href="/terms-of-service" className={linkClass}>{t("marketing.footer.terms")}</Link></li>
+            <li><Link href="/refund-policy" className={linkClass}>{t("marketing.footer.refunds")}</Link></li>
             <li><Link href="/cookie-policy" className={linkClass}>{t("marketing.footer.cookies")}</Link></li>
           </Column>
         </div>

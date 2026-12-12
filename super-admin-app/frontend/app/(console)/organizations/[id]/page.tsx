@@ -23,13 +23,14 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { AccountsTab } from "@/components/console/accounts/AccountsTab";
 import { RolesTab } from "@/components/console/roles/RolesTab";
+import { SubscriptionTab } from "@/components/console/billing/SubscriptionTab";
 import { useApi } from "@/lib/useApi";
 import { ApiError, patch, post } from "@/lib/api";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import type { Branch, OrganizationDetail } from "@/lib/types";
 
-type Tab = "overview" | "branches" | "accounts" | "roles" | "settings";
-const TABS: Tab[] = ["overview", "branches", "accounts", "roles", "settings"];
+type Tab = "overview" | "branches" | "accounts" | "roles" | "subscription" | "settings";
+const TABS: Tab[] = ["overview", "branches", "accounts", "roles", "subscription", "settings"];
 
 export default function ClinicDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -102,6 +103,7 @@ export default function ClinicDetailPage() {
             { id: "branches", label: "Branches", count: org.branches.length },
             { id: "accounts", label: "Accounts", count: org.staff.length },
             { id: "roles", label: "Roles" },
+            { id: "subscription", label: "Subscription" },
             { id: "settings", label: "Settings" },
           ]}
         />
@@ -111,6 +113,7 @@ export default function ClinicDetailPage() {
           {tab === "branches" && <BranchesTab org={org} onChanged={reload} />}
           {tab === "accounts" && <AccountsTab org={org} onChanged={reload} />}
           {tab === "roles" && <RolesTab org={org} />}
+          {tab === "subscription" && <SubscriptionTab org={org} />}
           {tab === "settings" && <SettingsTab org={org} onChanged={reload} />}
         </div>
       </main>

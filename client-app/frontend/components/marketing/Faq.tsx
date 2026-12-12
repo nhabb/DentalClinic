@@ -9,12 +9,12 @@ const QUESTIONS = ["1", "2", "3", "4", "5", "6"];
 
 /* <details> so every answer is in the page for search engines and works
  * without JavaScript. */
-export function Faq() {
+export function Faq({ num = "06" }: { num?: string }) {
   const { t } = useTranslation();
   return (
     <section id={SECTIONS.faq} className="scroll-mt-20 bg-ink-50/60 py-28 sm:py-40">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading num="06" eyebrow={t("marketing.faq.eyebrow")} title={t("marketing.faq.title")} />
+        <SectionHeading num={num} eyebrow={t("marketing.faq.eyebrow")} title={t("marketing.faq.title")} />
         <div data-reveal className="mt-16 border-b border-ink-200">
           {QUESTIONS.map((n) => (
             <details key={n} className="group border-t border-ink-200 [&_summary::-webkit-details-marker]:hidden">

@@ -17,12 +17,17 @@ import { Tabs } from "@/components/ui/Tabs";
 import { useApi } from "@/lib/useApi";
 import { formatDate, formatMoney, formatNumber, timeAgo } from "@/lib/format";
 import type { OrganizationSummary } from "@/lib/types";
+import type { SubscriptionRow } from "@/lib/billing";
+import { SubscriptionBadge } from "@/components/console/billing/SubscriptionBadge";
 
 type Filter = "all" | "active" | "suspended";
 
 export default function ClinicsPage() {
   const router = useRouter();
   const { data, error, loading } = useApi<OrganizationSummary[]>("/organizations");
+  // What each clinic pays, from the billing overview; the list still shows if it fails.
+  const billing = useApi<SubscriptionRow[]>("/billing/subscriptions");
+  const subscriptionOf = useMemo(() => new Map((billing.data ?? []).map((r) => [r.organization.id, r])), [billing.data]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -53,6 +58,14 @@ export default function ClinicsPage() {
       ),
     },
     { key: "status", header: "Status", render: (o) => <ActiveBadge active={o.is_active} /> },
+    {
+      key: "subscription",
+      header: "Subscription",
+      render: (o) => {
+        const sub = subscriptionOf.get(o.id);
+        return sub ? <SubscriptionBadge state={sub} withDays={sub.status === "overdue" || sub.status === "due_soon"} /> : <span className="text-ink-400">—</span>;
+      },
+    },
     { key: "branches", header: "Branches", align: "end", render: (o) => formatNumber(o.branches) },
     { key: "staff", header: "Staff", align: "end", render: (o) => formatNumber(o.staff) },
     { key: "patients", header: "Patients", align: "end", render: (o) => formatNumber(o.patients) },

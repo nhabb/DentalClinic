@@ -113,6 +113,9 @@ export default function CookiePolicyPage() {
           <Link href="/terms-of-service" className="hover:text-brand transition-colors">
             {t("landing.termsOfService")}
           </Link>
+          <Link href="/refund-policy" className="hover:text-brand transition-colors">
+            {t("legal.refunds")}
+          </Link>
         </div>
       </main>
     </div>

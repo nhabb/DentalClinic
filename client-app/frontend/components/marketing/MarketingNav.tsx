@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
@@ -13,6 +13,7 @@ const LINKS = [
   { id: SECTIONS.features, key: "marketing.nav.features" },
   { id: SECTIONS.flow, key: "marketing.nav.flow" },
   { id: SECTIONS.security, key: "marketing.nav.security" },
+  { id: SECTIONS.pricing, key: "marketing.nav.pricing" },
   { id: SECTIONS.faq, key: "marketing.nav.faq" },
 ];
 
@@ -37,11 +38,14 @@ function useActiveSection(ids: string[]) {
  * Sits over the dark hero with light text, then turns into a white bar once
  * the page scrolls, so it stays readable over the light sections below.
  */
-export function MarketingNav() {
+export function MarketingNav({ showPricing = false }: { showPricing?: boolean }) {
   const { t } = useTranslation();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const active = useActiveSection(LINKS.map((l) => l.id));
+  // Pricing is linked only while the page shows it (a plan is offered).
+  const links = useMemo(() => LINKS.filter((l) => showPricing || l.id !== SECTIONS.pricing), [showPricing]);
+  const ids = useMemo(() => links.map((l) => l.id), [links]);
+  const active = useActiveSection(ids);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -65,7 +69,7 @@ export function MarketingNav() {
         </Link>
 
         <ul className="hidden items-center gap-1 lg:flex">
-          {LINKS.map((l) => {
+          {links.map((l) => {
             const isActive = active === l.id;
             return (
               <li key={l.id}>
@@ -118,7 +122,7 @@ export function MarketingNav() {
       {open && (
         <div className="border-t border-ink-200/60 bg-white px-4 pb-6 pt-2 lg:hidden">
           <ul className="flex flex-col">
-            {LINKS.map((l) => (
+            {links.map((l) => (
               <li key={l.id}>
                 <a
                   href={`#${l.id}`}

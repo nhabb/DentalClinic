@@ -28,5 +28,6 @@ export const SECTIONS = {
   features: "features",
   flow: "how-it-works",
   security: "security",
+  pricing: "pricing",
   faq: "faq",
 } as const;

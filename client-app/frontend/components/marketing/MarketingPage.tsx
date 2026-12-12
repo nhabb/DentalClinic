@@ -11,6 +11,7 @@ import { VisitFlow } from "./VisitFlow";
 import { MadeForRegion } from "./MadeForRegion";
 import { Security } from "./Security";
 import { Faq } from "./Faq";
+import { Pricing, usePublicPlans } from "./Pricing";
 import { FinalCta } from "./FinalCta";
 import { MarketingFooter } from "./MarketingFooter";
 
@@ -47,9 +48,10 @@ function useScrollReveal() {
 /** basmaflow.com: the product page for clinics. */
 export function MarketingPage() {
   useScrollReveal();
+  const plans = usePublicPlans();
   return (
     <div className={`marketing min-h-screen bg-white ${arabicFont.variable}`}>
-      <MarketingNav />
+      <MarketingNav showPricing={plans.length > 0} />
       <main>
         <Hero />
         <FactsStrip />
@@ -58,7 +60,8 @@ export function MarketingPage() {
         <VisitFlow />
         <MadeForRegion />
         <Security />
-        <Faq />
+        {plans.length > 0 && <Pricing plans={plans} num="06" />}
+        <Faq num={plans.length > 0 ? "07" : "06"} />
         <FinalCta />
       </main>
       <MarketingFooter />

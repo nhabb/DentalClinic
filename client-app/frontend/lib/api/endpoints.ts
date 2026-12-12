@@ -68,6 +68,12 @@ export const ENDPOINTS = {
     /** GET / PUT - the signed-in person's look: theme and accent (any signed-in user, their own row) */
     PREFERENCES: "/api/me/preferences",
   },
+  SUBSCRIPTION: {
+    /** GET - the clinic's Basmaflow plan, state, payments and how to pay (clinic:settings) */
+    MINE: "/api/subscription",
+    /** GET - the plans Basmaflow offers, for the public price list (public) */
+    PLANS: "/api/plans",
+  },
   ROOMS: {
     /** GET - A branch's rooms (?branch_id=&include_hidden=true) (appointments:read); POST - add one (clinic:settings) */
     LIST: "/api/rooms",

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ClinicName } from "@/components/ui/ClinicName";
 import { usePathname } from "next/navigation";
-import { FaChartLine, FaHospital, FaUsers, FaUserShield, FaBars, FaSignOutAlt, FaPlus, FaRobot, FaKey } from "react-icons/fa";
+import { FaChartLine, FaHospital, FaUsers, FaUserShield, FaBars, FaSignOutAlt, FaPlus, FaRobot, FaKey, FaCreditCard } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import type { PlatformUser } from "@/lib/auth";
 import { BrandMark } from "@/components/brand/BrandMark";
@@ -15,6 +15,7 @@ const NAV = [
   { href: "/organizations", label: "Clinics", icon: FaHospital, exact: false },
   { href: "/accounts", label: "Accounts", icon: FaUsers, exact: false },
   { href: "/ai-usage", label: "AI usage", icon: FaRobot, exact: false },
+  { href: "/billing", label: "Billing", icon: FaCreditCard, exact: false },
   { href: "/admins", label: "Platform admins", icon: FaUserShield, exact: false },
 ] as const;
 
