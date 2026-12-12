@@ -1,0 +1,67 @@
+# Dev stack on the same VPS (dev.basmaflow.com, dev-admin.basmaflow.com,
+# dev-mail.basmaflow.com), next to production and apart from it: its own
+# project name, containers, network, ports and secrets. It runs on the dev
+# database (the mock clinics), sends no WhatsApp message (dry run) and hands
+# every email to Mailpit, a private inbox at dev-mail.basmaflow.com, so
+# nothing it does reaches a real person. nginx: deploy/nginx/basmaflow-dev.conf.
+#
+#   bash DentalClinic/deploy/deploy.sh dev       (from the transcendence folder)
+#
+# Expects the code in /opt/basmaflow-dev/src and its secrets in
+# /opt/basmaflow-dev/env (see deploy/README.md).
+
+name: basmaflow-dev
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+
+  clinic-api:
+    <<: *defaults
+    build:
+      context: ../../BrightsmileClinicBack/client-app/backend
+    env_file: /opt/basmaflow-dev/env/clinic-api.env
+    environment:
+      NODE_ENV: production
+    ports: ["127.0.0.1:5001:5000"]
+    depends_on: [mailpit]
+
+  clinic-app:
+    <<: *defaults
+    build:
+      context: ../client-app/frontend
+    ports: ["127.0.0.1:3001:3000"]
+    depends_on: [clinic-api]
+
+  platform-api:
+    <<: *defaults
+    build:
+      context: ../../BrightsmileClinicBack
+      dockerfile: super-admin-app/backend/Dockerfile
+    env_file: /opt/basmaflow-dev/env/platform-api.env
+    environment:
+      NODE_ENV: production
+    ports: ["127.0.0.1:5101:5100"]
+    depends_on: [mailpit]
+
+  platform-app:
+    <<: *defaults
+    build:
+      context: ../super-admin-app/frontend
+    ports: ["127.0.0.1:3101:3100"]
+    depends_on: [platform-api]
+
+  # Catches every email the dev APIs send (SMTP mailpit:1025, no login);
+  # the web inbox listens on 127.0.0.1:8025 behind nginx and its password.
+  mailpit:
+    <<: *defaults
+    image: axllent/mailpit:v1.21
+    environment:
+      MP_MAX_MESSAGES: "1000"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports: ["127.0.0.1:8025:8025"]

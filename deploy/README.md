@@ -1,14 +1,28 @@
-# Production server (basmaflow.com)
+# The server: production and dev (basmaflow.com)
 
-A Hostinger VPS (Ubuntu, Docker) runs all four apps; the database and file
-storage stay on Supabase (project `oathpkdbyiaatiyeozfn`, Ireland).
+A Hostinger VPS (Ubuntu, Docker, 189.105.62.88) runs two separate copies of
+the four apps: **production** on the production database (Supabase project
+`oathpkdbyiaatiyeozfn`, Ireland) and **dev** on the dev database (the old
+project `dvyxhakaszgkvzknfuli`, Singapore, with the mock clinics). They share
+nothing but the machine and nginx: separate Docker projects, ports, secrets
+and databases.
 
 | Address | App | Container (127.0.0.1 only) |
 |---|---|---|
-| https://basmaflow.com | clinic app | `clinic-app` :3000 |
-| https://basmaflow.com/api/ | clinic API | `clinic-api` :5000 |
-| https://admin.basmaflow.com | platform console | `platform-app` :3100 |
-| https://admin.basmaflow.com/api/ | platform API | `platform-api` :5100 |
+| https://basmaflow.com | clinic app | `basmaflow` `clinic-app` :3000 |
+| https://basmaflow.com/api/ | clinic API | `basmaflow` `clinic-api` :5000 |
+| https://admin.basmaflow.com | platform console | `basmaflow` `platform-app` :3100 |
+| https://admin.basmaflow.com/api/ | platform API | `basmaflow` `platform-api` :5100 |
+| https://dev.basmaflow.com | dev clinic app | `basmaflow-dev` `clinic-app` :3001 |
+| https://dev.basmaflow.com/api/ | dev clinic API | `basmaflow-dev` `clinic-api` :5001 |
+| https://dev-admin.basmaflow.com | dev console | `basmaflow-dev` `platform-app` :3101 |
+| https://dev-admin.basmaflow.com/api/ | dev platform API | `basmaflow-dev` `platform-api` :5101 |
+| https://dev-mail.basmaflow.com | dev inbox (Mailpit) | `basmaflow-dev` `mailpit` :8025 |
+
+The dev pages ask for a shared password (user `team`, kept in
+`/etc/nginx/basmaflow-dev.htpasswd`; give it to the team, never commit it).
+Dev sends no WhatsApp message (`WHATSAPP_DRY_RUN=true`, no cron) and every
+email it sends lands in the dev inbox, never at a real address.
 
 ## Deploy
 
@@ -16,36 +30,47 @@ From the `transcendence` folder (both repos side by side), with the branch you
 want checked out in each:
 
 ```bash
-bash DentalClinic/deploy/deploy.sh
+bash DentalClinic/deploy/deploy.sh dev    # the dev sites first
+bash DentalClinic/deploy/deploy.sh        # then production
 ```
 
 It ships the code (never `.env` files), rebuilds the images on the server and
-restarts what changed. A schema change still goes to the database first,
-with `scripts/apply-sql.js` in the backend repo.
+restarts what changed. A schema change goes to both databases first: dev with
+`node scripts/apply-sql.js` in the backend repo (your local `.env` is dev),
+production on the server (psql in Docker with `/root/migrate/new.env`).
 
 ## On the server
 
 | Path | What |
 |---|---|
-| `/opt/basmaflow/src/` | the code of the last deploy (`src.old/` is the one before) |
-| `/opt/basmaflow/env/clinic-api.env` | clinic API secrets and settings |
-| `/opt/basmaflow/env/platform-api.env` | platform API secrets and settings |
-| `/opt/basmaflow/env/clinic-app.env.local` | `NEXT_PUBLIC_*` for the clinic app (baked in at build) |
-| `/opt/basmaflow/env/platform-app.env.local` | `NEXT_PUBLIC_PLATFORM_API_URL` for the console |
+| `/opt/basmaflow/src/`, `/opt/basmaflow-dev/src/` | the code of the last deploy (`src.old/` is the one before) |
+| `/opt/basmaflow/env/`, `/opt/basmaflow-dev/env/` | each copy's secrets and settings (below) |
+| `…/env/clinic-api.env` | clinic API secrets and settings |
+| `…/env/platform-api.env` | platform API secrets and settings |
+| `…/env/clinic-app.env.local` | `NEXT_PUBLIC_*` for the clinic app (baked in at build) |
+| `…/env/platform-app.env.local` | `NEXT_PUBLIC_PLATFORM_API_URL` for the console |
 | `/etc/nginx/sites-available/basmaflow` | `deploy/nginx/basmaflow.conf` |
-| `/etc/cron.d/basmaflow` | the WhatsApp reminder run every 15 minutes |
+| `/etc/nginx/sites-available/basmaflow-dev` | `deploy/nginx/basmaflow-dev.conf` |
+| `/etc/cron.d/basmaflow` | production's WhatsApp reminder run every 15 minutes |
 
-Changing an `.env` file: edit it, then
-`cd /opt/basmaflow/src/DentalClinic/deploy && docker compose up -d` (an API
-picks it up on restart; a frontend `.env.local` needs `docker compose build`
-first, since Next.js fixes `NEXT_PUBLIC_*` at build time).
+The dev env files were made from the local dev settings (the developer's
+`.env` files) with the dev site's addresses, Mailpit as the mail server,
+`EMAIL_CHECK=off` (mock addresses) and its own `CRON_SECRET`.
 
-Logs: `docker compose logs -f clinic-api` (or any service) in that folder.
+Changing an `.env` file: edit it, then in `/opt/basmaflow/src/DentalClinic/deploy`
+run `docker compose up -d` (production) or `docker compose -f docker-compose.dev.yml up -d`
+in `/opt/basmaflow-dev/src/DentalClinic/deploy` (dev). An API picks it up on
+restart; a frontend `.env.local` needs a build first, since Next.js fixes
+`NEXT_PUBLIC_*` at build time (simplest: deploy again).
+
+Logs: `docker compose logs -f clinic-api` (add `-f docker-compose.dev.yml`
+for dev) in that folder.
 
 The database connection must be session mode (Supavisor `:5432`), because the
 API switches role per connection (`SET ROLE dental_app`). Docker's network has
 no IPv6, so the direct `db.<ref>.supabase.co` host (IPv6 only) cannot be used
 from the containers; the pooler host can.
 
-HTTPS: one Let's Encrypt certificate for the three names, renewed by certbot's
-timer through `/var/www/certbot`, which reloads nginx afterwards.
+HTTPS: one Let's Encrypt certificate for production's three names and one for
+the three dev names, renewed by certbot's timer through `/var/www/certbot`,
+which reloads nginx afterwards.
