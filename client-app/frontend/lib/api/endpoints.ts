@@ -28,10 +28,12 @@ export const ENDPOINTS = {
     ME: "/api/auth/me",
     /** POST - Patient logout */
     LOGOUT: "/api/auth/logout",
-    /** POST - Request password reset email */
-    FORGOT_PASSWORD: "/api/auth/forgot-password",
-    /** POST - Reset password with token */
-    RESET_PASSWORD: "/api/auth/reset-password",
+    /** POST - { email } "Forgot password?": emails a 6-digit code; same answer for any address (public) */
+    PASSWORD_FORGOT: "/api/auth/password/forgot",
+    /** POST - { email, code, password } sets the password with the emailed code and signs in (public) */
+    PASSWORD_CODE: "/api/auth/password/code",
+    /** POST - { token, password } sets the password from an invite link and signs in; GET /validate?token= checks the link (public) */
+    SET_PASSWORD: "/api/auth/set-password",
     /** POST - Complete patient profile after initial login */
     COMPLETE_PROFILE: "/api/auth/complete-profile",
     /** POST - Admin staff login (legacy) */

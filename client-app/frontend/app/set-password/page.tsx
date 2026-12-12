@@ -1,23 +1,20 @@
 "use client";
 
-// Landing page for the one-time "set your password" link emailed to patients
-// whose account was created by clinic staff (see backend AccountSetupService).
+// Landing page for the one-time "set your password" link emailed to staff and
+// patients whose account was created by the clinic (backend AccountSetupService).
 //   GET  /api/auth/set-password/validate?token=…  → { valid, first_name, email }
-//   POST /api/auth/set-password { token, password } → { message, email }
+//   POST /api/auth/set-password { token, password } → signs the account in
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FaCheckCircle, FaExclamationTriangle } from "react-icons/fa";
-import { Button } from "@/components/ui/button";
+import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
-import LanguageSwitcher from "@/components/ui/LanguageSwitcher";
-
-import { apiFetch } from "@/lib/api/client";
-import { BrandMark } from "@/components/brand/BrandMark";
-
-const inputClass =
-  "appearance-none block w-full px-4 py-3 border border-gray-300 placeholder-gray-400 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-700 focus:border-transparent transition-all";
+import { ApiError } from "@/lib/api/request";
+import { setPasswordWithLink, validateSetupLink } from "@/lib/api/password";
+import { homeFor, rememberUser } from "@/lib/auth/session";
+import { AuthError, AuthShell, AuthSubmit, BrandPanel } from "@/components/auth/AuthShell";
+import { PasswordFields, passwordProblem } from "@/components/auth/PasswordFields";
 
 function SetPasswordForm() {
   const params = useSearchParams();
@@ -25,13 +22,13 @@ function SetPasswordForm() {
   const router = useRouter();
   const { t } = useTranslation();
 
-  const [state, setState] = useState<"checking" | "invalid" | "ready" | "done">("checking");
+  const [state, setState] = useState<"checking" | "invalid" | "ready">("checking");
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!token) {
@@ -39,167 +36,85 @@ function SetPasswordForm() {
       return;
     }
     let cancelled = false;
-    apiFetch(`/api/auth/set-password/validate?token=${encodeURIComponent(token)}`)
-      .then((r) => r.json())
+    validateSetupLink(token)
       .then((d) => {
         if (cancelled) return;
-        if (d?.valid) {
-          setFirstName(d.first_name ?? "");
-          setEmail(d.email ?? "");
-          setState("ready");
-        } else {
-          setState("invalid");
-        }
+        if (!d.valid) return setState("invalid");
+        setFirstName(d.first_name ?? "");
+        setEmail(d.email ?? "");
+        setState("ready");
       })
-      .catch(() => {
-        if (!cancelled) setState("invalid");
-      });
+      .catch(() => !cancelled && setState("invalid"));
     return () => {
       cancelled = true;
     };
   }, [token]);
 
-  const onSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (password.length < 8) {
-      setError(t("setPassword.tooShort"));
-      return;
-    }
-    if (password !== confirm) {
-      setError(t("setPassword.mismatch"));
-      return;
-    }
-    setSubmitting(true);
+    const problem = passwordProblem(password, confirm, t);
+    if (problem) return setError(problem);
+    setBusy(true);
     try {
-      const res = await apiFetch("/api/auth/set-password", {
-        method: "POST",
-        body: JSON.stringify({ token, password }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data?.message || t("setPassword.failed"));
-        return;
-      }
-      setState("done");
-      setTimeout(() => router.push("/login"), 2500);
-    } catch {
-      setError(t("setPassword.failed"));
-    } finally {
-      setSubmitting(false);
+      const { user } = await setPasswordWithLink(token, password);
+      router.push(homeFor(rememberUser(user)));
+    } catch (err) {
+      setBusy(false);
+      setError(err instanceof ApiError && err.status === 400 ? t("setPassword.invalidTitle") : t("setPassword.failed"));
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 gradient-auth-bg">
-      <div className="max-w-md w-full">
-        <div className="bg-white rounded-2xl shadow-2xl p-8 md:p-10 space-y-7">
-          <div className="text-center">
-            <div className="flex justify-end mb-2">
-              <LanguageSwitcher />
+    <AuthShell photo="/marketing/instruments.avif" panel={<BrandPanel />}>
+      <h1 className="font-display text-4xl font-medium tracking-tight text-ink-950 sm:text-[2.75rem]">{t("setPassword.title")}</h1>
+
+      {state === "checking" && <p className="mt-4 text-[15px] text-ink-500">{t("setPassword.checking")}</p>}
+
+      {state === "invalid" && (
+        <>
+          <div className="mt-8 flex items-start gap-3 rounded-xl border border-honey-200 bg-honey-50 px-4 py-3 text-sm text-honey-800">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <div>
+              <p className="font-semibold">{t("setPassword.invalidTitle")}</p>
+              <p className="mt-1">{t("setPassword.invalidDesc")}</p>
             </div>
-            <Link href="/" className="inline-flex items-center space-x-2">
-              <BrandMark className="w-12 h-12" />
-              <span className="font-display text-2xl font-semibold tracking-tight text-ink-900">Basma<span className="text-leaf-500">flow</span></span>
-            </Link>
-            <h2 className="mt-6 text-3xl font-bold text-gray-900">{t("setPassword.title")}</h2>
-            {state === "ready" && (
-              <p className="mt-2 text-sm text-gray-600">
-                {firstName ? `${t("setPassword.hello")} ${firstName}. ` : ""}
-                {t("setPassword.subtitle")}
-                {email ? <span className="block mt-1 font-medium text-gray-800">{email}</span> : null}
-              </p>
-            )}
           </div>
+          <Link
+            href="/forgot-password"
+            className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-ink-950 text-[15px] font-semibold text-white transition-colors hover:bg-ink-800"
+          >
+            {t("setPassword.getCode")}
+          </Link>
+          <p className="mt-6 text-center text-sm">
+            <Link href="/login" className="font-semibold text-ink-950 underline-offset-4 hover:underline">
+              {t("auth.backToLogin")}
+            </Link>
+          </p>
+        </>
+      )}
 
-          {state === "checking" && (
-            <p className="text-center text-sm text-gray-500">{t("setPassword.checking")}</p>
+      {state === "ready" && (
+        <>
+          <p className="mt-3 text-[15px] leading-relaxed text-ink-500">
+            {firstName ? `${t("setPassword.hello")} ${firstName}. ` : ""}
+            {t("setPassword.subtitle")}
+          </p>
+          {email && (
+            <p className="mt-1 text-[15px] font-semibold text-ink-950" dir="ltr">
+              {email}
+            </p>
           )}
-
-          {state === "invalid" && (
-            <div className="space-y-5">
-              <div className="flex items-start gap-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
-                <FaExclamationTriangle className="mt-0.5 shrink-0" />
-                <div>
-                  <p className="font-semibold">{t("setPassword.invalidTitle")}</p>
-                  <p className="mt-1">{t("setPassword.invalidDesc")}</p>
-                </div>
-              </div>
-              <Link href="/login" className="block">
-                <Button variant="outline" className="w-full">{t("setPassword.goToLogin")}</Button>
-              </Link>
-            </div>
-          )}
-
-          {state === "done" && (
-            <div className="space-y-5">
-              <div className="flex items-start gap-3 text-sm text-green-800 bg-green-50 border border-green-200 rounded-lg px-4 py-3">
-                <FaCheckCircle className="mt-0.5 shrink-0" />
-                <div>
-                  <p className="font-semibold">{t("setPassword.doneTitle")}</p>
-                  <p className="mt-1">{t("setPassword.doneDesc")}</p>
-                </div>
-              </div>
-              <Link href="/login" className="block">
-                <Button className="w-full py-6 gradient-auth-card hover:shadow-xl transition-all">
-                  {t("setPassword.goToLogin")}
-                </Button>
-              </Link>
-            </div>
-          )}
-
-          {state === "ready" && (
-            <form className="space-y-5" onSubmit={onSubmit}>
-              {error && (
-                <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
-                  {error}
-                </p>
-              )}
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t("setPassword.newPassword")}
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={inputClass}
-                  placeholder="••••••••"
-                />
-                <p className="mt-1 text-xs text-gray-500">{t("setPassword.minLengthHint")}</p>
-              </div>
-              <div>
-                <label htmlFor="confirm" className="block text-sm font-medium text-gray-700 mb-1">
-                  {t("setPassword.confirmPassword")}
-                </label>
-                <input
-                  id="confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  className={inputClass}
-                  placeholder="••••••••"
-                />
-              </div>
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="w-full py-6 gradient-auth-card hover:shadow-xl transition-all transform hover:scale-[1.02]"
-              >
-                {submitting ? t("setPassword.saving") : t("setPassword.submit")}
-              </Button>
-            </form>
-          )}
-        </div>
-      </div>
-    </div>
+          {error && <AuthError>{error}</AuthError>}
+          <form className="mt-10 space-y-5" onSubmit={submit}>
+            <PasswordFields password={password} confirm={confirm} onPassword={setPassword} onConfirm={setConfirm} />
+            <AuthSubmit busy={busy} busyLabel={t("auth.saving")}>
+              {t("setPassword.submit")}
+            </AuthSubmit>
+          </form>
+        </>
+      )}
+    </AuthShell>
   );
 }
 
