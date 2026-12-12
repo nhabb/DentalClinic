@@ -27,8 +27,11 @@ const display = Fraunces({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://basmaflow.com'),
-  title: 'Basmaflow · Dental clinic software',
+  // A page that names itself reads "Sign in · Basmaflow"; one that does not, the default.
+  title: { default: 'Basmaflow · Dental clinic software', template: '%s · Basmaflow' },
   description: 'Appointments, dental charts, billing and WhatsApp reminders for dental clinics, in Arabic, English and French.',
+  applicationName: 'Basmaflow',
+  twitter: { card: 'summary_large_image' },
   keywords: 'dental clinic software, dental practice management, dental chart, clinic appointments, WhatsApp reminders, dental billing, Lebanon',
   authors: [{ name: 'Basmaflow' }],
   openGraph: {
