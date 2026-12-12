@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Fraunces } from "next/font/google";
+import Script from "next/script";
 import { Toaster } from "sonner";
+import { EARLY_PREFERENCES_SCRIPT } from "@/lib/preferences-early";
 import "./globals.css";
 
 /* Same type pairing as the clinic app so both products read as one family. */
@@ -28,8 +30,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable}`}>
+    // suppressHydrationWarning: the admin's look (dark, accent) is set on <html>
+    // by the script below before React runs.
+    <html lang="en" className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased">
+        {/* Next places a beforeInteractive script in <head>, ahead of the page. */}
+        <Script id="console-preferences" strategy="beforeInteractive">
+          {EARLY_PREFERENCES_SCRIPT}
+        </Script>
         {children}
         <Toaster
           richColors

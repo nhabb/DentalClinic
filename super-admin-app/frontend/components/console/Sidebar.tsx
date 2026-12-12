@@ -1,14 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { ClinicName } from "@/components/ui/ClinicName";
 import { usePathname } from "next/navigation";
-import { FaChartLine, FaHospital, FaUsers, FaUserShield, FaBars, FaSignOutAlt, FaPlus, FaRobot, FaKey, FaCreditCard } from "react-icons/fa";
+import { FaChartLine, FaHospital, FaUsers, FaUserShield, FaBars, FaSignOutAlt, FaPlus, FaRobot, FaCreditCard, FaCog } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import type { PlatformUser } from "@/lib/auth";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { ChangePasswordModal } from "./ChangePasswordModal";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: FaChartLine, exact: true },
@@ -34,7 +32,6 @@ interface Props {
 export function Sidebar({ open, onToggle, user, onLogout }: Props) {
   const pathname = usePathname();
   const isActive = (href: string, exact: boolean) => (exact ? pathname === href : pathname.startsWith(href));
-  const [changingPassword, setChangingPassword] = useState(false);
 
   return (
     <>
@@ -122,15 +119,18 @@ export function Sidebar({ open, onToggle, user, onLogout }: Props) {
               </span>
             )}
             {open && (
-              <button
-                type="button"
-                onClick={() => setChangingPassword(true)}
-                title="Change password"
-                aria-label="Change password"
-                className="press rounded-xl p-2 text-ink-400 hover:bg-ink-100 hover:text-brand-700"
+              <Link
+                href="/settings"
+                title="Settings: light or dark, colour, password"
+                aria-label="Settings"
+                aria-current={isActive("/settings", false) ? "page" : undefined}
+                className={cn(
+                  "press rounded-xl p-2 hover:bg-ink-100 hover:text-brand-700",
+                  isActive("/settings", false) ? "text-brand-700" : "text-ink-400",
+                )}
               >
-                <FaKey />
-              </button>
+                <FaCog />
+              </Link>
             )}
             <button
               type="button"
@@ -166,14 +166,17 @@ export function Sidebar({ open, onToggle, user, onLogout }: Props) {
               </Link>
             );
           })}
-          <button
-            type="button"
-            onClick={() => setChangingPassword(true)}
-            className="press flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 pb-1.5 pt-2 text-ink-500"
+          <Link
+            href="/settings"
+            aria-current={isActive("/settings", false) ? "page" : undefined}
+            className={cn(
+              "press relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 pb-1.5 pt-2",
+              isActive("/settings", false) ? "text-brand-700" : "text-ink-500",
+            )}
           >
-            <FaKey className="text-[17px]" />
-            <span className="text-[10px] font-semibold">Password</span>
-          </button>
+            <FaCog className="text-[17px]" />
+            <span className="text-[10px] font-semibold">Settings</span>
+          </Link>
           <button
             type="button"
             onClick={onLogout}
@@ -185,7 +188,6 @@ export function Sidebar({ open, onToggle, user, onLogout }: Props) {
         </div>
       </nav>
 
-      <ChangePasswordModal isOpen={changingPassword} onClose={() => setChangingPassword(false)} />
     </>
   );
 }

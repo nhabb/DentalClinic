@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/console/Sidebar";
 import { session, type PlatformUser } from "@/lib/auth";
+import { useConsolePreferences } from "@/lib/preferences";
 
 /**
  * Shell for every console page: requires a platform session and renders the
@@ -15,6 +16,8 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
   const [user, setUser] = useState<PlatformUser | null>(null);
   const [checked, setChecked] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  // The admin's own look (light or dark, an accent), worn while signed in.
+  useConsolePreferences(checked);
 
   useEffect(() => {
     if (!session.token()) {
