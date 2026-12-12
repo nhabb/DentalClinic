@@ -1,12 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ClinicName } from "@/components/ui/ClinicName";
 import { usePathname } from "next/navigation";
-import { FaChartLine, FaHospital, FaUsers, FaUserShield, FaBars, FaSignOutAlt, FaPlus, FaRobot } from "react-icons/fa";
+import { FaChartLine, FaHospital, FaUsers, FaUserShield, FaBars, FaSignOutAlt, FaPlus, FaRobot, FaKey } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import type { PlatformUser } from "@/lib/auth";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { ChangePasswordModal } from "./ChangePasswordModal";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: FaChartLine, exact: true },
@@ -31,6 +33,7 @@ interface Props {
 export function Sidebar({ open, onToggle, user, onLogout }: Props) {
   const pathname = usePathname();
   const isActive = (href: string, exact: boolean) => (exact ? pathname === href : pathname.startsWith(href));
+  const [changingPassword, setChangingPassword] = useState(false);
 
   return (
     <>
@@ -117,6 +120,17 @@ export function Sidebar({ open, onToggle, user, onLogout }: Props) {
                 <span className="block truncate text-[11px] text-ink-400">{user?.email ?? ""}</span>
               </span>
             )}
+            {open && (
+              <button
+                type="button"
+                onClick={() => setChangingPassword(true)}
+                title="Change password"
+                aria-label="Change password"
+                className="press rounded-xl p-2 text-ink-400 hover:bg-ink-100 hover:text-brand-700"
+              >
+                <FaKey />
+              </button>
+            )}
             <button
               type="button"
               onClick={onLogout}
@@ -153,6 +167,14 @@ export function Sidebar({ open, onToggle, user, onLogout }: Props) {
           })}
           <button
             type="button"
+            onClick={() => setChangingPassword(true)}
+            className="press flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 pb-1.5 pt-2 text-ink-500"
+          >
+            <FaKey className="text-[17px]" />
+            <span className="text-[10px] font-semibold">Password</span>
+          </button>
+          <button
+            type="button"
             onClick={onLogout}
             className="press flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 pb-1.5 pt-2 text-ink-500"
           >
@@ -161,6 +183,8 @@ export function Sidebar({ open, onToggle, user, onLogout }: Props) {
           </button>
         </div>
       </nav>
+
+      <ChangePasswordModal isOpen={changingPassword} onClose={() => setChangingPassword(false)} />
     </>
   );
 }
