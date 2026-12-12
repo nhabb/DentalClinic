@@ -19,8 +19,8 @@ and databases.
 | https://dev-admin.basmaflow.com/api/ | dev platform API | `basmaflow-dev` `platform-api` :5101 |
 | https://dev-mail.basmaflow.com | dev inbox (Mailpit) | `basmaflow-dev` `mailpit` :8025 |
 
-The dev pages ask for a shared password (user `team`, kept in
-`/etc/nginx/basmaflow-dev.htpasswd`; give it to the team, never commit it).
+The dev pages ask for a shared login (kept in `/etc/nginx/basmaflow-dev.htpasswd`;
+change it there with `openssl passwd -apr1` and reload nginx; never commit it).
 Dev sends no WhatsApp message (`WHATSAPP_DRY_RUN=true`, no cron) and every
 email it sends lands in the dev inbox, never at a real address.
 
