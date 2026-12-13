@@ -242,7 +242,6 @@ export default function TeethReport({ records }: { records: RecordRow[] }) {
               upper: t("dentalChart.viewUpper"),
               lower: t("dentalChart.viewLower"),
               hint: t("dentalChart.dragHint"),
-              credit: t("dentalChart.modelCredit"),
             }}
           />
         </div>

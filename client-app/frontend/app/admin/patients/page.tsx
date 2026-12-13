@@ -2189,7 +2189,6 @@ export default function PatientsPage() {
                                 upper: t("dentalChart.viewUpper"),
                                 lower: t("dentalChart.viewLower"),
                                 hint: t("dentalChart.dragHint"),
-                                credit: t("dentalChart.modelCredit"),
                               }}
                             />
                           ) : (

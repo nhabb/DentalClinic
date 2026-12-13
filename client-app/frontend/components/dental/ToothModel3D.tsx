@@ -27,7 +27,7 @@ interface ToothModel3DProps {
   selected?: string[];
   onToggle?: (fdi: string) => void;
   readOnly?: boolean;
-  labels?: Partial<Record<ToothStatus | "selected" | ViewPreset | "hint" | "credit" | "loading", string>>;
+  labels?: Partial<Record<ToothStatus | "selected" | ViewPreset | "hint" | "loading", string>>;
   className?: string;
   /** CSS height of the viewer, default 440px */
   height?: number | string;
@@ -387,7 +387,8 @@ function DentitionViewer({
         )}
       </div>
 
-      {/* Legend + credit */}
+      {/* Legend. The model's credit is not shown on the chart (the owner's choice, 2026-12-13); it stays in
+          public/models/permanent-dentition/ATTRIBUTION.txt. */}
       <div className="absolute bottom-2 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-600">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {(["healthy", "treated", "planned", "missing"] as ToothStatus[]).map((s) => (
@@ -401,14 +402,6 @@ function DentitionViewer({
             {labels.selected ?? "selected"}
           </span>
         </div>
-        <a
-          href="https://sketchfab.com/3d-models/permanent-dentition-2f69d7b59c3e4a6a8bcae041bd8e591b"
-          target="_blank"
-          rel="noreferrer"
-          className="text-gray-400 hover:text-gray-600 underline-offset-2 hover:underline"
-        >
-          {labels.credit ?? "3D model: University of Dundee, School of Dentistry (CC BY 4.0)"}
-        </a>
       </div>
     </div>
   );
