@@ -227,7 +227,9 @@ export function Kpi({ label, value, sub, delta, tone = "neutral" }: {
   return (
     <div className="min-w-0 border-t border-ink-200 pt-3">
       <p className="truncate text-[13px] text-ink-500">{label}</p>
-      <p className={cn("mt-1 text-2xl font-semibold tabular-nums tracking-tight", valueClass)}>{value}</p>
+      <p className={cn("mt-1 truncate text-2xl font-semibold tabular-nums tracking-tight", valueClass)} title={value}>
+        {value}
+      </p>
       {sub && <p className="mt-0.5 text-xs text-ink-500">{sub}</p>}
       <ComparedLine delta={delta} />
     </div>

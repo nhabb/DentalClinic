@@ -31,6 +31,8 @@ interface AdminPageHeaderProps {
   eyebrow?: ReactNode;
   /** A visible way back, beside the title, for pages opened from another one. The label defaults to "Back". */
   back?: { href: string; label?: string };
+  /** A row under the title that stays pinned with the header (the dashboard's section tabs). */
+  below?: ReactNode;
 }
 
 /**
@@ -48,6 +50,7 @@ export function AdminPageHeader({
   actions,
   eyebrow,
   back,
+  below,
 }: AdminPageHeaderProps) {
   const { t } = useTranslation();
   const backLabel = back?.label ?? t("common.back");
@@ -95,6 +98,7 @@ export function AdminPageHeader({
           <ProfileMenu />
         </div>
       </div>
+      {below && <div className="px-4 pb-2.5 sm:px-6 lg:px-8">{below}</div>}
     </header>
   );
 }

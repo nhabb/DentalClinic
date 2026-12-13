@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
+import dynamic from "next/dynamic";
 import { useTranslation } from "@/lib/i18n";
 import { can, fetchMe, usePermissions } from "@/lib/permissions";
 import { request } from "@/lib/api/request";
@@ -10,7 +11,17 @@ import AdminSidebar from "@/components/ui/AdminSidebar";
 import { AdminPageHeader } from "@/components/ui/AdminPageHeader";
 import DashboardAnalytics, { type PeriodAccess } from "@/components/dashboard/DashboardAnalytics";
 import { TodaySchedule } from "@/components/dashboard/TodaySchedule";
-import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
+import { DashboardTabs, useDashboardSections, type DashboardSectionId } from "@/components/dashboard/DashboardTabs";
+import { LazySection } from "@/components/dashboard/LazySection";
+
+/** The reports below the morning view, each fetched only when its section is reached. */
+const REPORTS: Record<Exclude<DashboardSectionId, "today">, ComponentType> = {
+  appointments: dynamic(() => import("@/components/dashboard/reports/AppointmentsReport"), { ssr: false }),
+  patients: dynamic(() => import("@/components/dashboard/reports/PatientsReport"), { ssr: false }),
+  invoices: dynamic(() => import("@/components/dashboard/reports/InvoicesReport"), { ssr: false }),
+  expenses: dynamic(() => import("@/components/dashboard/reports/ExpensesReport"), { ssr: false }),
+  inventory: dynamic(() => import("@/components/dashboard/reports/InventoryReport"), { ssr: false }),
+};
 import {
   NeedsAttention,
   type LowStockItem,
@@ -172,6 +183,7 @@ export default function AdminDashboard() {
     void loadRequests();
   };
 
+  const sections = useDashboardSections();
   const showToday = access?.appointments !== false;
   const showAttention = !access || access.appointments || access.payments || access.inventory;
 
@@ -189,11 +201,11 @@ export default function AdminDashboard() {
         <AdminPageHeader
           title={t("nav.dashboard")}
           subtitle={new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}
+          below={<DashboardTabs />}
         />
 
         <main className="min-w-0 flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
-          <DashboardTabs className="mb-6" />
-          <div className="space-y-10">
+          <div id="today" className="scroll-mt-40 space-y-10">
             {(showToday || showAttention) && (
               <div className={showToday && showAttention ? "grid gap-10 xl:grid-cols-[minmax(0,1fr)_22rem]" : undefined}>
                 {showToday && (
@@ -227,6 +239,18 @@ export default function AdminDashboard() {
                 <DashboardAnalytics access={access} />
               </div>
             )}
+
+            {/* Every report on the same page, each loading when it is reached. */}
+            {sections
+              .filter((s) => s.id !== "today")
+              .map((s) => {
+                const Report = REPORTS[s.id as Exclude<DashboardSectionId, "today">];
+                return (
+                  <LazySection key={s.id} id={s.id} title={t(s.labelKey)}>
+                    <Report />
+                  </LazySection>
+                );
+              })}
           </div>
         </main>
       </div>

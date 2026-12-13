@@ -30,6 +30,7 @@ import { Modal } from "@/components/ui/Modal";
 import { BulkActionBar } from "@/components/ui/BulkActionBar";
 import { useImportExport } from "@/components/ui/useImportExport";
 import ToothChart, { type ToothState } from "@/components/dental/ToothChart";
+import { RecordWorkPanel } from "@/components/chart/RecordWorkPanel";
 import dynamic from "next/dynamic";
 
 // WebGL viewer: client-only and loaded on demand so the patients page stays light.
@@ -595,14 +596,19 @@ export default function PatientsPage() {
   const [chart, setChart] = useState<ChartData | null>(null);
   const [chartPatientId, setChartPatientId] = useState<number | null>(null);
   const [chartLoading, setChartLoading] = useState(false);
-  const [chartView, setChartView] = useState<"3d" | "2d">("3d");
+  // The 2D chart opens first (quicker to click); a choice of the 3D model is remembered.
+  const [chartView, setChartView] = useState<"3d" | "2d">("2d");
+  useEffect(() => {
+    if (safeStorage.getItem("chartView") === "3d") setChartView("3d");
+  }, []);
   /** History row to scroll to and highlight after jumping from the Treatments tab. */
   const [focusHistoryId, setFocusHistoryId] = useState<number | null>(null);
   const [selectedTeeth, setSelectedTeeth] = useState<string[]>([]);
   const [workItems, setWorkItems] = useState<WorkItem[]>([]);
   const [workForm, setWorkForm] = useState<{ procedure: string; status: WorkStatus; notes: string }>({
     procedure: "Filling",
-    status: "completed",
+    // Planning comes first: most work is planned on the chart before it is done.
+    status: "planned",
     notes: "",
   });
   const treatments = useTreatmentNames();
@@ -2133,33 +2139,28 @@ export default function PatientsPage() {
                     <LoadingSpinner />
                   ) : (
                     <>
-                      <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
-                        {/* Chart: 3D model or 2D diagram, same selection and data */}
-                        <div className="bg-gray-50 rounded-xl p-4">
-                          <div className="flex items-center justify-between mb-3">
-                            <div className="inline-flex rounded-lg bg-white border border-gray-200 p-0.5">
-                              {(["3d", "2d"] as const).map((v) => (
+                      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                        {/* Chart: the 2D diagram (the default) or the 3D model, same selection and data */}
+                        <div className="rounded-lg border border-ink-200 p-4">
+                          <div className="mb-3 flex items-center justify-between">
+                            <div className="inline-flex items-center gap-0.5 rounded-lg bg-ink-100 p-0.5">
+                              {(["2d", "3d"] as const).map((v) => (
                                 <button
                                   key={v}
                                   type="button"
-                                  onClick={() => setChartView(v)}
-                                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                                    chartView === v ? "bg-brand text-white" : "text-gray-600 hover:bg-gray-100"
-                                  }`}
+                                  onClick={() => {
+                                    setChartView(v);
+                                    safeStorage.setItem("chartView", v);
+                                  }}
+                                  className={cn(
+                                    "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                                    chartView === v ? "bg-card text-ink-900 ring-1 ring-ink-200" : "text-ink-500 hover:text-ink-900",
+                                  )}
                                 >
                                   {v === "3d" ? t("dentalChart.view3d") : t("dentalChart.view2d")}
                                 </button>
                               ))}
                             </div>
-                            {selectedTeeth.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => setSelectedTeeth([])}
-                                className="text-xs font-medium text-gray-500 hover:text-gray-800"
-                              >
-                                {t("dentalChart.clearSelection")} ({selectedTeeth.length})
-                              </button>
-                            )}
                           </div>
                           {chartView === "3d" ? (
                             <ToothModel3D
@@ -2180,168 +2181,47 @@ export default function PatientsPage() {
                               }}
                             />
                           ) : (
-                            <ToothChart
-                              teeth={chart.teeth}
-                              selected={selectedTeeth}
-                              onToggle={toggleTooth}
-                              labels={{
-                                healthy: t("dentalChart.healthy"),
-                                treated: t("dentalChart.treated"),
-                                planned: t("dentalChart.planned"),
-                                missing: t("dentalChart.missing"),
-                                selected: t("dentalChart.selected"),
-                                upper: t("dentalChart.upper"),
-                                lower: t("dentalChart.lower"),
-                              }}
-                            />
-                          )}
-                        </div>
-
-                        {/* Work panel */}
-                        <div className="space-y-4">
-                          <div className="border border-gray-100 rounded-xl p-4 space-y-3">
-                            <h3 className="font-semibold text-gray-900">{t("dentalChart.addWork")}</h3>
-                            {selectedTeeth.length > 0 ? (
-                              <div className="flex flex-wrap gap-1.5">
-                                {[...selectedTeeth].sort().map((tooth) => (
-                                  <button
-                                    key={tooth}
-                                    type="button"
-                                    onClick={() => toggleTooth(tooth)}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand text-white text-xs font-semibold"
-                                    title={t("common.remove")}
-                                  >
-                                    {tooth} <FaTimes className="text-[9px]" />
-                                  </button>
-                                ))}
-                              </div>
-                            ) : (
-                              <p className="text-xs text-gray-500">{t("dentalChart.selectTeethHint")}</p>
-                            )}
-                            <div>
-                              <label className="block text-xs font-medium text-gray-700 mb-1">{t("dentalChart.procedure")}</label>
-                              <select
-                                value={workForm.procedure}
-                                onChange={(e) => handleWorkProcedureChange(e.target.value)}
-                                disabled={workForm.status === "missing"}
-                                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:bg-gray-100 disabled:text-gray-400"
-                              >
-                                {treatments.map((p) => <option key={p} value={p}>{p}</option>)}
-                              </select>
-                              {workForm.status === "missing" && (
-                                <p className="mt-1 text-xs text-gray-500">{t("dentalChart.missingHint")}</p>
-                              )}
-                            </div>
-                            {/* No price here: the chart is clinical. The plan is
-                                priced on the Quote page, once the work is listed. */}
-                            <div>
-                              <label className="block text-xs font-medium text-gray-700 mb-1">{t("common.status")}</label>
-                              <select
-                                value={workForm.status}
-                                onChange={(e) => handleWorkStatusChange(e.target.value as WorkStatus)}
-                                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
-                              >
-                                <option value="completed">{t("dentalChart.completed")}</option>
-                                <option value="planned">{t("dentalChart.plannedStatus")}</option>
-                                <option value="missing">{t("dentalChart.missingStatus")}</option>
-                              </select>
-                            </div>
-                            <div>
-                              <label className="block text-xs font-medium text-gray-700 mb-1">{t("patients.notesSection")}</label>
-                              <input
-                                type="text"
-                                value={workForm.notes}
-                                onChange={(e) => setWorkForm((f) => ({ ...f, notes: e.target.value }))}
-                                placeholder={t("dentalChart.notesPlaceholder")}
-                                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
+                            // Sized to the screen's height, so both jaws show without scrolling.
+                            <div className="mx-auto w-full" style={{ maxWidth: "max(420px, calc((100dvh - 300px) * 1.28))" }}>
+                              <ToothChart
+                                teeth={chart.teeth}
+                                selected={selectedTeeth}
+                                onToggle={toggleTooth}
+                                labels={{
+                                  healthy: t("dentalChart.healthy"),
+                                  treated: t("dentalChart.treated"),
+                                  planned: t("dentalChart.planned"),
+                                  missing: t("dentalChart.missing"),
+                                  selected: t("dentalChart.selected"),
+                                  upper: t("dentalChart.upper"),
+                                  lower: t("dentalChart.lower"),
+                                }}
                               />
                             </div>
-                            <Button
-                              size="sm"
-                              className="w-full bg-brand hover:bg-brand/90"
-                              disabled={selectedTeeth.length === 0}
-                              onClick={() => handleAddWorkItems()}
-                            >
-                              {t("dentalChart.addToList")}
-                              {selectedTeeth.length > 0 ? ` (${selectedTeeth.length})` : ""}
-                            </Button>
-                            {/* A charge that is not about one tooth: a consultation,
-                                a product, a missed appointment fee. */}
-                            {selectedTeeth.length === 0 && workForm.status !== "missing" && (
-                              <button
-                                type="button"
-                                onClick={() => handleAddWorkItems(true)}
-                                className="w-full text-xs font-medium text-brand hover:underline"
-                              >
-                                Add as a general charge, no tooth
-                              </button>
-                            )}
-                          </div>
-
-                          {workItems.length > 0 && (
-                            <div className="border border-ink-200 bg-ink-50/50 rounded-lg p-4 space-y-3">
-                              <h3 className="font-semibold text-gray-900">
-                                {t("dentalChart.pendingWork")} ({workItems.length})
-                              </h3>
-                              <ul className="divide-y divide-gray-100 rounded-lg bg-white border border-gray-100 max-h-48 overflow-y-auto">
-                                {workItems.map((item, index) => (
-                                  <li key={`${item.tooth}-${item.procedure}-${index}`} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-                                    <div className="min-w-0">
-                                      <p className="font-medium text-gray-900 truncate">
-                                        <span className="inline-block w-8 text-brand font-bold">{item.tooth || "—"}</span>
-                                        {procedureLabel(item.status, item.procedure)}
-                                      </p>
-                                      <p className="text-xs text-gray-500">
-                                        {workStatusLabel(item.status)}
-                                        {item.notes ? ` · ${item.notes}` : ""}
-                                      </p>
-                                    </div>
-                                    <div className="flex items-center gap-2 shrink-0">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleRemoveWorkItem(index)}
-                                        className="p-1 rounded text-gray-400 hover:text-red-500 hover:bg-gray-100"
-                                      >
-                                        <FaTrash className="text-xs" />
-                                      </button>
-                                    </div>
-                                  </li>
-                                ))}
-                              </ul>
-                              <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                  <label className="block text-xs font-medium text-gray-700 mb-1">{t("common.date")}</label>
-                                  <input
-                                    type="date"
-                                    value={workDate}
-                                    onChange={(e) => setWorkDate(e.target.value)}
-                                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-medium text-gray-700 mb-1">{t("dentalChart.visitNotes")}</label>
-                                  <input
-                                    type="text"
-                                    value={workNotes}
-                                    onChange={(e) => setWorkNotes(e.target.value)}
-                                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
-                                  />
-                                </div>
-                              </div>
-                              {can("records:create") && (
-                              <Button
-                                className="w-full bg-brand hover:bg-brand/90"
-                                disabled={savingWork}
-                                onClick={handleSaveWork}
-                              >
-                                {savingWork ? (
-                                  <><span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />Saving...</>
-                                ) : t("dentalChart.saveWork")}
-                              </Button>
-                              )}
-                            </div>
                           )}
                         </div>
+
+                        {/* Work panel: teeth, what was done, the treatment, then save with the visit. */}
+                        <RecordWorkPanel
+                          selectedTeeth={selectedTeeth}
+                          onToggleTooth={toggleTooth}
+                          onClearTeeth={() => setSelectedTeeth([])}
+                          treatments={treatments}
+                          form={workForm}
+                          onProcedure={handleWorkProcedureChange}
+                          onStatus={handleWorkStatusChange}
+                          onNotes={(notes) => setWorkForm((f) => ({ ...f, notes }))}
+                          onAdd={handleAddWorkItems}
+                          items={workItems}
+                          onRemoveItem={handleRemoveWorkItem}
+                          workDate={workDate}
+                          onWorkDate={setWorkDate}
+                          workNotes={workNotes}
+                          onWorkNotes={setWorkNotes}
+                          canSave={can("records:create")}
+                          saving={savingWork}
+                          onSave={handleSaveWork}
+                        />
                       </div>
 
                       {/* The plan IS the chart rows above; this says how far
