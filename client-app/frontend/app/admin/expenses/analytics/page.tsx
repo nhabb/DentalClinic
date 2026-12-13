@@ -8,6 +8,7 @@
 // The backend already aggregates monthly trend + category breakdown, so this
 // page charts the response directly rather than re-deriving it client-side.
 
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -93,22 +94,23 @@ export default function ExpensesAnalyticsPage() {
 
       <div className="flex-1 flex flex-col min-w-0">
         <AdminPageHeader
-          title="Expenses Analytics"
-          subtitle="Monthly trends and spending breakdown"
+          back={{ href: "/admin" }}
+          title="Expense analytics"
           actions={[
             { key: "back", label: "Back to Expenses", icon: <FaWallet />, href: "/admin/expenses" },
           ]}
         />
 
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
-          <div className="mb-6 inline-flex items-center gap-0.5 rounded-xl bg-gray-100 p-1">
+          <DashboardTabs className="mb-6" />
+          <div className="mb-6 inline-flex items-center gap-0.5 rounded-lg bg-ink-100 p-0.5">
             {MONTH_OPTIONS.map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setMonths(m)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  months === m ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"
+                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  months === m ? "bg-white text-ink-900 ring-1 ring-ink-200" : "text-ink-500 hover:text-ink-900"
                 }`}
               >
                 {m}mo
@@ -121,15 +123,15 @@ export default function ExpensesAnalyticsPage() {
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Kpi icon={<FaMoneyBillWave />} label="Total expenses" value={money(data?.total ?? 0)} sub={`Last ${months} months`} />
-                <Kpi icon={<FaCheckCircle />} label="Paid" value={money(data?.total_paid ?? 0)} tone="good" />
+                <Kpi label="Total expenses" value={money(data?.total ?? 0)} sub={`Last ${months} months`} />
+                <Kpi label="Paid" value={money(data?.total_paid ?? 0)} tone="good" />
                 <Kpi
                   icon={<FaWallet />}
                   label="Outstanding"
                   value={money(data?.total_outstanding ?? 0)}
                   tone={data && data.total_outstanding > 0 ? "warn" : "neutral"}
                 />
-                <Kpi icon={<FaLayerGroup />} label="Avg per month" value={money(avgPerMonth)} />
+                <Kpi label="Avg per month" value={money(avgPerMonth)} />
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">

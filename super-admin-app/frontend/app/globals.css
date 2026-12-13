@@ -566,7 +566,9 @@
  * Semantic surface tokens (shadcn-compatible)
  * ======================================================================= */
 :root {
-  --radius: 0.875rem;
+  /* Tighter than the clinic app's 0.875rem: the console is a dense working
+   * tool, so cards are rounded-lg (10px) and controls rounded-md (6px). */
+  --radius: 0.625rem;
 
   --background:                 var(--p-ink-50);
   --foreground:                 var(--p-ink-900);
@@ -698,12 +700,9 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Headings carry the display face and a tighter measure. */
-  h1, h2, h3 {
-    font-family: var(--font-display);
-    letter-spacing: -0.015em;
-  }
-  h4, h5, h6 {
+  /* One sans family for every heading. The display serif (--font-display)
+   * is still loaded, but only for pages that ask for it by class. */
+  h1, h2, h3, h4, h5, h6 {
     letter-spacing: -0.01em;
   }
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePermissions } from "@/lib/permissions";
-import { cn } from "@/lib/utils";
+import { Tabs } from "@/components/ui/Tabs";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import {
   createLab,
@@ -52,23 +52,7 @@ export default function ListsPage() {
   return (
     <SettingsSection title={LISTS_TITLE} description={LISTS_SUBTITLE}>
       <div className="flex flex-col gap-5">
-        <div role="tablist" aria-label="Lists" className="flex flex-wrap gap-1 rounded-xl bg-gray-100 p-1">
-          {TABS.map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              onClick={() => pick(t)}
-              className={cn(
-                "flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                tab === t ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-800",
-              )}
-            >
-              {TAB_WORD[t]}
-            </button>
-          ))}
-        </div>
+        <Tabs label="Lists" variant="underline" value={tab} onChange={pick} items={TABS.map((t) => ({ id: t, label: TAB_WORD[t] }))} />
 
         {tab === "treatments" &&
           (can("records:read") ? (
@@ -188,8 +172,6 @@ export default function ListsPage() {
 
 function NoAccess({ what }: { what: string }) {
   return (
-    <p className="rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm text-gray-500">
-      Your role cannot see {what}. An administrator can change that in Roles &amp; access.
-    </p>
+    <p className="text-sm text-ink-500">Your role cannot see {what}. An administrator can change that in Roles &amp; access.</p>
   );
 }

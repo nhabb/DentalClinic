@@ -7,6 +7,11 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 import { ensureSession, sessionUserId } from "@/lib/auth/session";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { Button } from "@/components/ui/button";
+import { FormField, inputClass } from "@/components/ui/FormField";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import LanguageSwitcher from "@/components/ui/LanguageSwitcher";
+import { useTranslation } from "@/lib/i18n";
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -31,8 +36,13 @@ const EMPTY_FORM = {
 
 export type OAuthPendingProfile = typeof EMPTY_FORM;
 
+const textareaClass = `${inputClass.replace("h-11", "min-h-20 py-2.5")} resize-y`;
+
+/** After a first Google sign-in: the few details the clinic needs before the patient's dashboard. */
 export default function CompleteProfilePage() {
   const router = useRouter();
+  const { t } = useTranslation();
+  const w = (key: string) => t(`patientPortal.profile.${key}`);
   const [form, setForm] = useState(EMPTY_FORM);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -70,9 +80,8 @@ export default function CompleteProfilePage() {
     };
   }, [router]);
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,9 +95,16 @@ export default function CompleteProfilePage() {
     }
 
     const {
-      city, governate, emergency_contact_name, emergency_contact_phone,
-      blood_type, allergies, current_medications, medical_notes,
-      insurance_provider, insurance_policy,
+      city,
+      governate,
+      emergency_contact_name,
+      emergency_contact_phone,
+      blood_type,
+      allergies,
+      current_medications,
+      medical_notes,
+      insurance_provider,
+      insurance_policy,
       ...userFields
     } = form;
 
@@ -120,191 +136,143 @@ export default function CompleteProfilePage() {
       if (refused) {
         const body = await refused.json().catch(() => null);
         const message = Array.isArray(body?.message) ? body.message.join(", ") : body?.message;
-        setError(message || "Failed to save your profile. Please try again.");
+        setError(message || w("failed"));
         setIsSaving(false);
         return;
       }
 
       router.replace("/patient-dashboard");
     } catch {
-      setError("Failed to save your profile. Please try again.");
+      setError(w("failed"));
       setIsSaving(false);
     }
   };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <span className="w-8 h-8 border-4 border-brand/30 border-t-brand rounded-full animate-spin" />
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <LoadingSpinner />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-12 px-4">
-      <div className="max-w-2xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 justify-center mb-4">
-            <BrandMark className="w-12 h-12" />
-            <span className="font-display text-2xl font-semibold tracking-tight text-ink-900">Basma<span className="text-leaf-500">flow</span></span>
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-ink-200 bg-card">
+        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between gap-3 px-4">
+          <Link href="/" className="flex items-center gap-2" dir="ltr" lang="en">
+            <BrandMark className="size-9" />
+            <span className="text-lg font-semibold text-ink-900">
+              Basma<span className="text-leaf-500">flow</span>
+            </span>
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900">Complete Your Profile</h1>
-          <p className="mt-2 text-gray-500">
-            We&apos;ve connected your Google account. Just fill in a few more details to get started.
-          </p>
+          <LanguageSwitcher variant="ghost" />
         </div>
+      </header>
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-lg p-8 space-y-8">
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">
-              {error}
-            </div>
-          )}
+      <main className="mx-auto max-w-2xl px-4 py-8">
+        <h1 className="text-2xl font-semibold text-ink-900">{w("title")}</h1>
+        <p className="mt-1 text-sm text-ink-500">{w("subtitle")}</p>
 
-          {/* Personal Information */}
-          <Section title="Personal Information">
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="First Name" required>
-                <input name="first_name" value={form.first_name} onChange={handleChange}
-                  required className={input} placeholder="Jane" />
-              </Field>
-              <Field label="Last Name" required>
-                <input name="last_name" value={form.last_name} onChange={handleChange}
-                  required className={input} placeholder="Doe" />
-              </Field>
-            </div>
+        <form onSubmit={handleSubmit} className="mt-6 space-y-8">
+          {error && <p className="rounded-lg border border-brick-200 bg-brick-50 px-4 py-3 text-sm text-brick-800">{error}</p>}
 
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Phone Number" required>
-                <input name="phone" type="tel" value={form.phone} onChange={handleChange}
-                  required className={input} placeholder="+961 71 000 000" />
-              </Field>
-              <Field label="Date of Birth" required>
-                <input name="date_of_birth" type="date" value={form.date_of_birth}
-                  onChange={handleChange} required className={input} />
-              </Field>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Gender">
-                <select name="gender" value={form.gender} onChange={handleChange} className={input}>
-                  <option value="">Select…</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
+          <Section title={w("personal")}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label={w("firstName")} required>
+                <input name="first_name" value={form.first_name} onChange={handleChange} required className={inputClass} autoComplete="given-name" />
+              </FormField>
+              <FormField label={w("lastName")} required>
+                <input name="last_name" value={form.last_name} onChange={handleChange} required className={inputClass} autoComplete="family-name" />
+              </FormField>
+              <FormField label={w("phone")} required>
+                <input name="phone" type="tel" value={form.phone} onChange={handleChange} required className={inputClass} placeholder="+961 71 000 000" dir="ltr" autoComplete="tel" />
+              </FormField>
+              <FormField label={w("dob")} required>
+                <input name="date_of_birth" type="date" value={form.date_of_birth} onChange={handleChange} required className={inputClass} />
+              </FormField>
+              <FormField label={w("gender")}>
+                <select name="gender" value={form.gender} onChange={handleChange} className={inputClass}>
+                  <option value="">{w("select")}</option>
+                  <option value="male">{w("male")}</option>
+                  <option value="female">{w("female")}</option>
+                  <option value="other">{w("other")}</option>
                 </select>
-              </Field>
-              <Field label="Blood Type">
-                <select name="blood_type" value={form.blood_type} onChange={handleChange} className={input}>
-                  <option value="">Select…</option>
-                  {BLOOD_TYPES.map((bt) => <option key={bt} value={bt}>{bt}</option>)}
+              </FormField>
+              <FormField label={w("bloodType")}>
+                <select name="blood_type" value={form.blood_type} onChange={handleChange} className={inputClass}>
+                  <option value="">{w("select")}</option>
+                  {BLOOD_TYPES.map((bt) => (
+                    <option key={bt} value={bt}>
+                      {bt}
+                    </option>
+                  ))}
                 </select>
-              </Field>
-            </div>
-
-            <Field label="Address">
-              <input name="address" value={form.address} onChange={handleChange}
-                className={input} placeholder="Street address" />
-            </Field>
-
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="City">
-                <input name="city" value={form.city} onChange={handleChange}
-                  className={input} placeholder="Beirut" />
-              </Field>
-              <Field label="Governate">
-                <input name="governate" value={form.governate} onChange={handleChange}
-                  className={input} placeholder="Mount Lebanon" />
-              </Field>
+              </FormField>
+              <FormField label={w("address")} className="sm:col-span-2">
+                <input name="address" value={form.address} onChange={handleChange} className={inputClass} placeholder={w("addressPlaceholder")} autoComplete="street-address" />
+              </FormField>
+              <FormField label={w("city")}>
+                <input name="city" value={form.city} onChange={handleChange} className={inputClass} />
+              </FormField>
+              <FormField label={w("governate")}>
+                <input name="governate" value={form.governate} onChange={handleChange} className={inputClass} />
+              </FormField>
             </div>
           </Section>
 
-          {/* Emergency Contact */}
-          <Section title="Emergency Contact">
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Contact Name">
-                <input name="emergency_contact_name" value={form.emergency_contact_name}
-                  onChange={handleChange} className={input} placeholder="John Doe" />
-              </Field>
-              <Field label="Contact Phone">
-                <input name="emergency_contact_phone" type="tel" value={form.emergency_contact_phone}
-                  onChange={handleChange} className={input} placeholder="+961 70 000 000" />
-              </Field>
+          <Section title={w("emergency")}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label={w("contactName")}>
+                <input name="emergency_contact_name" value={form.emergency_contact_name} onChange={handleChange} className={inputClass} />
+              </FormField>
+              <FormField label={w("contactPhone")}>
+                <input name="emergency_contact_phone" type="tel" value={form.emergency_contact_phone} onChange={handleChange} className={inputClass} placeholder="+961 70 000 000" dir="ltr" />
+              </FormField>
             </div>
           </Section>
 
-          {/* Insurance */}
-          <Section title="Insurance (Optional)">
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Provider">
-                <input name="insurance_provider" value={form.insurance_provider}
-                  onChange={handleChange} className={input} placeholder="CNSS, Allianz…" />
-              </Field>
-              <Field label="Policy Number">
-                <input name="insurance_policy" value={form.insurance_policy}
-                  onChange={handleChange} className={input} placeholder="ABC123456" />
-              </Field>
+          <Section title={w("insurance")}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label={w("provider")}>
+                <input name="insurance_provider" value={form.insurance_provider} onChange={handleChange} className={inputClass} />
+              </FormField>
+              <FormField label={w("policy")}>
+                <input name="insurance_policy" value={form.insurance_policy} onChange={handleChange} className={inputClass} />
+              </FormField>
             </div>
           </Section>
 
-          {/* Medical History */}
-          <Section title="Medical History (Optional)">
-            <Field label="Known Allergies">
-              <textarea name="allergies" value={form.allergies} onChange={handleChange}
-                rows={2} className={input} placeholder="Penicillin, latex…" />
-            </Field>
-            <Field label="Current Medications">
-              <textarea name="current_medications" value={form.current_medications}
-                onChange={handleChange} rows={2} className={input}
-                placeholder="List any medications you take regularly" />
-            </Field>
-            <Field label="Medical Notes">
-              <textarea name="medical_notes" value={form.medical_notes} onChange={handleChange}
-                rows={3} className={input}
-                placeholder="Previous surgeries, chronic conditions, etc." />
-            </Field>
+          <Section title={w("medical")}>
+            <div className="space-y-4">
+              <FormField label={w("allergies")}>
+                <textarea name="allergies" value={form.allergies} onChange={handleChange} rows={2} className={textareaClass} placeholder={w("allergiesPlaceholder")} />
+              </FormField>
+              <FormField label={w("medications")}>
+                <textarea name="current_medications" value={form.current_medications} onChange={handleChange} rows={2} className={textareaClass} />
+              </FormField>
+              <FormField label={w("notes")}>
+                <textarea name="medical_notes" value={form.medical_notes} onChange={handleChange} rows={3} className={textareaClass} placeholder={w("notesPlaceholder")} />
+              </FormField>
+            </div>
           </Section>
 
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="w-full flex items-center justify-center gap-3 py-4 rounded-xl bg-gradient-to-r from-brand to-brand-400 text-white font-semibold text-base hover:shadow-lg disabled:opacity-60 transition-all"
-          >
-            {isSaving ? (
-              <span className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-            ) : null}
-            {isSaving ? "Saving…" : "Save & Go to Dashboard"}
-          </button>
-
-          <p className="text-center text-xs text-gray-400">
-            You can update these details anytime from your profile settings.
-          </p>
+          <div className="flex justify-end border-t border-ink-200 pt-4">
+            <Button type="submit" disabled={isSaving} className="w-full sm:w-auto">
+              {isSaving ? w("saving") : w("save")}
+            </Button>
+          </div>
         </form>
-      </div>
+      </main>
     </div>
   );
 }
-
-const input =
-  "w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-4">
-      <h2 className="text-base font-semibold text-gray-800 pb-2 border-b border-gray-100">{title}</h2>
+    <section className="space-y-4">
+      <h2 className="border-b border-ink-200 pb-2 text-[15px] font-semibold text-ink-900">{title}</h2>
       {children}
-    </div>
-  );
-}
-
-function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1">
-      <label className="block text-sm font-medium text-gray-700">
-        {label}{required && <span className="text-red-500 ml-0.5">*</span>}
-      </label>
-      {children}
-    </div>
+    </section>
   );
 }

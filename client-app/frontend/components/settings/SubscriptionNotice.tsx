@@ -60,21 +60,22 @@ export function SubscriptionNotice() {
       : state.status === "trial_ended"
         ? w("bannerTrialEnded")
         : w("bannerOverdue");
-  const tone = state.status === "trial" ? "bg-ink-950 text-white" : "bg-brick-700 text-white";
+  // A floating note is an overlay, so it keeps a shadow; its colour says only how urgent it is.
+  const tone = state.status === "trial" ? "border-ink-200 bg-card text-ink-800" : "border-brick-200 bg-brick-50 text-brick-800";
 
   return (
     <div
       role="status"
-      className={`fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-lg items-center gap-3 rounded-2xl px-4 py-3 shadow-[0_18px_40px_-18px_rgb(19_24_35/0.6)] sm:bottom-6 ${tone}`}
+      className={`fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-lg items-center gap-3 rounded-lg border px-4 py-3 shadow-lg sm:bottom-6 ${tone}`}
     >
       <p className="min-w-0 flex-1 text-sm leading-snug">{message}</p>
       <Link
         href="/admin/settings/subscription"
-        className="shrink-0 rounded-xl bg-white px-3 py-1.5 text-sm font-semibold text-ink-950 transition-colors hover:bg-ink-100"
+        className="shrink-0 rounded-md bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
       >
         {w("bannerAction")}
       </Link>
-      <button type="button" onClick={dismiss} aria-label={t("common.close")} className="shrink-0 rounded-lg p-1 text-white/70 hover:text-white">
+      <button type="button" onClick={dismiss} aria-label={t("common.close")} className="shrink-0 rounded-md p-1 text-ink-400 hover:text-ink-700">
         <X className="h-4 w-4" aria-hidden />
       </button>
     </div>

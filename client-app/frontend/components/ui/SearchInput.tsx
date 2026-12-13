@@ -31,12 +31,12 @@ export function SearchInput({
   className?: string;
 }) {
   return (
-    <div className={cn("group relative min-w-0", className)}>
+    <div className={cn("relative min-w-0", className)}>
       <FaSearch
         aria-hidden
         className={cn(
-          "pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600",
-          size === "lg" ? "text-sm" : "text-[13px]",
+          "pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-400",
+          size === "lg" ? "text-sm" : "text-xs",
         )}
       />
       <input
@@ -48,10 +48,11 @@ export function SearchInput({
         placeholder={placeholder}
         aria-label={label ?? placeholder}
         className={cn(
-          "w-full rounded-xl border border-ink-200 bg-ink-50/60 ps-10 pe-10 text-ink-900 shadow-xs placeholder:text-ink-400",
-          "transition focus:border-brand-400 focus:bg-card focus:outline-none focus:ring-4 focus:ring-brand-500/12",
+          "w-full rounded-lg border border-ink-200 bg-card ps-9 pe-9 text-ink-900 placeholder:text-ink-400",
+          "transition-[border-color,box-shadow] duration-150 hover:border-ink-300",
+          "focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15",
           "[&::-webkit-search-cancel-button]:hidden",
-          size === "lg" ? "h-12 text-[15px]" : "h-11 text-sm",
+          size === "lg" ? "h-11 text-[15px]" : "h-10 text-sm md:h-9",
         )}
       />
       {value && (
@@ -59,9 +60,9 @@ export function SearchInput({
           type="button"
           onClick={() => onChange("")}
           aria-label="Clear search"
-          className="press absolute end-2.5 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-ink-400 hover:bg-ink-200/70 hover:text-ink-800"
+          className="absolute end-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-800"
         >
-          <FaTimes className="text-[11px]" />
+          <FaTimes aria-hidden className="text-[11px]" />
         </button>
       )}
     </div>

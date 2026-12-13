@@ -6,10 +6,10 @@ import { Toaster } from 'sonner'
 import Script from 'next/script'
 import { EARLY_PREFERENCES_SCRIPT } from '@/lib/preferences-early'
 
-/* Plus Jakarta Sans for the interface — open counters and a tall x-height
- * keep dense tables legible. Fraunces carries the headings: a warm,
- * slightly soft serif that gives the clinic a voice instead of the
- * default SaaS neutrality. */
+/* Plus Jakarta Sans is the one face of the app, headings included: open
+ * counters and a tall x-height keep dense tables legible. Fraunces stays
+ * loaded for the public website only, which asks for it explicitly with
+ * the `font-display` class. */
 const sans = Plus_Jakarta_Sans({
   subsets: ['latin'],
   display: 'swap',
@@ -21,8 +21,8 @@ const display = Fraunces({
   display: 'swap',
   variable: '--font-display-stack',
   axes: ['SOFT', 'WONK'],
-  // The italic is only downloaded where it is used (the marketing headlines).
-  style: ['normal', 'italic'],
+  // Only the website's headings use it, and never in italic.
+  style: ['normal'],
 })
 
 export const metadata: Metadata = {
@@ -70,7 +70,7 @@ export default function RootLayout({
           closeButton
           toastOptions={{
             style: {
-              borderRadius: '0.875rem',
+              borderRadius: '0.5rem',
               fontFamily: 'var(--font-sans)',
             },
           }}

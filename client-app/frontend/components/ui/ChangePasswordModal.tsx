@@ -1,39 +1,83 @@
 "use client";
 
 import { useState } from "react";
-import { FaTimes, FaEye, FaEyeSlash } from "react-icons/fa";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api/client";
+import { useTranslation } from "@/lib/i18n";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/FormField";
+import { fieldClass } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 type Props = {
   userId: number;
   onClose: () => void;
 };
 
+/** A password box with a show / hide button at its end. */
+function PasswordBox({
+  label,
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  autoComplete: string;
+}) {
+  const { t } = useTranslation();
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        type={shown ? "text" : "password"}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={label}
+        autoComplete={autoComplete}
+        className={cn(fieldClass, "pe-11")}
+      />
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? t("login.hidePassword") : t("login.showPassword")}
+        title={shown ? t("login.hidePassword") : t("login.showPassword")}
+        className="absolute end-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-ink-400 hover:text-ink-700"
+      >
+        {shown ? <FaEyeSlash aria-hidden /> : <FaEye aria-hidden />}
+      </button>
+    </div>
+  );
+}
+
 export default function ChangePasswordModal({ userId, onClose }: Props) {
+  const { t } = useTranslation();
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showOld, setShowOld] = useState(false);
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
 
   const handleSubmit = async () => {
     if (!oldPassword) {
-      toast.error("Please enter your current password.");
+      toast.error(t("passwordChange.errCurrent"));
       return;
     }
     if (newPassword.length < 8) {
-      toast.error("New password must be at least 8 characters.");
+      toast.error(t("passwordChange.errLength"));
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error("Passwords do not match.");
+      toast.error(t("signup.passwordsDoNotMatch"));
       return;
     }
     if (oldPassword === newPassword) {
-      toast.error("New password must be different from your current password.");
+      toast.error(t("passwordChange.errSame"));
       return;
     }
 
@@ -46,93 +90,74 @@ export default function ChangePasswordModal({ userId, onClose }: Props) {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        toast.error(err.message ?? "Current password is incorrect.");
+        toast.error(err.message ?? t("passwordChange.errWrong"));
         return;
       }
 
-      toast.success("Password updated successfully.");
+      toast.success(t("passwordChange.done"));
       onClose();
     } catch {
-      toast.error("Something went wrong. Please try again.");
+      toast.error(t("passwordChange.failed"));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-bold text-gray-900">Change Password</h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-            <FaTimes className="text-gray-500" />
-          </button>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t("common.changePassword")}
+      maxWidth="max-w-sm"
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button onClick={handleSubmit} disabled={loading}>
+            {loading ? t("common.saving") : t("passwordChange.save")}
+          </Button>
         </div>
-
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
-            <div className="relative">
-              <input
-                type={showOld ? "text" : "password"}
-                value={oldPassword}
-                onChange={(e) => setOldPassword(e.target.value)}
-                placeholder="Enter current password"
-                className="w-full px-4 py-3 pr-11 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-gray-900"
-              />
-              <button type="button" onClick={() => setShowOld(!showOld)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                {showOld ? <FaEyeSlash /> : <FaEye />}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
-            <div className="relative">
-              <input
-                type={showNew ? "text" : "password"}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="At least 8 characters"
-                className="w-full px-4 py-3 pr-11 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-gray-900"
-              />
-              <button type="button" onClick={() => setShowNew(!showNew)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                {showNew ? <FaEyeSlash /> : <FaEye />}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
-            <div className="relative">
-              <input
-                type={showConfirm ? "text" : "password"}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Repeat new password"
-                className="w-full px-4 py-3 pr-11 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand text-gray-900"
-              />
-              <button type="button" onClick={() => setShowConfirm(!showConfirm)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                {showConfirm ? <FaEyeSlash /> : <FaEye />}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex gap-3 mt-6">
-          <button onClick={onClose} className="flex-1 px-4 py-3 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="flex-1 px-4 py-3 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {loading && <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />}
-            {loading ? "Saving…" : "Save Password"}
-          </button>
-        </div>
+      }
+    >
+      {/* Enter in any of the boxes saves, as the Save button does. */}
+      <div
+        className="space-y-4"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT" && !loading) {
+            e.preventDefault();
+            void handleSubmit();
+          }
+        }}
+      >
+        <FormField label={t("passwordChange.current")}>
+          <PasswordBox
+            label={t("passwordChange.current")}
+            value={oldPassword}
+            onChange={setOldPassword}
+            placeholder={t("passwordChange.currentPlaceholder")}
+            autoComplete="current-password"
+          />
+        </FormField>
+        <FormField label={t("passwordChange.new")}>
+          <PasswordBox
+            label={t("passwordChange.new")}
+            value={newPassword}
+            onChange={setNewPassword}
+            placeholder={t("passwordChange.newPlaceholder")}
+            autoComplete="new-password"
+          />
+        </FormField>
+        <FormField label={t("passwordChange.repeat")}>
+          <PasswordBox
+            label={t("passwordChange.repeat")}
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            placeholder={t("passwordChange.repeat")}
+            autoComplete="new-password"
+          />
+        </FormField>
       </div>
-    </div>
+    </Modal>
   );
 }

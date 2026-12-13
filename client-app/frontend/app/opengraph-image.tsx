@@ -27,9 +27,9 @@ export default function OpengraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: "72px 80px",
-        background:
-          "linear-gradient(135deg, #0b1220 0%, #12234a 55%, #10393d 100%)",
-        color: "white",
+        // Matches the light website; an image cannot read the theme's CSS variables.
+        background: "#ffffff",
+        color: "#131823",
         fontFamily: "sans-serif",
       }}
     >
@@ -80,73 +80,43 @@ export default function OpengraphImage() {
               letterSpacing: -1,
             }}
           >
-            Basma<span style={{ color: "#7dd3c8" }}>flow</span>
+            Basma<span style={{ color: "#288d93" }}>flow</span>
           </div>
         </div>
         <div
           style={{
             display: "flex",
             fontSize: 26,
-            color: "rgba(255,255,255,0.6)",
+            color: "#5d6576",
           }}
         >
           basmaflow.com
         </div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        <div
-          style={{
-            fontSize: 30,
-            color: "#93c5fd",
-            letterSpacing: 4,
-            textTransform: "uppercase",
-            marginBottom: 20,
-          }}
-        >
-          Dental clinic software
-        </div>
-        <div
-          style={{
-            fontSize: 76,
-            fontWeight: 700,
-            lineHeight: 1.05,
-            letterSpacing: -2,
-          }}
-        >
-          Your whole clinic,
-        </div>
-        <div
-          style={{
-            fontSize: 76,
-            fontWeight: 700,
-            lineHeight: 1.05,
-            letterSpacing: -2,
-            color: "#a7f3e4",
-          }}
-        >
-          in one calm flow.
-        </div>
+      <div
+        style={{
+          display: "flex",
+          maxWidth: 980,
+          fontSize: 68,
+          fontWeight: 700,
+          lineHeight: 1.08,
+          letterSpacing: -1.5,
+        }}
+      >
+        Dental clinic software that books, reminds, charts and invoices
       </div>
 
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <div style={{ display: "flex", gap: 14 }}>
-          {FEATURES.map((f) => (
-            <div
-              key={f}
-              style={{
-                display: "flex",
-                fontSize: 24,
-                padding: "10px 20px",
-                borderRadius: 999,
-                background: "rgba(255,255,255,0.08)",
-                border: "1px solid rgba(255,255,255,0.18)",
-              }}
-            >
-              {f}
-            </div>
-          ))}
-        </div>
+      <div
+        style={{
+          display: "flex",
+          paddingTop: 28,
+          borderTop: "2px solid #e5e7eb",
+          fontSize: 26,
+          color: "#3b4252",
+        }}
+      >
+        {FEATURES.join("  ·  ")}
       </div>
     </div>,
     size,

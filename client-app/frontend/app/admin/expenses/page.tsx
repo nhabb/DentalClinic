@@ -18,14 +18,14 @@
 // `amount_paid` vs `amount`: pending (nothing paid) | partial | paid.
 
 import { toast } from "sonner";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
 import AdminSidebar from "@/components/ui/AdminSidebar";
 import { StatsCard } from "@/components/ui/StatsCard";
-import { ListToolbar } from "@/components/ui/ListToolbar";
+import { ListToolbar, toolbarSelectClass } from "@/components/ui/ListToolbar";
 import { MonthCalendar, MonthTotalsList, ORANGE_RAMP, firstOfMonth, monthKey } from "@/components/ui/MonthCalendar";
 import { AdminPageHeader } from "@/components/ui/AdminPageHeader";
 import { Modal } from "@/components/ui/Modal";
@@ -34,7 +34,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ListGap } from "@/components/ui/ListGap";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { SectionMenu, type MenuItem } from "@/components/ui/SectionMenu";
-import { SectionHeading } from "@/components/ui/SectionHeading";
+import { SegmentedFilter } from "@/components/expenses/SegmentedFilter";
 import { ShowMore } from "@/components/ui/ShowMore";
 import { useDebounced, usePagedList } from "@/lib/api/paged";
 import {
@@ -293,6 +293,8 @@ export default function ExpensesPage() {
     paid: statusTotals.paid ?? 0,
   };
   const hasExpenseFilters = !!searchQuery.trim() || selectedCategory !== "All" || selectedExpenseStatus !== "all" || selectedDay !== null || monthFilterOn;
+  /** Filters beyond the month: an empty list then means "nothing matches", not "nothing yet". */
+  const narrowed = !!searchQuery.trim() || selectedCategory !== "All" || selectedExpenseStatus !== "all" || selectedDay !== null;
   const clearExpenseFilters = () => { setSearchQuery(""); setSelectedCategory("All"); setSelectedExpenseStatus("all"); setSelectedDay(null); setMonthFilterOn(false); };
 
   const totalAmount = counts?.clinic.amount ?? 0;
@@ -558,38 +560,38 @@ export default function ExpensesPage() {
   const StatusBadge = ({ status }: { status: ExpenseStatus }) => {
     if (status === "paid") {
       return (
-        <span className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">
-          <FaCheckCircle className="text-xs" /> {t("expenses.paidBadge")}
+        <span className="inline-flex items-center whitespace-nowrap rounded-md bg-leaf-50 px-1.5 text-xs font-medium leading-5 text-leaf-800">
+          {t("expenses.paidBadge")}
         </span>
       );
     }
     if (status === "partial") {
       return (
-        <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 text-xs font-medium rounded-full">
-          <FaAdjust className="text-xs" /> {t("expenses.partialBadge")}
+        <span className="inline-flex items-center whitespace-nowrap rounded-md bg-honey-50 px-1.5 text-xs font-medium leading-5 text-honey-800">
+          {t("expenses.partialBadge")}
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-3 py-1 bg-yellow-100 text-yellow-700 text-xs font-medium rounded-full">
-        <FaClock className="text-xs" /> {t("expenses.pendingBadge")}
+      <span className="inline-flex items-center whitespace-nowrap rounded-md bg-ink-100 px-1.5 text-xs font-medium leading-5 text-ink-700">
+        {t("expenses.pendingBadge")}
       </span>
     );
   };
 
   const BalanceSummary = ({ expense }: { expense: Expense }) => (
-    <div className="grid grid-cols-3 gap-3 rounded-xl bg-gray-50 border border-gray-100 p-4">
+    <div className="grid grid-cols-3 divide-x divide-ink-200 rounded-lg border border-ink-200 py-3 [&>div]:px-4">
       <div>
-        <p className="text-xs uppercase tracking-wide text-gray-500">{t("expenses.totalAmount")}</p>
-        <p className="mt-1 font-semibold text-gray-900">{formatAmount(expense.amount)}</p>
+        <p className="text-xs text-ink-500">{t("expenses.totalAmount")}</p>
+        <p className="mt-1 font-semibold tabular-nums text-ink-900">{formatAmount(expense.amount)}</p>
       </div>
       <div>
-        <p className="text-xs uppercase tracking-wide text-gray-500">{t("expenses.amountPaid")}</p>
-        <p className="mt-1 font-semibold text-green-700">{formatAmount(expense.amountPaid)}</p>
+        <p className="text-xs text-ink-500">{t("expenses.amountPaid")}</p>
+        <p className="mt-1 font-semibold tabular-nums text-ink-900">{formatAmount(expense.amountPaid)}</p>
       </div>
       <div>
-        <p className="text-xs uppercase tracking-wide text-gray-500">{t("expenses.remaining")}</p>
-        <p className={`mt-1 font-semibold ${expense.remaining > 0 ? "text-red-600" : "text-gray-900"}`}>
+        <p className="text-xs text-ink-500">{t("expenses.remaining")}</p>
+        <p className={`mt-1 font-semibold tabular-nums ${expense.remaining > 0 ? "text-brick-700" : "text-ink-900"}`}>
           {formatAmount(expense.remaining)}
         </p>
       </div>
@@ -645,49 +647,41 @@ export default function ExpensesPage() {
   );
 
   const menuItems: MenuItem<View>[] = [
-    { id: "all", label: "All expenses", icon: FaReceipt, count: counts?.clinic.count ?? 0 },
-    { id: "to_pay", label: "To pay", icon: FaClock, count: counts?.to_pay.count ?? 0 },
-    { id: "repeating", label: "Repeating", icon: FaRedo },
-    { id: "calendar", label: "Calendar", icon: FaCalendarAlt },
+    { id: "all", label: t("expenses.sectionAll"), icon: FaReceipt, count: counts?.clinic.count ?? 0 },
+    { id: "to_pay", label: t("expenses.sectionToPay"), icon: FaClock, count: counts?.to_pay.count ?? 0 },
+    { id: "repeating", label: t("expenses.sectionRepeating"), icon: FaRedo },
+    { id: "calendar", label: t("expenses.sectionCalendar"), icon: FaCalendarAlt },
   ];
 
-  /** The period the list shows (a day, a month, or every month), with the way out of it. */
-  const PeriodLine = () => (
-    <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-      {selectedDay ? (
-        <button
-          type="button"
-          onClick={() => setSelectedDay(null)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 font-medium text-brand transition hover:bg-brand/15"
-        >
-          {formatDate(selectedDay)}
-          <span aria-hidden>×</span>
-        </button>
-      ) : (
-        <>
-          <span className="uppercase tracking-wide text-gray-400">{t("expenses.tableShows")}</span>
-          {monthFilterOn ? (
-            <button
-              type="button"
-              onClick={() => setMonthFilterOn(false)}
-              title={t("expenses.showAllMonths")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 font-medium capitalize text-brand transition hover:bg-brand/15"
-            >
-              {calMonth.toLocaleDateString(locale, { month: "long", year: "numeric" })}
-              <span aria-hidden>×</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setMonthFilterOn(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-1 font-medium text-gray-600 transition hover:border-gray-300 hover:bg-gray-50"
-            >
-              {t("expenses.allMonths")} · {t("expenses.onlyThisMonth")}
-            </button>
-          )}
-        </>
-      )}
+  /** A section's title over a hairline, with an optional figure at the end. */
+  const SectionTitle = ({ title, aside }: { title: string; aside?: ReactNode }) => (
+    <div className="mb-4 flex items-baseline justify-between gap-3 border-b border-ink-200 pb-2">
+      <h2 className="text-base font-semibold text-ink-900">{title}</h2>
+      {aside}
     </div>
+  );
+
+  /** The period the list shows: a day picked on the calendar (with its way out), the calendar's month, or every month. */
+  const periodControl = selectedDay ? (
+    <button
+      type="button"
+      onClick={() => setSelectedDay(null)}
+      aria-label={`${formatDate(selectedDay)}: ${t("expenses.showAllMonths")}`}
+      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 text-sm font-medium text-brand-800 hover:bg-brand-100"
+    >
+      {formatDate(selectedDay)}
+      <span aria-hidden>×</span>
+    </button>
+  ) : (
+    <select
+      value={monthFilterOn ? "month" : "all"}
+      onChange={(e) => setMonthFilterOn(e.target.value === "month")}
+      aria-label={t("expenses.period")}
+      className={toolbarSelectClass}
+    >
+      <option value="month">{calMonth.toLocaleDateString(locale, { month: "long", year: "numeric" })}</option>
+      <option value="all">{t("expenses.allMonths")}</option>
+    </select>
   );
 
   return (
@@ -697,7 +691,6 @@ export default function ExpensesPage() {
       <div className="flex-1 flex flex-col min-w-0">
         <AdminPageHeader
           title={t("expenses.title")}
-          subtitle={t("expenses.subtitle")}
           data={exportAllExpenses}
           filename="expenses"
           onImport={async (rows) => {
@@ -733,7 +726,7 @@ export default function ExpensesPage() {
           addLabel={t("expenses.addExpense")}
           actions={[
             { key: "lists", label: "Categories & suppliers", icon: <FaListUl />, onClick: () => setListsOpen(true) },
-            { key: "analytics", label: "View analytics", icon: <FaDollarSign />, href: "/admin/expenses/analytics" },
+            { key: "analytics", label: t("expenses.viewAnalytics"), icon: <FaDollarSign />, href: "/admin/expenses/analytics" },
           ]}
         />
 
@@ -742,37 +735,27 @@ export default function ExpensesPage() {
             <LoadingSpinner />
           ) : (<>
           {/* Stats */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-6 mb-6 md:mb-8">
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 md:mb-8 md:max-w-xl">
             <StatsCard
               icon={FaMoneyBillWave}
-              iconBgClass="bg-blue-100"
-              iconColorClass="text-blue-600"
+              tone="neutral"
               value={formatAmount(totalAmount)}
               label={t("expenses.totalThisMonth")}
             />
             <StatsCard
-              icon={FaCheckCircle}
-              iconBgClass="bg-green-100"
-              iconColorClass="text-green-600"
-              value={formatAmount(totalPaid)}
-              label={t("expenses.paid")}
-            />
-            <StatsCard
               icon={FaClock}
-              iconBgClass="bg-yellow-100"
-              iconColorClass="text-yellow-600"
+              tone="neutral"
               value={formatAmount(totalRemaining)}
-              label={t("expenses.remaining")}
+              label={t("expenses.stillToPay")}
             />
           </div>
 
           <div className="flex flex-col gap-4 md:flex-row md:gap-8">
-          <SectionMenu label="Expenses" items={menuItems} current={view} onChange={showView} />
+          <SectionMenu label={t("expenses.title")} items={menuItems} current={view} onChange={showView} />
           <div className="min-w-0 flex-1">
 
           {view === "repeating" && (<>
-            <SectionHeading title="Repeating" text="Rent, salaries and other bills that come back: each due one is added to To pay by itself." />
-            <div className="mt-5" />
+            <SectionTitle title={t("expenses.sectionRepeating")} />
             <RemindersPanel
               categories={categories}
               suppliers={suppliers}
@@ -786,20 +769,23 @@ export default function ExpensesPage() {
 
           {view === "to_pay" && (
             <div className="space-y-3">
-              <SectionHeading title="To pay" text={`Every bill not fully paid, oldest first: ${formatAmount(toPayTotal)} to pay.`} />
+              <SectionTitle
+                title={t("expenses.sectionToPay")}
+                aside={<span className="text-sm font-semibold tabular-nums text-ink-900">{formatAmount(toPayTotal)}</span>}
+              />
               {toPayList.loading && toPay.length === 0 ? (
                 <LoadingSpinner />
               ) : toPay.length === 0 ? (
-                <EmptyState icon={FaCheckCircle} title="Nothing to pay" description="Every bill the clinic received is paid." />
+                <EmptyState icon={FaCheckCircle} title={t("expenses.nothingToPay")} />
               ) : (
-                <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-100 bg-white">
+                <ul className="divide-y divide-ink-100 overflow-hidden rounded-lg border border-ink-200 bg-white">
                   {toPay.map((e) => (
                     <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
                       <span className="w-24 shrink-0 text-sm text-gray-600">{formatDate(e.date)}</span>
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-gray-900">
                           {e.description}
-                          {e.reminder && <FaBell className="ms-2 inline text-xs text-amber-500" title={`Repeating: ${e.reminder.title}`} />}
+                          {e.reminder && <FaBell className="ms-2 inline text-xs text-ink-400" title={`Repeating: ${e.reminder.title}`} />}
                         </p>
                         <p className="text-xs text-gray-500">
                           <span className="font-mono">{e.number}</span>
@@ -808,7 +794,7 @@ export default function ExpensesPage() {
                           {e.amount === 0 && " · enter the amount from the bill"}
                         </p>
                       </div>
-                      <span className="text-sm font-semibold tabular-nums text-red-600">{formatAmount(e.remaining)}</span>
+                      <span className="text-sm font-semibold tabular-nums text-ink-900">{formatAmount(e.remaining)}</span>
                       <div className="flex gap-2">
                         {can("expenses:edit") && e.amount === 0 && (
                           <Button size="sm" variant="outline" onClick={() => handleOpenEdit(e)}>
@@ -828,8 +814,7 @@ export default function ExpensesPage() {
           )}
 
           {view === "calendar" && (<>
-            <SectionHeading title="Calendar" text="What each day cost. Click a day to open its expenses." />
-            <div className="mt-5" />
+            <SectionTitle title={t("expenses.sectionCalendar")} />
           <div className="grid gap-6 2xl:grid-cols-3">
             <MonthCalendar
               className="2xl:col-span-2"
@@ -853,14 +838,14 @@ export default function ExpensesPage() {
                 count: (n) => `${n} ${t("expenses.expensesCount")}`,
               }}
               aside={
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-xl bg-emerald-50 px-3 py-2">
-                    <p className="text-[10px] uppercase tracking-wide text-emerald-700/70">{t("expenses.paid")}</p>
-                    <p className="text-sm font-semibold tabular-nums text-emerald-700">{formatAmount(monthPaid)}</p>
+                <div className="grid grid-cols-2 divide-x divide-ink-200 rounded-lg border border-ink-200 py-2 [&>div]:px-3">
+                  <div>
+                    <p className="text-xs text-ink-500">{t("expenses.paid")}</p>
+                    <p className="text-sm font-semibold tabular-nums text-ink-900">{formatAmount(monthPaid)}</p>
                   </div>
-                  <div className={`rounded-xl px-3 py-2 ${monthRemaining > 0 ? "bg-red-50" : "bg-gray-50"}`}>
-                    <p className={`text-[10px] uppercase tracking-wide ${monthRemaining > 0 ? "text-red-700/70" : "text-gray-400"}`}>{t("expenses.remaining")}</p>
-                    <p className={`text-sm font-semibold tabular-nums ${monthRemaining > 0 ? "text-red-700" : "text-gray-500"}`}>{formatAmount(monthRemaining)}</p>
+                  <div>
+                    <p className="text-xs text-ink-500">{t("expenses.remaining")}</p>
+                    <p className={`text-sm font-semibold tabular-nums ${monthRemaining > 0 ? "text-brick-700" : "text-ink-900"}`}>{formatAmount(monthRemaining)}</p>
                   </div>
                 </div>
               }
@@ -872,7 +857,7 @@ export default function ExpensesPage() {
               locale={locale}
               title={t("expenses.monthlyTotals")}
               subtitle={t("expenses.last12Months")}
-              color="#eb6834"
+              color="var(--color-clay-500)"
               formatter={formatAmount}
             />
           </div>
@@ -880,8 +865,7 @@ export default function ExpensesPage() {
           </>)}
 
           {view === "all" && (<>
-          <SectionHeading title="All expenses" text="Every supplier bill and expense, with what was paid on it." />
-          <div className="mt-5" />
+          <SectionTitle title={t("expenses.sectionAll")} />
           <ListToolbar
             search={{ value: searchQuery, onChange: setSearchQuery, placeholder: "Search by description, EX number, supplier or bill number" }}
             shown={list.total}
@@ -890,64 +874,73 @@ export default function ExpensesPage() {
             hasActiveFilters={hasExpenseFilters}
             onClear={clearExpenseFilters}
             clearLabel={t("common.clearFilters")}
-            groups={[
-              {
-                key: "category",
-                label: t("expenses.category"),
-                variant: "chips",
-                value: selectedCategory,
-                onChange: setSelectedCategory,
-                options: categoryFilterValues.map((cat) => ({ value: cat, label: cat === "All" ? t("expenses.all") : categoryLabel(cat), count: expenseCategoryCounts[cat] ?? 0 })),
-              },
-              {
-                key: "status",
-                variant: "segmented",
-                value: selectedExpenseStatus,
-                onChange: (v) => setSelectedExpenseStatus(v as "all" | ExpenseStatus),
-                options: [
-                  { value: "all", label: t("common.all"), count: expenseStatusCounts.all },
-                  { value: "pending", label: t("expenses.pendingBadge"), count: expenseStatusCounts.pending, dot: "bg-amber-500" },
-                  { value: "partial", label: t("expenses.partialBadge"), count: expenseStatusCounts.partial, dot: "bg-blue-500" },
-                  { value: "paid", label: t("expenses.paidBadge"), count: expenseStatusCounts.paid, dot: "bg-emerald-500" },
-                ],
-              },
-            ]}
+            trailing={
+              <>
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  aria-label={t("expenses.category")}
+                  className={toolbarSelectClass}
+                >
+                  {categoryFilterValues.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat === "All" ? t("expenses.allCategories") : categoryLabel(cat)}
+                    </option>
+                  ))}
+                </select>
+                {periodControl}
+                <SegmentedFilter
+                  label={t("common.status")}
+                  value={selectedExpenseStatus}
+                  onChange={setSelectedExpenseStatus}
+                  options={[
+                    { value: "all", label: t("common.all") },
+                    { value: "pending", label: t("expenses.pendingBadge"), count: expenseStatusCounts.pending },
+                    { value: "partial", label: t("expenses.partialBadge"), count: expenseStatusCounts.partial },
+                    { value: "paid", label: t("expenses.paidBadge") },
+                  ]}
+                />
+              </>
+            }
           />
 
-          <PeriodLine />
-
           {/* Table */}
-          <div ref={tableRef} className="scroll-mt-28 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div ref={tableRef} className="scroll-mt-28 overflow-hidden rounded-lg border border-ink-200 bg-white">
             {filteredExpenses.length === 0 ? (
               <ListGap list={list} what="the expenses">
                 <EmptyState
                   icon={FaReceipt}
-                  title={t("expenses.noExpenses")}
-                  description={t("expenses.noExpensesDesc")}
+                  title={
+                    narrowed
+                      ? t("expenses.noExpensesMatch")
+                      : monthFilterOn
+                        ? `${t("expenses.noExpensesMonth")}.`
+                        : t("expenses.noExpenses")
+                  }
+                  action={
+                    narrowed ? (
+                      <Button variant="outline" onClick={clearExpenseFilters}>{t("common.clearFilters")}</Button>
+                    ) : can("expenses:create") ? (
+                      <Button onClick={handleOpenAdd}>{t("expenses.addExpense")}</Button>
+                    ) : undefined
+                  }
                 />
-                {hasExpenseFilters && (
-                  <div className="-mt-6 pb-10 text-center">
-                    <button type="button" onClick={clearExpenseFilters} className="text-sm font-medium text-brand hover:underline">
-                      {t("common.clearFilters")}
-                    </button>
-                  </div>
-                )}
               </ListGap>
             ) : (
               <div className="overflow-x-auto">
                 <table className="table-cards w-full">
-                  <thead className="bg-gray-50/80 border-b border-gray-200">
+                  <thead className="border-b border-ink-200 bg-ink-50/80">
                     <tr>
-                      <th className="py-3 px-5 text-start text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("expenses.date")}</th>
-                      <th className="py-3 px-5 text-start text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("expenses.description")}</th>
-                      <th className="py-3 px-5 text-start text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("expenses.category")}</th>
-                      <th className="py-3 px-5 text-end text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("expenses.amount")}</th>
-                      <th className="py-3 px-5 text-end text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("expenses.balance")}</th>
-                      <th className="py-3 px-5 text-center text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("common.status")}</th>
-                      <th className="py-3 px-5 text-center text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("common.actions")}</th>
+                      <th className="py-3 px-5 text-start text-xs font-medium text-ink-500">{t("expenses.date")}</th>
+                      <th className="py-3 px-5 text-start text-xs font-medium text-ink-500">{t("expenses.description")}</th>
+                      <th className="py-3 px-5 text-start text-xs font-medium text-ink-500">{t("expenses.category")}</th>
+                      <th className="py-3 px-5 text-end text-xs font-medium text-ink-500">{t("expenses.amount")}</th>
+                      <th className="py-3 px-5 text-end text-xs font-medium text-ink-500">{t("expenses.balance")}</th>
+                      <th className="py-3 px-5 text-center text-xs font-medium text-ink-500">{t("common.status")}</th>
+                      <th className="py-3 px-5 text-center text-xs font-medium text-ink-500">{t("common.actions")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 stagger">
+                  <tbody className="divide-y divide-ink-100">
                     {filteredExpenses.map((expense) => (
                       <tr key={expense.id} className="transition-colors hover:bg-gray-50/80">
                         <td className="py-3.5 px-5 text-sm text-gray-600">
@@ -960,7 +953,7 @@ export default function ExpensesPage() {
                               <FaPaperclip className="ms-2 inline text-xs text-gray-400" title={`${expense.attachmentsCount} file(s)`} />
                             )}
                             {expense.reminder && (
-                              <FaBell className="ms-1 inline text-xs text-amber-500" title={`Repeating: ${expense.reminder.title}`} />
+                              <FaBell className="ms-1 inline text-xs text-ink-400" title={`Repeating: ${expense.reminder.title}`} />
                             )}
                           </p>
                           <p className="text-xs text-gray-500">
@@ -970,18 +963,18 @@ export default function ExpensesPage() {
                           </p>
                         </td>
                         <td className="py-3.5 px-5">
-                          <span className="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full">
+                          <span className="text-sm text-ink-700">
                             {categoryLabel(expense.category)}
                           </span>
                         </td>
                         <td className="py-3.5 px-5 text-right rtl:text-left">
-                          <span className="font-semibold text-gray-900">{formatAmount(expense.amount)}</span>
+                          <span className="font-medium tabular-nums text-ink-900">{formatAmount(expense.amount)}</span>
                         </td>
                         <td className="py-3.5 px-5 text-right rtl:text-left">
-                          <p className="text-xs text-green-700">
+                          <p className="text-xs tabular-nums text-ink-500">
                             {t("expenses.amountPaid")}: {formatAmount(expense.amountPaid)}
                           </p>
-                          <p className={`text-sm font-semibold ${expense.remaining > 0 ? "text-red-600" : "text-gray-400"}`}>
+                          <p className={`text-sm tabular-nums ${expense.remaining > 0 ? "font-medium text-brick-700" : "text-ink-500"}`}>
                             {t("expenses.remaining")}: {formatAmount(expense.remaining)}
                           </p>
                         </td>

@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { FaImage } from "react-icons/fa";
-import { Card, CardBody } from "@/components/ui/Card";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { Button } from "@/components/ui/button";
 import { ReadOnlyNote } from "@/components/settings/SettingsSection";
@@ -83,8 +82,7 @@ export function ClinicDetailsForm({
   };
 
   return (
-    <Card>
-      <CardBody>
+    <div>
         {!canEdit && (
           <div className="mb-4">
             <ReadOnlyNote>{t("settings.readOnly")}</ReadOnlyNote>
@@ -137,15 +135,14 @@ export function ClinicDetailsForm({
             </FormField>
           </fieldset>
           {canEdit && (
-            <div className="mt-5 flex justify-end border-t border-ink-200/70 pt-4">
+            <div className="mt-5 flex justify-end border-t border-ink-200 pt-4">
               <Button type="submit" disabled={saving || !form.name.trim()}>
                 {saving ? t("common.saving") : t("settings.saveChanges")}
               </Button>
             </div>
           )}
         </form>
-      </CardBody>
-    </Card>
+    </div>
   );
 }
 
@@ -203,8 +200,7 @@ export function LocationForm({
   return (
     <div className="flex flex-col gap-5">
       {!canEdit && <ReadOnlyNote>{t("settings.readOnly")}</ReadOnlyNote>}
-      <Card>
-        <CardBody>
+      <section>
           <form onSubmit={save}>
             <fieldset disabled={!canEdit || saving} className="flex flex-col gap-4">
               <FormField label={t("settings.address")}>
@@ -225,20 +221,18 @@ export function LocationForm({
               </FormField>
             </fieldset>
             {canEdit && (
-              <div className="mt-5 flex justify-end border-t border-ink-200/70 pt-4">
+              <div className="mt-5 flex justify-end border-t border-ink-200 pt-4">
                 <Button type="submit" disabled={saving}>
                   {saving ? t("common.saving") : t("settings.saveChanges")}
                 </Button>
               </div>
             )}
           </form>
-        </CardBody>
-      </Card>
+      </section>
 
-      <Card>
-        <CardBody>
+      <section className="border-t border-ink-200 pt-5">
           <div className="flex flex-wrap items-center gap-5">
-            <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-ink-200 bg-ink-50">
+            <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-ink-200 bg-ink-50">
               {profile.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={profile.logo_url} alt={t("settings.logo")} className="max-h-full max-w-full object-contain" />
@@ -278,8 +272,7 @@ export function LocationForm({
               )}
             </div>
           </div>
-        </CardBody>
-      </Card>
+      </section>
     </div>
   );
 }

@@ -2,22 +2,18 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { FaCheck, FaEye, FaEyeSlash } from "react-icons/fa";
+import { Eye, EyeOff } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/button";
+import { fieldClass } from "@/components/ui/input";
+import { ErrorNote } from "@/components/console/ErrorNote";
+import { meetsPasswordRules, PasswordRules } from "@/components/console/PasswordRules";
 import { ApiError, post } from "@/lib/api";
 import { session, type PlatformUser } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
-/** The rules the API enforces (backend auth/dto/password-policy.ts), shown as they are met. */
-const RULES: { label: string; test: (password: string) => boolean }[] = [
-  { label: "At least 8 characters", test: (p) => p.length >= 8 },
-  { label: "An uppercase letter", test: (p) => /[A-Z]/.test(p) },
-  { label: "A lowercase letter", test: (p) => /[a-z]/.test(p) },
-  { label: "A digit", test: (p) => /\d/.test(p) },
-];
-
-const INPUT =
-  "block h-11 w-full rounded-xl border border-ink-200 bg-white px-4 text-[15px] text-ink-900 placeholder:text-ink-400 transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10";
+const INPUT = fieldClass;
+const LABEL = "mb-1.5 block text-[13px] font-medium text-ink-700";
 
 const FORM_ID = "change-password-form";
 
@@ -38,7 +34,7 @@ export function ChangePasswordModal({ isOpen, onClose }: { isOpen: boolean; onCl
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const rulesMet = RULES.every((r) => r.test(next));
+  const rulesMet = meetsPasswordRules(next);
   const matches = confirm.length > 0 && next === confirm;
   const differs = next.length === 0 || next !== current;
   const canSend = current.length > 0 && rulesMet && matches && differs && !saving;
@@ -115,36 +111,22 @@ export function ChangePasswordModal({ isOpen, onClose }: { isOpen: boolean; onCl
       }
       maxWidth="max-w-md"
       footer={
-        <div className="flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onCodeStep ? back : close}
-            className="press h-11 rounded-xl px-5 text-sm font-semibold text-ink-600 hover:bg-ink-100"
-          >
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onCodeStep ? back : close}>
             {onCodeStep ? "Back" : "Cancel"}
-          </button>
-          <button
-            type="submit"
-            form={FORM_ID}
-            disabled={onCodeStep ? !canSave : !canSend}
-            className="press flex h-11 items-center gap-2 rounded-xl bg-ink-950 px-5 text-sm font-semibold text-white hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {saving && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
+          </Button>
+          <Button type="submit" form={FORM_ID} disabled={onCodeStep ? !canSave : !canSend}>
             {onCodeStep ? (saving ? "Saving…" : "Change password") : saving ? "Sending…" : "Email me a code"}
-          </button>
+          </Button>
         </div>
       }
     >
       <form id={FORM_ID} onSubmit={submit} className="space-y-4">
-        {error && (
-          <p role="alert" className="rounded-xl border border-brick-200 bg-brick-50 px-4 py-3 text-sm text-brick-700">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNote message={error} />}
 
         {onCodeStep ? (
           <div>
-            <label htmlFor="password-code" className="mb-1.5 block text-sm font-medium text-ink-700">
+            <label htmlFor="password-code" className={LABEL}>
               Code from your email
             </label>
             <input
@@ -158,9 +140,9 @@ export function ChangePasswordModal({ isOpen, onClose }: { isOpen: boolean; onCl
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               placeholder="123456"
-              className={cn(INPUT, "text-center font-mono text-xl tracking-[0.5em]")}
+              className={cn(INPUT, "h-11 text-center font-mono text-xl tracking-[0.5em]")}
             />
-            <p className="mt-2.5 text-xs text-ink-500">
+            <p className="mt-2 text-xs text-ink-500">
               Sent to <span className="font-medium text-ink-700">{sentTo}</span>. It works for 15 minutes.{" "}
               <button
                 type="button"
@@ -176,7 +158,7 @@ export function ChangePasswordModal({ isOpen, onClose }: { isOpen: boolean; onCl
           <>
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label htmlFor="current-password" className="text-sm font-medium text-ink-700">
+                <label htmlFor="current-password" className="text-[13px] font-medium text-ink-700">
                   Current password
                 </label>
                 <button
@@ -185,7 +167,7 @@ export function ChangePasswordModal({ isOpen, onClose }: { isOpen: boolean; onCl
                   aria-pressed={show}
                   className="flex items-center gap-1.5 text-xs font-medium text-ink-500 hover:text-ink-900"
                 >
-                  {show ? <FaEyeSlash aria-hidden /> : <FaEye aria-hidden />}
+                  {show ? <EyeOff aria-hidden className="size-3.5" /> : <Eye aria-hidden className="size-3.5" />}
                   {show ? "Hide passwords" : "Show passwords"}
                 </button>
               </div>
@@ -201,7 +183,7 @@ export function ChangePasswordModal({ isOpen, onClose }: { isOpen: boolean; onCl
             </div>
 
             <div>
-              <label htmlFor="new-password" className="mb-1.5 block text-sm font-medium text-ink-700">
+              <label htmlFor="new-password" className={LABEL}>
                 New password
               </label>
               <input
@@ -214,34 +196,14 @@ export function ChangePasswordModal({ isOpen, onClose }: { isOpen: boolean; onCl
                 aria-describedby="password-rules"
                 className={INPUT}
               />
-              <ul id="password-rules" className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
-                {RULES.map((rule) => {
-                  const met = rule.test(next);
-                  return (
-                    <li
-                      key={rule.label}
-                      className={cn("flex items-center gap-1.5 text-xs", met ? "text-leaf-700" : "text-ink-400")}
-                    >
-                      <span
-                        className={cn(
-                          "flex size-4 items-center justify-center rounded-full transition-colors",
-                          met ? "bg-leaf-500 text-white" : "bg-ink-100",
-                        )}
-                      >
-                        {met && <FaCheck className="text-[8px]" aria-hidden />}
-                      </span>
-                      {rule.label}
-                    </li>
-                  );
-                })}
-              </ul>
+              <PasswordRules password={next} id="password-rules" />
               {!differs && (
                 <p className="mt-2 text-xs text-brick-600">Choose a password different from the current one.</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-medium text-ink-700">
+              <label htmlFor="confirm-password" className={LABEL}>
                 Confirm new password
               </label>
               <input

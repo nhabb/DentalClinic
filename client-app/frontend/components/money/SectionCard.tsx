@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 export function SectionCard({
   id,
   title,
-  icon,
   meta,
   acts,
   children,
@@ -19,6 +18,7 @@ export function SectionCard({
 }: {
   id: string;
   title: string;
+  /** Kept for callers; the heading carries no icon. */
   icon?: ReactNode;
   /** A line of small print after the title: counts, dates, a state. */
   meta?: ReactNode;
@@ -31,15 +31,11 @@ export function SectionCard({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={cn("scroll-mt-24 rounded-2xl border border-ink-200 bg-card", className)}
+      className={cn("scroll-mt-24 rounded-lg border border-ink-200 bg-card", className)}
     >
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ink-100 px-5 py-3">
         <div className="min-w-0 flex-1">
-          <h2
-            id={`${id}-title`}
-            className="flex items-center gap-2 font-display text-base font-bold text-ink-900"
-          >
-            {icon && <span className="text-brand">{icon}</span>}
+          <h2 id={`${id}-title`} className="text-base font-semibold text-ink-900">
             {title}
           </h2>
           {meta && <p className="mt-0.5 text-xs text-ink-500">{meta}</p>}

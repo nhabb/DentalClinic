@@ -24,16 +24,14 @@ const cameraIconSize: Record<string, string> = {
   xl: "text-base",
 };
 
-/* A patient list is far easier to scan when the initials bubbles are not all
- * the same colour. The tone is derived from the name, so the same person keeps
- * the same colour on every screen. All five sit at the 600 level, so white
- * initials stay legible on each. */
+/* A list is easier to scan when the initials are not all on the same fill.
+ * The tone is derived from the name, so the same person keeps it on every
+ * screen. Flat, quiet tints only: the status colours (leaf, honey, brick)
+ * are left for status. */
 const TONES = [
-  "from-brand-500 to-brand-700",
-  "from-clay-500 to-clay-700",
-  "from-honey-500 to-honey-700",
-  "from-leaf-500 to-leaf-700",
-  "from-brick-400 to-brick-600",
+  "bg-brand-100 text-brand-800",
+  "bg-clay-100 text-clay-800",
+  "bg-ink-200 text-ink-800",
 ];
 
 function toneFor(name: string) {
@@ -67,17 +65,16 @@ export function Avatar({ name, size = "lg", src, onUpload }: AvatarProps) {
 
   const baseClass = cn(
     sizeClasses[size],
-    "relative shrink-0 overflow-hidden rounded-full font-bold text-white",
-    "ring-2 ring-white/70 shadow-sm",
+    "relative shrink-0 overflow-hidden rounded-full font-semibold",
     "flex items-center justify-center select-none",
   );
 
-  const gradient = cn("bg-gradient-to-br", toneFor(name));
+  const tone = toneFor(name);
 
   const content = src ? (
     <img src={src} alt={name} className="size-full object-cover" />
   ) : (
-    <span className="tracking-wide">{getInitials(name)}</span>
+    <span>{getInitials(name)}</span>
   );
 
   if (onUpload) {
@@ -86,7 +83,7 @@ export function Avatar({ name, size = "lg", src, onUpload }: AvatarProps) {
         role="button"
         tabIndex={0}
         aria-label="Change profile photo"
-        className={cn(baseClass, "group cursor-pointer", !src && gradient)}
+        className={cn(baseClass, "group cursor-pointer", !src && tone)}
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -110,5 +107,5 @@ export function Avatar({ name, size = "lg", src, onUpload }: AvatarProps) {
     );
   }
 
-  return <div className={cn(baseClass, !src && gradient)}>{content}</div>;
+  return <div className={cn(baseClass, !src && tone)}>{content}</div>;
 }

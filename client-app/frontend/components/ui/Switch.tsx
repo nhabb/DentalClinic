@@ -41,7 +41,7 @@ export function Switch({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(
-          "press relative mt-0.5 inline-flex shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400",
+          "relative mt-0.5 inline-flex shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400",
           track,
           checked ? "bg-leaf-600" : "bg-ink-300",
           disabled && "cursor-not-allowed",

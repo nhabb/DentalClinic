@@ -14,11 +14,11 @@ export function LoadingSpinner({
       aria-live="polite"
       className={cn("flex h-64 flex-col items-center justify-center gap-3", className)}
     >
-      <span className="relative flex size-10 items-center justify-center">
-        <span className="absolute inset-0 rounded-full border-[3px] border-brand-100" />
-        <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-transparent border-t-brand-600" />
+      <span aria-hidden className="relative flex size-6 items-center justify-center">
+        <span className="absolute inset-0 rounded-full border-2 border-ink-200" />
+        <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-ink-600" />
       </span>
-      <span className="text-xs font-medium text-ink-500">{label}</span>
+      <span className="text-[13px] text-ink-500">{label}</span>
     </div>
   );
 }

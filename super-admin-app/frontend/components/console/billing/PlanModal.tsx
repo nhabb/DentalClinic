@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FormField } from "@/components/ui/FormField";
+import { FormField, inputClass } from "@/components/ui/FormField";
 import { ErrorNote } from "@/components/console/ErrorNote";
 import { ApiError, patch, post } from "@/lib/api";
 import type { Interval, Plan } from "@/lib/billing";
@@ -112,7 +112,7 @@ export function PlanModal({
           <select
             value={form.interval}
             onChange={(e) => set("interval", e.target.value)}
-            className="h-10 w-full rounded-xl border border-ink-300 bg-card px-3 text-sm text-ink-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className={inputClass}
           >
             <option value="month">Month(s)</option>
             <option value="year">Year(s)</option>

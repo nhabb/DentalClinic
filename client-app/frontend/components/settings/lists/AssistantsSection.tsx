@@ -63,11 +63,11 @@ export function AssistantsSection({ canRead, canCreate }: { canRead: boolean; ca
   };
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 px-5 py-4">
+    <section className="rounded-lg border border-ink-200 bg-card">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-ink-100 px-5 py-4">
         <div>
-          <h3 className="font-semibold text-gray-900">Assistants</h3>
-          <p className="mt-0.5 text-sm text-gray-500">
+          <h3 className="text-[15px] font-semibold text-ink-900">Assistants</h3>
+          <p className="mt-0.5 text-sm text-ink-500">
             Staff accounts with the Assistant role. They sign in with their own password, see the day, the patients and
             their chart (no money), and can be picked under &ldquo;who did this work&rdquo;.
           </p>
@@ -80,20 +80,20 @@ export function AssistantsSection({ canRead, canCreate }: { canRead: boolean; ca
       </header>
 
       {!canRead ? (
-        <p className="px-5 py-4 text-sm text-gray-500">Your role cannot see the staff list.</p>
+        <p className="px-5 py-4 text-sm text-ink-500">Your role cannot see the staff list.</p>
       ) : staff === null ? (
-        <p className="px-5 py-4 text-sm text-gray-500">Loading…</p>
+        <p className="px-5 py-4 text-sm text-ink-500">Loading…</p>
       ) : staff.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-gray-500">No assistants yet.</p>
+        <p className="px-5 py-4 text-sm text-ink-500">No assistants yet.</p>
       ) : (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-ink-100">
           {staff.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5">
               <span className="min-w-[200px] flex-1 text-sm">
-                <span className="font-medium text-gray-900">
+                <span className="font-medium text-ink-900">
                   {[p.first_name, p.last_name].filter(Boolean).join(" ")}
                 </span>
-                <span className="block text-xs text-gray-500">{p.email}</span>
+                <span className="block text-xs text-ink-500">{p.email}</span>
               </span>
               {!p.is_active && <Badge tone="neutral">Inactive</Badge>}
             </li>
@@ -104,10 +104,10 @@ export function AssistantsSection({ canRead, canCreate }: { canRead: boolean; ca
       {canRead && (
         <Link
           href="/admin/roles"
-          className="group flex items-center gap-2 border-t border-gray-100 px-5 py-2.5 text-xs font-medium text-brand-700"
+          className="group flex items-center gap-2 border-t border-ink-100 px-5 py-2.5 text-xs font-medium text-brand-700"
         >
           What assistants may do, deactivating one, and every other staff account: Roles &amp; access
-          <FaChevronRight className="size-2.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
+          <FaChevronRight className="size-2.5 rtl:rotate-180" />
         </Link>
       )}
 

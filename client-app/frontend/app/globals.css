@@ -566,7 +566,8 @@
  * Semantic surface tokens (shadcn-compatible)
  * ======================================================================= */
 :root {
-  --radius: 0.875rem;
+  /* 8px: rounded-lg is the app's one card radius (sm 2, md 4, xl 12). */
+  --radius: 0.5rem;
 
   --background:                 var(--p-ink-50);
   --foreground:                 var(--p-ink-900);
@@ -580,8 +581,9 @@
   --secondary-foreground:       var(--p-ink-800);
   --muted:                      var(--p-ink-100);
   --muted-foreground:           var(--p-ink-600);
-  --accent:                     var(--p-clay-100);
-  --accent-foreground:          var(--p-clay-700);
+  /* Hover and range fills of menus and the date picker: a neutral, not a hue. */
+  --accent:                     var(--p-ink-100);
+  --accent-foreground:          var(--p-ink-900);
   --destructive:                var(--p-brick-500);
   --destructive-foreground:     #ffffff;
   --border:                     var(--p-ink-200);
@@ -617,8 +619,8 @@
   --secondary-foreground:       #eef2f9;
   --muted:                      #2e3747;
   --muted-foreground:           #97a6bf;
-  --accent:                     #404c61;
-  --accent-foreground:          #f3d2bc;
+  --accent:                     #2e3747;
+  --accent-foreground:          #eef2f9;
   --destructive:                #dd766a;
   --destructive-foreground:     #131823;
   --border:                     rgba(244, 241, 234, 0.12);
@@ -698,13 +700,14 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Headings carry the display face and a tighter measure. */
+  /* Headings use the body sans, a touch tighter. The serif (--font-display)
+   * is only for the public website, which asks for it with `font-display`.
+   * Arabic letters join, so they keep their natural spacing. */
   h1, h2, h3 {
-    font-family: var(--font-display);
-    letter-spacing: -0.015em;
-  }
-  h4, h5, h6 {
     letter-spacing: -0.01em;
+  }
+  :is(h1, h2, h3, h4, h5, h6):lang(ar) {
+    letter-spacing: normal;
   }
 
   /* One focus ring for the whole app, never removed — only restyled. */
@@ -775,43 +778,28 @@
 }
 
 /* =========================================================================
- * Gradients — same class names the pages already use, new colours
+ * Former gradient helpers. The names stay for any page still using them,
+ * but each is now one flat colour from the theme scales, so it follows dark
+ * mode and the accent.
  * ======================================================================= */
-.gradient-primary {
-  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
+.gradient-primary,
+.gradient-premium,
+.gradient-hero,
+.gradient-auth-card {
+  background: var(--color-brand-600);
 }
 
 .gradient-soft {
-  background:
-    radial-gradient(60rem 30rem at 85% -10%, #faeadf 0%, transparent 60%),
-    radial-gradient(45rem 28rem at 0% 0%, #eff6ff 0%, transparent 55%),
-    linear-gradient(180deg, #f7f9fd 0%, #eef2f9 100%);
-}
-
-.gradient-premium {
-  background: linear-gradient(135deg, #1d4ed8 0%, #b85e2f 100%);
-}
-
-.gradient-hero {
-  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 55%, #deaf36 100%);
+  background: var(--color-ink-50);
 }
 
 .gradient-auth-bg {
-  background:
-    radial-gradient(50rem 40rem at 15% 10%, rgba(96, 165, 250, 0.35) 0%, transparent 60%),
-    radial-gradient(45rem 35rem at 90% 85%, rgba(210, 118, 60, 0.28) 0%, transparent 60%),
-    linear-gradient(145deg, #1e3a8a 0%, #1d4ed8 45%, #172554 100%);
+  background: var(--color-brand-900);
 }
 
-.gradient-auth-card {
-  background: linear-gradient(140deg, #1d4ed8 0%, #2563eb 55%, #3b82f6 100%);
-}
-
-/* A hairline of texture for large flat panels — keeps big empty
- * areas from reading as a dead screen without adding visual noise. */
+/* Kept as a no-op: big flat panels stay flat. */
 .surface-grain {
-  background-image: radial-gradient(rgb(30 37 51 / 0.022) 1px, transparent 1px);
-  background-size: 18px 18px;
+  background-image: none;
 }
 
 /* =========================================================================
@@ -885,8 +873,9 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* Pages no longer rise in: the content is simply there. */
 .animate-fadeIn {
-  animation: fade-up 0.5s var(--ease-smooth) both;
+  animation: none;
 }
 
 @layer utilities {
@@ -900,32 +889,19 @@
     text-wrap: pretty;
   }
 
-  /* Stagger a list without writing a delay per child:
-   *   <ul class="stagger"> … </ul>  */
+  /* `stagger` used to make list rows rise in one after another. Lists now
+   * appear at once; the class is kept so pages that still carry it are
+   * unaffected. */
   .stagger > * {
-    animation: fade-up 0.45s var(--ease-smooth) both;
+    animation: none;
   }
-  .stagger > *:nth-child(1)  { animation-delay: 0ms; }
-  .stagger > *:nth-child(2)  { animation-delay: 45ms; }
-  .stagger > *:nth-child(3)  { animation-delay: 90ms; }
-  .stagger > *:nth-child(4)  { animation-delay: 135ms; }
-  .stagger > *:nth-child(5)  { animation-delay: 180ms; }
-  .stagger > *:nth-child(6)  { animation-delay: 225ms; }
-  .stagger > *:nth-child(7)  { animation-delay: 270ms; }
-  .stagger > *:nth-child(8)  { animation-delay: 315ms; }
-  .stagger > *:nth-child(n+9) { animation-delay: 360ms; }
 
-  /* Lift on hover, settle on press. The 1px translate is deliberate —
-   * anything larger makes dense tables feel wobbly. */
+  /* A clickable surface answers the pointer with its border, not by lifting. */
   .hover-lift {
-    transition: transform 0.2s var(--ease-smooth), box-shadow 0.2s var(--ease-smooth);
+    transition: border-color 0.15s var(--ease-smooth), background-color 0.15s var(--ease-smooth);
   }
   .hover-lift:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lift);
-  }
-  .hover-lift:active {
-    transform: translateY(0);
+    border-color: var(--color-ink-300);
   }
 
   .press {
@@ -1161,49 +1137,17 @@
 }
 
 /* =========================================================================
- * Marketing page (components/marketing)
+ * Public website and sign-in pages (components/marketing, components/auth,
+ * components/legal): everything under `.marketing`
  * ======================================================================= */
 /* Arabic: Fraunces and Jakarta carry no Arabic glyphs, and the negative
  * tracking of the headings breaks joined letters. Covers the whole page in
- * Arabic and any Arabic sample on the other languages. */
+ * Arabic and any Arabic sample on the other languages. The website is still:
+ * nothing on it animates by itself, so it needs no keyframes of its own. */
 .marketing:lang(ar),
 .marketing :lang(ar) {
   font-family: var(--font-arabic-stack), var(--font-sans);
   letter-spacing: 0;
-}
-
-@keyframes mk-float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -8px; }
-}
-@keyframes mk-rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-.mk-float { animation: mk-float 7s ease-in-out infinite; }
-.mk-rise { animation: mk-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-@media (prefers-reduced-motion: reduce) {
-  .mk-float, .mk-rise { animation: none; }
-}
-
-/* Scroll reveal. Only elements below the fold are hidden, by script, so the
- * page never flashes and reads fine without JavaScript (MarketingPage). */
-.mk-hidden { opacity: 0; transform: translateY(28px); }
-.mk-reveal-in {
-  opacity: 1;
-  transform: none;
-  transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-/* The product tour's timer: the bar fills, and its animationend advances. */
-@keyframes mk-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.mk-progress { transform-origin: left; animation: mk-progress var(--mk-duration, 7s) linear forwards; }
-[dir="rtl"] .mk-progress { transform-origin: right; }
-.mk-paused .mk-progress { animation-play-state: paused; }
-
-@media (prefers-reduced-motion: reduce) {
-  .mk-hidden { opacity: 1; transform: none; }
-  .mk-progress { animation: none; transform: scaleX(1); }
 }
 
 /* =========================================================================
@@ -1248,12 +1192,10 @@
     max-width: 45%;
     padding-inline-end: 0.75rem;
     text-align: start;
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 400;
     line-height: 1.6rem;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    color: var(--color-ink-400);
+    color: var(--color-ink-500);
   }
   /* A cell laid out as a row (an avatar and a name, a status and a date) lines up on the right like text does. */
   table.table-cards tbody td > :is(.flex, .inline-flex) {

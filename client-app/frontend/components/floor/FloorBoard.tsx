@@ -24,6 +24,7 @@ import {
 import { CheckInModal } from "@/components/floor/CheckInModal";
 import { MoveVisitModal, type PendingMove } from "@/components/floor/MoveVisitModal";
 import { VisitDrawer } from "@/components/floor/VisitDrawer";
+import { FigureLine } from "@/components/appointments/FigureLine";
 import {
   ROOM_KIND_ICON,
   VISIT_STATUS_TONE,
@@ -105,7 +106,7 @@ export function FloorBoard() {
 
   if (!board) {
     return error ? (
-      <p className="rounded-xl bg-brick-50 px-4 py-3 text-sm text-brick-700">{error}</p>
+      <p className="rounded-lg bg-brick-50 px-4 py-3 text-sm text-brick-700">{error}</p>
     ) : (
       <p className="py-16 text-center text-sm text-ink-400">Loading the rooms board…</p>
     );
@@ -151,8 +152,8 @@ export function FloorBoard() {
           void dropOn(place, e.dataTransfer.getData("text/plain"));
         }}
         className={cn(
-          "flex w-64 shrink-0 flex-col rounded-2xl border p-2.5 transition-colors",
-          dropTarget === place ? "border-brand-400 bg-brand-50/60" : "border-ink-100 bg-ink-50/60",
+          "flex w-64 shrink-0 flex-col rounded-lg border p-2.5 transition-colors",
+          dropTarget === place ? "border-brand-400 bg-brand-50/60" : "border-ink-200 bg-ink-50/60",
         )}
       >
         <header className="mb-2 flex items-center justify-between gap-2 px-1">
@@ -188,7 +189,7 @@ export function FloorBoard() {
             />
           ))}
           {visits.length === 0 && (
-            <p className="rounded-xl border border-dashed border-ink-200 px-3 py-6 text-center text-xs text-ink-400">
+            <p className="rounded-md border border-dashed border-ink-200 px-3 py-6 text-center text-xs text-ink-500">
               {isRoom ? "Nobody here" : "Nobody waiting"}
             </p>
           )}
@@ -214,22 +215,15 @@ export function FloorBoard() {
             ))}
           </select>
         )}
-        <dl className="flex flex-wrap items-center gap-2 text-xs">
-          {(
-            [
-              ["Waiting", figures.waiting],
-              ["In rooms", figures.inRooms],
-              ["Done today", figures.done],
-              ["Average wait", figures.averageWait === null ? "—" : durationWords(figures.averageWait)],
-              ["Average visit", figures.averageStay === null ? "—" : durationWords(figures.averageStay)],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-ink-100 bg-white px-3 py-1.5">
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-ink-400">{label}</dt>
-              <dd className="font-semibold tabular-nums text-ink-900">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <FigureLine
+          items={[
+            { label: "Waiting", value: figures.waiting },
+            { label: "In rooms", value: figures.inRooms },
+            { label: "Done today", value: figures.done },
+            { label: "Average wait", value: figures.averageWait === null ? "—" : durationWords(figures.averageWait) },
+            { label: "Average visit", value: figures.averageStay === null ? "—" : durationWords(figures.averageStay) },
+          ]}
+        />
         <div className="ms-auto flex items-center gap-3">
           {loadedAt && <span className="text-xs text-ink-400">Updated {clock(loadedAt)}</span>}
           {canEdit && (
@@ -240,10 +234,10 @@ export function FloorBoard() {
         </div>
       </div>
 
-      {error && <p className="rounded-xl bg-brick-50 px-4 py-3 text-sm text-brick-700">{error}</p>}
+      {error && <p className="rounded-lg bg-brick-50 px-4 py-3 text-sm text-brick-700">{error}</p>}
 
       {board.rooms.length === 0 && (
-        <p className="rounded-xl bg-honey-50 px-4 py-3 text-sm text-honey-900">
+        <p className="rounded-lg bg-honey-50 px-4 py-3 text-sm text-honey-900">
           This branch has no rooms yet.{" "}
           <Link href="/admin/settings/lists?tab=rooms" className="font-semibold underline">
             Add rooms in Settings
@@ -279,7 +273,7 @@ export function FloorBoard() {
       </div>
 
       {finished.length > 0 && (
-        <section className="rounded-2xl border border-ink-100 bg-white">
+        <section className="rounded-lg border border-ink-200 bg-white">
           <button
             type="button"
             onClick={() => setShowDone((v) => !v)}
@@ -380,7 +374,7 @@ function VisitCard({
       }}
       title={canEdit ? "Drag to another room, or open for its steps" : undefined}
       className={cn(
-        "rounded-xl border border-ink-100 bg-white p-3 shadow-sm transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
+        "rounded-lg border border-ink-200 bg-white p-3 transition-colors hover:border-ink-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
         canEdit && "cursor-grab active:cursor-grabbing",
       )}
     >

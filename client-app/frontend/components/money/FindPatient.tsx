@@ -2,20 +2,36 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FaChevronRight, FaWallet } from "react-icons/fa";
+import { FaChevronRight } from "react-icons/fa";
 import { Avatar } from "@/components/ui/Avatar";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { useDebounced } from "@/lib/api/paged";
+import { useDebounced, usePagedList } from "@/lib/api/paged";
 import { searchPatients, type PatientOption } from "@/lib/api/appointments";
+import { useTranslation } from "@/lib/i18n";
+import { formatDateBeirut } from "@/lib/utils";
+import { money } from "@/components/billing/quote-doc";
+
+/** How many unpaid invoices the landing shows before "See all". */
+const UNPAID_PREVIEW = 8;
+
+type UnpaidRow = {
+  id: number;
+  invoice_number: string;
+  patient_id: number;
+  patient_name: string;
+  remaining: number;
+  due_date: string;
+  days_overdue: number;
+};
 
 /**
- * Money's first section: find the patient, open their money file. Their
- * quote, invoices, payments and history are all there, with every act, so
- * this is the one way in for anything about one patient's money.
+ * Money's first section: find a patient and open their money file, where
+ * every act lives. Until something is typed, it shows what the desk chases
+ * most: the clinic's unpaid invoices, longest overdue first.
  */
-export function FindPatient() {
+export function FindPatient({ onShowUnpaid }: { onShowUnpaid?: () => void }) {
   const router = useRouter();
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const settled = useDebounced(query.trim(), 250);
   const [results, setResults] = useState<PatientOption[] | null>(null);
@@ -39,17 +55,31 @@ export function FindPatient() {
     };
   }, [settled]);
 
-  const open = (id: number) => router.push(`/admin/billing/patient/${id}`);
+  const unpaid = usePagedList<UnpaidRow>({
+    path: "/api/billing/outstanding",
+    params: {},
+    pageSize: UNPAID_PREVIEW,
+    map: (r: Record<string, unknown>) => ({
+      id: Number(r.id),
+      invoice_number: String(r.invoice_number ?? ""),
+      patient_id: Number(r.patient_id),
+      patient_name: String(r.patient_name ?? ""),
+      remaining: Number(r.remaining ?? 0),
+      due_date: String(r.due_date ?? ""),
+      days_overdue: Number(r.days_overdue ?? 0),
+    }),
+  });
+
+  const open = (id: number, section?: string) =>
+    router.push(`/admin/billing/patient/${id}${section ? `?section=${section}` : ""}`);
+  const searching = settled.length >= 2;
 
   return (
-    <section className="rounded-2xl border border-ink-200 bg-card">
-      <header className="border-b border-ink-100 px-5 py-4">
-        <h2 className="font-display text-base font-bold text-ink-900">Find a patient</h2>
-        <p className="mt-0.5 text-sm text-ink-500">
-          Their money file holds everything: the quote, invoices, payments and history, and every act on them.
-        </p>
-      </header>
-      <div className="space-y-3 px-5 py-4">
+    <div className="space-y-8">
+      <section aria-labelledby="find-patient-title" className="space-y-3">
+        <h2 id="find-patient-title" className="text-base font-semibold text-ink-900">
+          {t("money.findPatient")}
+        </h2>
         <SearchInput
           value={query}
           onChange={setQuery}
@@ -58,23 +88,18 @@ export function FindPatient() {
           onKeyDown={(e) => {
             if (e.key === "Enter" && results?.length === 1) open(results[0].id);
           }}
-          placeholder="Search by name, phone or email…"
+          placeholder={t("money.findPatientPlaceholder")}
         />
 
-        {failed && <p className="text-sm text-brick-700">Could not search patients. Try again.</p>}
+        {failed && <p className="text-sm text-brick-700">{t("money.searchFailed")}</p>}
 
-        {results === null && !failed && (
-          <EmptyState
-            icon={FaWallet}
-            title="Type at least two letters or digits"
-            description="Who owes, what came in and who holds prepaid money across the clinic are in the menu."
-          />
+        {searching && results && results.length === 0 && !failed && (
+          <p className="py-2 text-sm text-ink-500">
+            {t("money.noPatientMatches")} “{settled}”.
+          </p>
         )}
-        {results && results.length === 0 && !failed && (
-          <p className="py-6 text-center text-sm text-ink-500">No patient matches “{settled}”.</p>
-        )}
-        {results && results.length > 0 && (
-          <ul className="divide-y divide-ink-100 overflow-hidden rounded-xl border border-ink-100">
+        {searching && results && results.length > 0 && (
+          <ul className="divide-y divide-ink-100 overflow-hidden rounded-lg border border-ink-200 bg-card">
             {results.map((p) => (
               <li key={p.id}>
                 <button
@@ -84,7 +109,7 @@ export function FindPatient() {
                 >
                   <Avatar name={p.name} size="sm" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-ink-900">{p.name}</span>
+                    <span className="block truncate text-sm font-medium text-ink-900">{p.name}</span>
                     {(p.phone || p.email) && (
                       <span className="block truncate text-xs text-ink-500" dir="ltr">
                         {[p.phone, p.email].filter(Boolean).join(" · ")}
@@ -97,7 +122,67 @@ export function FindPatient() {
             ))}
           </ul>
         )}
-      </div>
-    </section>
+      </section>
+
+      {/* Nothing typed yet: the invoices the desk chases, so the page opens on work. */}
+      {!searching && (
+        <section aria-labelledby="unpaid-preview-title">
+          <div className="mb-2 flex items-baseline justify-between gap-3 border-b border-ink-200 pb-2">
+            <h2 id="unpaid-preview-title" className="text-base font-semibold text-ink-900">
+              {t("money.unpaidInvoices")}
+              {unpaid.total > 0 && (
+                <span className="ms-2 text-sm font-normal tabular-nums text-ink-500">{unpaid.total}</span>
+              )}
+            </h2>
+            {onShowUnpaid && unpaid.total > unpaid.rows.length && (
+              <button
+                type="button"
+                onClick={onShowUnpaid}
+                className="text-sm font-medium text-brand-700 hover:underline"
+              >
+                {t("money.seeAll")}
+              </button>
+            )}
+          </div>
+          {unpaid.loading && unpaid.rows.length === 0 ? (
+            <p className="py-4 text-sm text-ink-500">{t("common.loading")}</p>
+          ) : unpaid.rows.length === 0 ? (
+            <p className="py-4 text-sm text-ink-500">{t("money.nothingUnpaid")}</p>
+          ) : (
+            <ul className="divide-y divide-ink-100">
+              {unpaid.rows.map((r) => (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    onClick={() => open(r.patient_id, "payments")}
+                    className="flex w-full items-center gap-4 px-1 py-2.5 text-start hover:bg-ink-50"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-ink-900">{r.patient_name}</span>
+                      <span className="block truncate text-xs text-ink-500">
+                        <span className="font-mono">{r.invoice_number}</span>
+                        {" · "}
+                        {r.days_overdue > 0 ? (
+                          <span className="text-brick-700">
+                            {t("money.daysOverdue").replace("{n}", String(r.days_overdue))}
+                          </span>
+                        ) : (
+                          <>
+                            {t("money.due")} {formatDateBeirut(r.due_date)}
+                          </>
+                        )}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-ink-900">
+                      ${money(r.remaining)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </div>
   );
 }

@@ -3,12 +3,13 @@
 // Appointments analytics sub-page.
 //
 // Backend contract (NestJS, see backend/src/doctor/appointments):
-//   GET /api/appointments?limit=1000 → { data: Appointment[] }
-//   GET /api/users/doctors           → Doctor[]
+//   GET /api/appointments?limit=1000 → { data: Appointment[] }, each row
+//   naming its doctor (users_appointments_doctor_idTousers), who may be an admin
 // No aggregate/analytics endpoint exists for appointments, so — same as the
 // cross-cutting dashboard (components/dashboard/DashboardAnalytics.tsx) —
 // this page fetches the flat list and buckets/groups it client-side.
 
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -34,12 +35,19 @@ interface Appt {
   date: string;
   status: string;
   type: string;
+  /** 0 when the appointment names no doctor. */
   doctorId: number;
+  /** From the row itself: the doctor may be an admin, whom /users/doctors does not list. */
+  doctorName: string;
 }
 
-interface Doctor {
-  id: number;
-  name: string;
+/** The doctor an appointment row names, as the API joins it. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function doctorOf(a: any): { id: number; name: string } {
+  const doc = a.users_appointments_doctor_idTousers;
+  const id = Number(a.doctor_id ?? doc?.id ?? 0);
+  const name = doc ? `Dr. ${[doc.first_name, doc.last_name].filter(Boolean).join(" ")}` : "";
+  return { id, name };
 }
 
 const RANGE_LABEL: Record<RangeKey, string> = { "7d": "7D", "30d": "30D", "90d": "90D", "6m": "6M", "12m": "12M", all: "All" };
@@ -56,7 +64,6 @@ export default function AppointmentsAnalyticsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [range, setRange] = useState<RangeKey>("6m");
   const [appointments, setAppointments] = useState<Appt[]>([]);
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState<string | null>(null);
@@ -65,26 +72,23 @@ export default function AppointmentsAnalyticsPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    Promise.all([
-      apiFetch("/api/appointments?limit=1000").then((r) => (r.ok ? r.json() : { data: [] })),
-      apiFetch("/api/users/doctors").then((r) => (r.ok ? r.json() : [])),
-    ])
-      .then(([apptJson, doctorsJson]) => {
+    apiFetch("/api/appointments?limit=1000")
+      .then((r) => (r.ok ? r.json() : { data: [] }))
+      .then((apptJson) => {
         if (cancelled) return;
         setAppointments(
-          (Array.isArray(apptJson?.data) ? apptJson.data : []).map((a: any) => ({
-            id: Number(a.id),
-            date: a.appointment_date ? String(a.appointment_date).slice(0, 10) : "",
-            status: a.status,
-            type: (a.reason || "Checkup").replace(/^Rescheduled: /, ""),
-            doctorId: Number(a.doctor_id || a.created_by || 0),
-          })),
-        );
-        setDoctors(
-          (Array.isArray(doctorsJson) ? doctorsJson : []).map((d: any) => ({
-            id: Number(d.id),
-            name: `Dr. ${d.first_name} ${d.last_name}`,
-          })),
+          (Array.isArray(apptJson?.data) ? apptJson.data : []).map((a: any) => {
+            // Only the appointment's own doctor: who booked it (created_by) may be a secretary.
+            const doctor = doctorOf(a);
+            return {
+              id: Number(a.id),
+              date: a.appointment_date ? String(a.appointment_date).slice(0, 10) : "",
+              status: a.status,
+              type: (a.reason || "Checkup").replace(/^Rescheduled: /, ""),
+              doctorId: doctor.id,
+              doctorName: doctor.name,
+            };
+          }),
         );
       })
       .catch(() => {
@@ -112,7 +116,13 @@ export default function AppointmentsAnalyticsPage() {
     [appointments, bounds],
   );
 
-  const doctorName = (id: number) => doctors.find((d) => d.id === id)?.name ?? `Doctor #${id}`;
+  /** Each doctor's name as their appointments carry it. */
+  const doctorNames = useMemo(() => {
+    const names = new Map<number, string>();
+    for (const a of appointments) if (a.doctorName && !names.has(a.doctorId)) names.set(a.doctorId, a.doctorName);
+    return names;
+  }, [appointments]);
+  const doctorName = (id: number) => (id ? doctorNames.get(id) ?? "Doctor" : "No doctor named");
 
   const rate = (rows: Appt[], statuses: string[]) =>
     rows.length === 0 ? 0 : (rows.filter((a) => statuses.includes(a.status)).length / rows.length) * 100;
@@ -168,20 +178,21 @@ export default function AppointmentsAnalyticsPage() {
 
       <div className="flex-1 flex flex-col min-w-0">
         <AdminPageHeader
-          title="Appointments Analytics"
-          subtitle="Volume, completion, and scheduling patterns"
+          back={{ href: "/admin" }}
+          title="Appointment analytics"
           actions={[{ key: "back", label: "Back to Appointments", icon: <FaCalendarAlt />, href: "/admin/appointments" }]}
         />
 
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
-          <div className="mb-6 inline-flex items-center gap-0.5 rounded-xl bg-gray-100 p-1">
+          <DashboardTabs className="mb-6" />
+          <div className="mb-6 inline-flex items-center gap-0.5 rounded-lg bg-ink-100 p-0.5">
             {RANGES.map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setRange(r)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  range === r ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"
+                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  range === r ? "bg-white text-ink-900 ring-1 ring-ink-200" : "text-ink-500 hover:text-ink-900"
                 }`}
               >
                 {RANGE_LABEL[r]}
@@ -194,10 +205,10 @@ export default function AppointmentsAnalyticsPage() {
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Kpi icon={<FaCalendarAlt />} label="Appointments" value={inRange.length.toLocaleString()} delta={pct(inRange.length, inPrevRange.length)} />
-                <Kpi icon={<FaCheckCircle />} label="Completion rate" value={`${Math.round(completionRate)}%`} tone="good" delta={pct(completionRate, prevCompletionRate)} />
-                <Kpi icon={<FaUserSlash />} label="No-show rate" value={`${Math.round(noShowRate)}%`} tone={noShowRate > 10 ? "warn" : "neutral"} delta={pct(noShowRate, prevNoShowRate)} />
-                <Kpi icon={<FaBan />} label="Cancellation rate" value={`${Math.round(cancelRate)}%`} tone={cancelRate > 10 ? "bad" : "neutral"} delta={pct(cancelRate, prevCancelRate)} />
+                <Kpi label="Appointments" value={inRange.length.toLocaleString()} delta={pct(inRange.length, inPrevRange.length)} />
+                <Kpi label="Completion rate" value={`${Math.round(completionRate)}%`} tone="good" delta={pct(completionRate, prevCompletionRate)} />
+                <Kpi label="No-show rate" value={`${Math.round(noShowRate)}%`} tone={noShowRate > 10 ? "warn" : "neutral"} delta={pct(noShowRate, prevNoShowRate)} />
+                <Kpi label="Cancellation rate" value={`${Math.round(cancelRate)}%`} tone={cancelRate > 10 ? "bad" : "neutral"} delta={pct(cancelRate, prevCancelRate)} />
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">

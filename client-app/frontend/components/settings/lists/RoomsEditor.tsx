@@ -96,11 +96,11 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
   };
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 px-5 py-4">
+    <section className="rounded-lg border border-ink-200 bg-card">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-ink-100 px-5 py-4">
         <div>
-          <h3 className="font-semibold text-gray-900">Rooms</h3>
-          <p className="mt-0.5 text-sm text-gray-500">
+          <h3 className="text-[15px] font-semibold text-ink-900">Rooms</h3>
+          <p className="mt-0.5 text-sm text-ink-500">
             Where patients go during a visit: treatment rooms, X-ray, consultation. They are the columns of the rooms
             board (Appointments → Rooms), in this order.
           </p>
@@ -122,11 +122,11 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
       </header>
 
       {rooms === null ? (
-        <p className="px-5 py-4 text-sm text-gray-500">Loading…</p>
+        <p className="px-5 py-4 text-sm text-ink-500">Loading…</p>
       ) : rooms.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-gray-500">No rooms in this branch yet.</p>
+        <p className="px-5 py-4 text-sm text-ink-500">No rooms in this branch yet.</p>
       ) : (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-ink-100">
           {rooms.map((room, index) => (
             <li key={room.id} className={cn("flex flex-wrap items-center gap-3 px-5 py-2.5", !room.is_active && "opacity-60")}>
               {canEdit && (
@@ -136,7 +136,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
                     aria-label={`Move ${room.name} up`}
                     disabled={busy || index === 0}
                     onClick={() => move(index, -1)}
-                    className="text-[10px] text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                    className="text-[10px] text-ink-400 hover:text-ink-700 disabled:opacity-30"
                   >
                     <FaArrowUp />
                   </button>
@@ -145,7 +145,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
                     aria-label={`Move ${room.name} down`}
                     disabled={busy || index === rooms.length - 1}
                     onClick={() => move(index, 1)}
-                    className="text-[10px] text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                    className="text-[10px] text-ink-400 hover:text-ink-700 disabled:opacity-30"
                   >
                     <FaArrowDown />
                   </button>
@@ -171,17 +171,17 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
                   onKeyDown={(e) => {
                     if (e.key === "Enter") (e.target as HTMLInputElement).blur();
                   }}
-                  className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-gray-900 hover:border-gray-200 focus:border-brand-400 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-ink-900 hover:border-ink-200 focus:border-brand-400 focus:outline-none"
                 />
               ) : (
-                <span className="min-w-0 flex-1 text-sm font-medium text-gray-900">{room.name}</span>
+                <span className="min-w-0 flex-1 text-sm font-medium text-ink-900">{room.name}</span>
               )}
               {canEdit ? (
                 <select
                   value={room.kind}
                   aria-label={`What ${room.name} is`}
                   onChange={(e) => void save(() => updateRoom(room.id, { kind: e.target.value as RoomKind }))}
-                  className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700"
+                  className="rounded-lg border border-ink-200 bg-card px-2 py-1 text-xs text-ink-700"
                 >
                   {KINDS.map((k) => (
                     <option key={k} value={k}>
@@ -190,7 +190,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
                   ))}
                 </select>
               ) : (
-                <span className="text-xs text-gray-500">{ROOM_KIND_WORD[room.kind]}</span>
+                <span className="text-xs text-ink-500">{ROOM_KIND_WORD[room.kind]}</span>
               )}
               {canEdit && (
                 <Switch
@@ -210,7 +210,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
                   aria-label={`Delete ${room.name}`}
                   disabled={busy}
                   onClick={() => void save(() => deleteRoom(room.id), `"${room.name}" deleted.`)}
-                  className="rounded-lg p-1.5 text-gray-400 hover:bg-brick-50 hover:text-brick-700"
+                  className="rounded-lg p-1.5 text-ink-400 hover:bg-brick-50 hover:text-brick-700"
                 >
                   <FaTrash className="text-xs" />
                 </button>
@@ -221,7 +221,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
       )}
 
       {can.create && rooms !== null && branchId && (
-        <form onSubmit={add} className="flex flex-wrap items-center gap-2 border-t border-gray-100 px-5 py-3">
+        <form onSubmit={add} className="flex flex-wrap items-center gap-2 border-t border-ink-100 px-5 py-3">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -247,7 +247,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
           </Button>
         </form>
       )}
-      <p className="border-t border-gray-100 px-5 py-2.5 text-xs text-gray-400">
+      <p className="border-t border-ink-100 px-5 py-2.5 text-xs text-ink-400">
         A hidden room is not on the board; visits that used it keep it. A room a visit used can be hidden, not deleted.
       </p>
     </section>

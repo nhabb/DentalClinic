@@ -30,9 +30,9 @@ export function ChannelPicker({ value, onChange, disabled, size = "sm" }: { valu
       aria-pressed={on}
       title={title}
       className={cn(
-        "press inline-flex items-center gap-1 rounded-full border font-medium transition",
+        "press inline-flex items-center gap-1 rounded-md border font-medium transition-colors",
         size === "sm" ? "px-2 py-0.5 text-xs" : "px-3 py-1 text-sm",
-        on ? "border-leaf-500 bg-leaf-50 text-leaf-800" : "border-ink-200 bg-card text-ink-500",
+        on ? "border-brand-300 bg-brand-50 text-brand-800" : "border-ink-200 bg-card text-ink-500 hover:text-ink-700",
         disabled && "opacity-60",
       )}
     >

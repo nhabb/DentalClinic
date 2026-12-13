@@ -189,14 +189,14 @@ export function CalendarTimeGrid({
   return (
     <div
       className={cn(
-        "max-h-[calc(100vh-17rem)] min-h-[420px] overflow-auto rounded-2xl border border-ink-100 bg-white",
+        "max-h-[calc(100vh-17rem)] min-h-[420px] overflow-auto rounded-lg border border-ink-200 bg-white",
         drag?.moved && "cursor-grabbing select-none",
       )}
     >
       <div style={{ minWidth: HOURS_COLUMN_PX + columns.length * columnWidth }}>
         {/* Headings stay put while the hours scroll. */}
         <div
-          className="sticky top-0 z-40 grid border-b border-ink-100 bg-white/95 backdrop-blur"
+          className="sticky top-0 z-40 grid border-b border-ink-200 bg-white"
           style={{ gridTemplateColumns: template }}
         >
           <div />
@@ -269,7 +269,7 @@ export function CalendarTimeGrid({
                     onPointerDown={(e) => begin(e, appt, columnIndex, "move")}
                     title={`${appt.start}–${appt.end} ${appt.patientName} · ${look.label}${appt.doctorName ? ` · ${appt.doctorName}` : ""}${draggable ? " · drag to move, drag the bottom edge to change the length" : ""}`}
                     className={cn(
-                      "absolute z-10 flex flex-col justify-start overflow-hidden rounded-e-md rounded-s-[3px] border-s-[3px] px-1.5 py-1 text-start text-[11.5px] leading-tight shadow-sm transition hover:z-20 hover:shadow-md focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
+                      "absolute z-10 flex flex-col justify-start overflow-hidden rounded-e-md rounded-s-[3px] border-s-[3px] px-1.5 py-1 text-start text-[11.5px] leading-tight transition hover:z-20 hover:brightness-95 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
                       look.block,
                       draggable && "cursor-grab",
                       beingDragged && "opacity-40",

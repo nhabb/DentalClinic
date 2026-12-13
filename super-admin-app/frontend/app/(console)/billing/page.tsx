@@ -3,18 +3,19 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { FaCreditCard, FaExclamationTriangle, FaGift, FaHospital, FaPlus, FaTags } from "react-icons/fa";
+import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/console/PageHeader";
+import { Section } from "@/components/console/Section";
+import { StatStrip } from "@/components/console/StatStrip";
 import { DataTable, type Column } from "@/components/console/DataTable";
 import { ErrorNote } from "@/components/console/ErrorNote";
 import { SubscriptionBadge } from "@/components/console/billing/SubscriptionBadge";
 import { PlanModal } from "@/components/console/billing/PlanModal";
-import { StatsCard } from "@/components/ui/StatsCard";
-import { Card, CardHeader } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { SkeletonRows } from "@/components/ui/Skeleton";
 import { useApi } from "@/lib/useApi";
 import { ApiError, patch } from "@/lib/api";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
@@ -46,16 +47,20 @@ export default function BillingPage() {
       header: "Plan",
       render: (p) => (
         <span className="block min-w-0">
-          <span className="block font-semibold text-ink-900">{p.name}</span>
-          {p.description && <span className="block truncate text-xs text-ink-400">{p.description}</span>}
+          <span className="block font-medium text-ink-900">{p.name}</span>
+          {p.description && <span className="block truncate text-xs text-ink-500">{p.description}</span>}
         </span>
       ),
     },
     { key: "price", header: "Price", render: (p) => `${formatMoney(p.price, p.currency)} ${intervalLabel(p)}` },
-    { key: "offered", header: "On the price list", render: (p) => (p.is_active ? <Badge tone="leaf">Offered</Badge> : <Badge tone="neutral">Hidden</Badge>) },
+    {
+      key: "offered",
+      header: "Price list",
+      render: (p) => (p.is_active ? <Badge tone="leaf">Offered</Badge> : <span className="text-ink-500">Hidden</span>),
+    },
     {
       key: "actions",
-      header: "",
+      header: <span className="sr-only">Actions</span>,
       align: "end",
       render: (p) => (
         <span className="inline-flex gap-1">
@@ -76,8 +81,8 @@ export default function BillingPage() {
       header: "Clinic",
       render: (r) => (
         <span className="block min-w-0">
-          <span className="block truncate font-semibold text-ink-900">{r.organization.name}</span>
-          <span className="block truncate text-xs text-ink-400">{r.organization.slug}</span>
+          <span className="block truncate font-medium text-ink-900">{r.organization.name}</span>
+          <span className="block truncate text-xs text-ink-500">{r.organization.slug}</span>
         </span>
       ),
     },
@@ -91,81 +96,95 @@ export default function BillingPage() {
     },
   ];
 
+  const overdue = count("overdue");
+  const dueSoon = count("due_soon");
+  const trialsEnded = count("trial_ended");
+  const free = count("free");
+
   return (
     <>
-      <PageHeader
-        title="Billing"
-        subtitle="Basmaflow's plans and what each clinic pays. Record transfers, Whish, OMT and cash payments from a clinic's Subscription tab."
-      />
+      <PageHeader title="Billing" subtitle="Basmaflow's plans and what each clinic pays." />
 
-      <main className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
-        {(plans.error || subscriptions.error) && <ErrorNote message={plans.error ?? subscriptions.error ?? ""} />}
-
+      <main className="flex-1 space-y-8 p-4 sm:p-6 lg:p-8">
         {subscriptions.data && (
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatsCard icon={FaExclamationTriangle} tone="brick" value={formatNumber(count("overdue"))} label="Overdue" hint="paid-until has passed" />
-            <StatsCard icon={FaCreditCard} tone="honey" value={formatNumber(count("due_soon"))} label="Due within 7 days" />
-            <StatsCard
-              icon={FaGift}
-              tone="brand"
-              value={formatNumber(count("trial"))}
-              label="On a free trial"
-              hint={`${formatNumber(count("trial_ended"))} trials ended without paying`}
-            />
-            <StatsCard
-              icon={FaHospital}
-              tone="leaf"
-              value={formatNumber(count("active"))}
-              label="Paid up"
-              hint={count("free") ? `${formatNumber(count("free"))} free clinic${count("free") === 1 ? "" : "s"} besides` : undefined}
-            />
-          </section>
+          <StatStrip
+            items={[
+              { label: "Overdue", value: formatNumber(overdue), status: overdue > 0 ? "brick" : undefined },
+              { label: "Due within 7 days", value: formatNumber(dueSoon), status: dueSoon > 0 ? "honey" : undefined },
+              {
+                label: "On a free trial",
+                value: formatNumber(count("trial")),
+                hint: trialsEnded ? `${formatNumber(trialsEnded)} ended without paying` : undefined,
+              },
+              {
+                label: "Paid up",
+                value: formatNumber(count("active")),
+                hint: free ? `${formatNumber(free)} free clinic${free === 1 ? "" : "s"} besides` : undefined,
+              },
+            ]}
+          />
         )}
 
-        <Card>
-          <CardHeader
-            title="Plans"
-            subtitle="Offered plans appear on basmaflow.com and in each clinic's Subscription page."
-            icon={<FaTags />}
-            action={
-              <Button size="sm" onClick={() => setEditing("new")}>
-                <FaPlus /> Add plan
-              </Button>
-            }
-          />
-          {plans.loading && !plans.data ? (
-            <LoadingSpinner />
+        <Section
+          title="Plans"
+          description="Offered plans show on basmaflow.com and on each clinic's Subscription page."
+          divider={false}
+          action={
+            <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
+              <Plus /> Add plan
+            </Button>
+          }
+        >
+          {plans.error ? (
+            <ErrorNote message={plans.error} />
           ) : (
-            <DataTable
-              columns={planColumns}
-              rows={plans.data ?? []}
-              rowKey={(p) => p.id}
-              empty={
-                <EmptyState
-                  icon={FaTags}
-                  title="No plans yet"
-                  description="Add your first plan, e.g. Monthly or Yearly, with its price."
-                  action={<Button onClick={() => setEditing("new")}>Add plan</Button>}
+            <Card>
+              {plans.loading && !plans.data ? (
+                <SkeletonRows rows={2} />
+              ) : (
+                <DataTable
+                  columns={planColumns}
+                  rows={plans.data ?? []}
+                  rowKey={(p) => p.id}
+                  empty={
+                    <EmptyState
+                      title="No plans yet."
+                      action={
+                        <Button variant="outline" onClick={() => setEditing("new")}>
+                          Add plan
+                        </Button>
+                      }
+                    />
+                  }
                 />
-              }
-            />
+              )}
+            </Card>
           )}
-        </Card>
+        </Section>
 
-        <Card>
-          <CardHeader title="Clinics" subtitle="Overdue first, then trials that ended, then due soon. Open a clinic to record a payment." icon={<FaHospital />} />
-          {subscriptions.loading && !subscriptions.data ? (
-            <LoadingSpinner />
+        <Section
+          title="Clinics"
+          description="Overdue first, then trials that ended, then due soon. Open a clinic to record a payment."
+          divider={false}
+        >
+          {subscriptions.error ? (
+            <ErrorNote message={subscriptions.error} />
           ) : (
-            <DataTable
-              columns={clinicColumns}
-              rows={rows}
-              rowKey={(r) => r.organization.id}
-              onRowClick={(r) => router.push(`/organizations/${r.organization.id}?tab=subscription`)}
-              empty={<EmptyState icon={FaHospital} title="No clinics yet" />}
-            />
+            <Card>
+              {subscriptions.loading && !subscriptions.data ? (
+                <SkeletonRows rows={4} />
+              ) : (
+                <DataTable
+                  columns={clinicColumns}
+                  rows={rows}
+                  rowKey={(r) => r.organization.id}
+                  onRowClick={(r) => router.push(`/organizations/${r.organization.id}?tab=subscription`)}
+                  empty={<EmptyState title="No clinics yet." />}
+                />
+              )}
+            </Card>
           )}
-        </Card>
+        </Section>
       </main>
 
       <PlanModal

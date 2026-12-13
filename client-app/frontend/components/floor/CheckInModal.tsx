@@ -102,7 +102,7 @@ export function CheckInModal({
       }
     >
       <div className="space-y-4">
-        <div role="tablist" className="flex gap-1 rounded-xl bg-ink-100 p-1">
+        <div role="tablist" className="flex gap-1 rounded-lg bg-ink-100 p-1">
           {(
             [
               ["appointments", `Today's appointments (${board.expected.length})`],
@@ -117,7 +117,7 @@ export function CheckInModal({
               onClick={() => setTab(value)}
               className={cn(
                 "flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                tab === value ? "bg-white text-ink-900 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                tab === value ? "bg-white text-ink-900 ring-1 ring-ink-200" : "text-ink-500 hover:text-ink-900",
               )}
             >
               {label}
@@ -127,12 +127,12 @@ export function CheckInModal({
 
         {tab === "appointments" &&
           (board.expected.length === 0 ? (
-            <p className="rounded-xl bg-ink-50 px-4 py-6 text-center text-sm text-ink-500">
+            <p className="rounded-lg bg-ink-50 px-4 py-6 text-center text-sm text-ink-500">
               Everyone booked for today is checked in.
               {canWalkIn ? " Use Walk-in for a patient without a booking." : ""}
             </p>
           ) : (
-            <ul className="divide-y divide-ink-100 rounded-xl border border-ink-100">
+            <ul className="divide-y divide-ink-100 rounded-lg border border-ink-100">
               {board.expected.map((a) => (
                 <li key={a.appointment_id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                   <span className="min-w-0">
@@ -183,7 +183,7 @@ export function CheckInModal({
         )}
 
         {error && (
-          <p role="alert" className="rounded-xl bg-brick-50 px-3.5 py-2.5 text-sm text-brick-700">
+          <p role="alert" className="rounded-lg bg-brick-50 px-3.5 py-2.5 text-sm text-brick-700">
             {error}
           </p>
         )}

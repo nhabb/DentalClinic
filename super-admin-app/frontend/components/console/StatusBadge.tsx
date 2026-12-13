@@ -8,9 +8,17 @@ export function ActiveBadge({ active }: { active: boolean }) {
   );
 }
 
-const ROLE_TONE = { admin: "brand", doctor: "clay", secretary: "honey", superadmin: "neutral" } as const;
+const ROLE_LABEL: Record<string, string> = {
+  admin: "Admin",
+  doctor: "Doctor",
+  secretary: "Secretary",
+  assistant: "Assistant",
+  patient: "Patient",
+  superadmin: "Platform admin",
+};
 
+/** A role is a label, not a status: plain text, sentence case. */
 export function RoleBadge({ role }: { role: string }) {
-  const tone = (ROLE_TONE as Record<string, "brand" | "clay" | "honey" | "neutral">)[role] ?? "neutral";
-  return <Badge tone={tone}>{role}</Badge>;
+  const label = ROLE_LABEL[role] ?? role.charAt(0).toUpperCase() + role.slice(1).replace(/[_-]/g, " ");
+  return <span className="whitespace-nowrap text-ink-700">{label}</span>;
 }

@@ -2,17 +2,18 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { FaPen, FaPlus, FaTrash, FaUserShield } from "react-icons/fa";
+import { Plus } from "lucide-react";
 import { DataTable, type Column } from "@/components/console/DataTable";
-import { Badge } from "@/components/ui/Badge";
+import { Section } from "@/components/console/Section";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Modal } from "@/components/ui/Modal";
 import { ApiError, del } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import type { OrganizationDetail, PermissionGroup, Role } from "@/lib/types";
+import { ErrorNote } from "@/components/console/ErrorNote";
 import { RoleModal } from "./RoleModal";
 
 /** The clinic's roles and what each may do. */
@@ -45,17 +46,17 @@ export function RolesTab({ org }: { org: OrganizationDetail }) {
       header: "Role",
       render: (r) => (
         <span className="block min-w-0">
-          <span className="block truncate font-semibold text-ink-900">
-            {r.name} <span className="font-normal text-ink-400">({r.key})</span>
+          <span className="block truncate font-medium text-ink-900">
+            {r.name} <span className="font-normal text-ink-500">({r.key})</span>
           </span>
-          {r.description && <span className="block truncate text-xs text-ink-400">{r.description}</span>}
+          {r.description && <span className="block truncate text-xs text-ink-500">{r.description}</span>}
         </span>
       ),
     },
     {
       key: "kind",
       header: "Kind",
-      render: (r) => (r.is_system ? <Badge tone="neutral">Built-in</Badge> : <Badge tone="brand">Custom</Badge>),
+      render: (r) => <span className="text-ink-700">{r.is_system ? "Built-in" : "Custom"}</span>,
     },
     {
       key: "permissions",
@@ -66,23 +67,23 @@ export function RolesTab({ org }: { org: OrganizationDetail }) {
         ) : (
           <span className="text-ink-700">
             {r.permissions.length} of {total}
-            {r.key === "admin" && <span className="ms-1 text-xs text-ink-400">(all, locked)</span>}
+            {r.key === "admin" && <span className="ms-1 text-xs text-ink-500">(all, locked)</span>}
           </span>
         ),
     },
-    { key: "users", header: "Users", render: (r) => <span className="text-ink-700">{r.users_count}</span> },
+    { key: "users", header: "Users", align: "end", render: (r) => <span className="text-ink-700">{r.users_count}</span> },
     {
       key: "actions",
-      header: "",
+      header: <span className="sr-only">Actions</span>,
       align: "end",
       render: (r) => (
         <span className="flex justify-end gap-1">
-          <Button variant="ghost" size="sm" onClick={() => setEditing(r)} title="Edit role">
-            <FaPen /> Edit
+          <Button variant="ghost" size="sm" onClick={() => setEditing(r)}>
+            Edit
           </Button>
           {!r.is_system && (
-            <Button variant="ghost" size="sm" disabled={r.users_count > 0} onClick={() => setDeleting(r)} title={r.users_count > 0 ? "Reassign its users first" : "Delete role"}>
-              <FaTrash /> Delete
+            <Button variant="ghost" size="sm" disabled={r.users_count > 0} onClick={() => setDeleting(r)} title={r.users_count > 0 ? "Reassign its users first" : undefined}>
+              Delete
             </Button>
           )}
         </span>
@@ -92,25 +93,28 @@ export function RolesTab({ org }: { org: OrganizationDetail }) {
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardHeader
-          title="Roles and permissions"
-          subtitle="What each role in this clinic may do. Admin always has everything; patients only their own data."
-          icon={<FaUserShield />}
-          action={
-            <Button size="sm" onClick={() => setEditing("new")} disabled={!catalog.data}>
-              <FaPlus /> New role
-            </Button>
-          }
-        />
-        {roles.loading && !roles.data ? (
-          <div className="p-8">
-            <LoadingSpinner />
-          </div>
+      <Section
+        title="Roles and permissions"
+        description="Admin always has every permission; patients reach only their own data."
+        divider={false}
+        action={
+          <Button size="sm" variant="outline" onClick={() => setEditing("new")} disabled={!catalog.data}>
+            <Plus /> New role
+          </Button>
+        }
+      >
+        {roles.error ? (
+          <ErrorNote message={roles.error} />
         ) : (
-          <DataTable columns={columns} rows={roles.data ?? []} rowKey={(r) => r.key} empty={<EmptyState icon={FaUserShield} title="No roles" />} />
+          <Card>
+            {roles.loading && !roles.data ? (
+              <SkeletonRows rows={4} />
+            ) : (
+              <DataTable columns={columns} rows={roles.data ?? []} rowKey={(r) => r.key} empty={<EmptyState title="No roles yet." />} />
+            )}
+          </Card>
         )}
-      </Card>
+      </Section>
 
       <RoleModal
         organizationId={org.id}

@@ -108,12 +108,12 @@ export function MoveAppointmentModal({
     >
       <div className="space-y-4">
         <div className="rounded-xl bg-ink-50 p-4 text-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">From</p>
+          <p className="text-xs font-medium text-ink-500">From</p>
           <p className="mt-0.5 text-ink-700 line-through decoration-ink-300">
             {dayWords(appt.date)}, {appt.start}–{appt.end} ({lengthWords(fromLength)}) · {appt.doctorName}
           </p>
           <FaArrowDown className="my-2 text-xs text-ink-400" />
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">To</p>
+          <p className="text-xs font-medium text-brand-700">To</p>
           <p className="mt-0.5 font-semibold text-ink-900">
             {dayWords(to.date)}, {to.start}–{toEnd} ({lengthWords(to.length)}) · {toDoctorName}
           </p>

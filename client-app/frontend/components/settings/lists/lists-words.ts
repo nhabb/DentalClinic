@@ -7,7 +7,7 @@ import type { ClinicListPath, ToothEffect } from "@/lib/api/clinic-lists";
 
 export const LISTS_TITLE = "Lists";
 export const LISTS_SUBTITLE =
-  "Everything the clinic picks from: treatments, labs and what they make, outside doctors, assistants, where patients come from and the rooms.";
+  "What the clinic picks from: treatments, labs, outside doctors, patient sources, rooms and assistants.";
 
 export type ListsTab = "treatments" | "lab" | "outside" | "assistants" | "sources" | "rooms";
 
@@ -23,7 +23,7 @@ export const TAB_WORD: Record<ListsTab, string> = {
 export const LIST_WORDS: Record<ClinicListPath, { title: string; help: string; item: string; placeholder: string }> = {
   procedures: {
     title: "Treatments",
-    help: "What the dental plan records and the quote, invoices and reminders name. A new name applies from now on; past work keeps the name it was recorded with. A treatment already used can be hidden, not deleted.",
+    help: "Named in the dental plan, quotes, invoices and reminders. A rename applies from now on; past work keeps its name.",
     item: "treatment",
     placeholder: "e.g. Surgical Extraction",
   },
@@ -41,7 +41,7 @@ export const LIST_WORDS: Record<ClinicListPath, { title: string; help: string; i
   },
   "patient-sources": {
     title: "Where patients come from",
-    help: "Asked on each patient file: how did they find the clinic? Instagram, TikTok, word of mouth, the website, an AI assistant… The patient list can be filtered by it. A source already on a patient file can be hidden, not deleted.",
+    help: "How patients found the clinic, asked on each patient file. The patient list can be filtered by it.",
     item: "source",
     placeholder: "e.g. Snapchat",
   },

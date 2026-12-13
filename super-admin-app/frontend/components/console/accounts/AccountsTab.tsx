@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { FaKey, FaPen, FaPlus, FaUserMd, FaUsers } from "react-icons/fa";
+import { Plus, Search } from "lucide-react";
 import { DataTable, type Column } from "@/components/console/DataTable";
+import { Section } from "@/components/console/Section";
+import { ErrorNote } from "@/components/console/ErrorNote";
 import { InviteLinkCard } from "@/components/console/InviteLinkCard";
 import { RoleBadge } from "@/components/console/StatusBadge";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/input";
-import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
 import { ApiError, post } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
@@ -55,10 +57,10 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
       header: "Name",
       render: (a) => (
         <span className="block min-w-0">
-          <span className="block truncate font-semibold text-ink-900">
+          <span className="block truncate font-medium text-ink-900">
             {a.first_name} {a.last_name}
           </span>
-          <span className="block truncate text-xs text-ink-400">{a.email ?? a.phone ?? "no contact"}</span>
+          <span className="block truncate text-xs text-ink-500">{a.email ?? a.phone ?? "No contact"}</span>
         </span>
       ),
     },
@@ -71,7 +73,7 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
             render: (a: Account) => (
               <span className="text-ink-700">
                 {a.branch?.name ?? "All branches"}
-                {a.restrict_to_branch && <span className="ms-1 text-xs text-ink-400">(restricted)</span>}
+                {a.restrict_to_branch && <span className="ms-1 text-xs text-ink-500">(restricted)</span>}
               </span>
             ),
           } satisfies Column<Account>,
@@ -91,15 +93,15 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
     },
     {
       key: "actions",
-      header: "",
+      header: <span className="sr-only">Actions</span>,
       align: "end",
       render: (a) => (
         <span className="flex justify-end gap-1">
-          <Button variant="ghost" size="sm" onClick={() => setEditing(a)} title="Edit account">
-            <FaPen /> Edit
+          <Button variant="ghost" size="sm" onClick={() => setEditing(a)}>
+            Edit
           </Button>
           <Button variant="ghost" size="sm" onClick={() => sendReset(a)} title="Email them a link to choose a new password">
-            <FaKey /> Reset password
+            Reset password
           </Button>
         </span>
       ),
@@ -110,20 +112,19 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
   const meta = accounts.data?.meta;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {invite && <InviteLinkCard invite={invite.invite} recipient={invite.recipient} emailed={invite.emailed} />}
-      <Card>
-        <CardHeader
-          title="Accounts"
-          subtitle="Everyone who can sign in to this clinic"
-          icon={kind === "staff" ? <FaUserMd /> : <FaUsers />}
-          action={
-            <Button size="sm" onClick={() => setAdding(true)}>
-              <FaPlus /> Add staff
-            </Button>
-          }
-        />
-        <div className="flex flex-col gap-3 px-5 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <Section
+        title="Accounts"
+        description="Everyone who can sign in to this clinic."
+        divider={false}
+        action={
+          <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+            <Plus /> Add staff
+          </Button>
+        }
+      >
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <Tabs
             label="Account kind"
             variant="pill"
@@ -137,44 +138,63 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
               { id: "patients", label: "Patients" },
             ]}
           />
-          <Input
-            placeholder="Search name, email or phone"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="sm:max-w-xs"
-          />
+          <label className="relative block w-full sm:w-72">
+            <span className="sr-only">Search accounts</span>
+            <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
+            <Input
+              placeholder="Search name, email or phone"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              className="ps-9"
+            />
+          </label>
         </div>
-        {accounts.loading && !accounts.data ? (
-          <div className="p-8">
-            <LoadingSpinner />
-          </div>
+        {accounts.error ? (
+          <ErrorNote message={accounts.error} />
         ) : (
-          <DataTable
-            columns={columns}
-            rows={rows}
-            rowKey={(a) => a.id}
-            empty={<EmptyState icon={kind === "staff" ? FaUserMd : FaUsers} title={search ? "No match" : kind === "staff" ? "No staff yet" : "No patients yet"} />}
-          />
+          <Card>
+            {accounts.loading && !accounts.data ? (
+              <SkeletonRows rows={4} />
+            ) : (
+              <DataTable
+                columns={columns}
+                rows={rows}
+                rowKey={(a) => a.id}
+                empty={
+                  <EmptyState
+                    title={search ? "No account matches this search." : kind === "staff" ? "No staff yet." : "No patients yet."}
+                    action={
+                      !search && kind === "staff" ? (
+                        <Button variant="outline" onClick={() => setAdding(true)}>
+                          Add staff
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                }
+              />
+            )}
+            {meta && meta.totalPages > 1 && (
+              <div className="flex items-center justify-between border-t border-ink-200 px-4 py-2.5 text-[13px] text-ink-500">
+                <span className="tabular-nums">
+                  Page {meta.page} of {meta.totalPages} · {meta.total} accounts
+                </span>
+                <span className="flex gap-1">
+                  <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                    Previous
+                  </Button>
+                  <Button variant="ghost" size="sm" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)}>
+                    Next
+                  </Button>
+                </span>
+              </div>
+            )}
+          </Card>
         )}
-        {meta && meta.totalPages > 1 && (
-          <div className="flex items-center justify-between px-5 py-3 text-sm text-ink-500">
-            <span>
-              Page {meta.page} of {meta.totalPages} · {meta.total} accounts
-            </span>
-            <span className="flex gap-2">
-              <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                Previous
-              </Button>
-              <Button variant="ghost" size="sm" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)}>
-                Next
-              </Button>
-            </span>
-          </div>
-        )}
-      </Card>
+      </Section>
 
       <AccountModal
         account={editing}

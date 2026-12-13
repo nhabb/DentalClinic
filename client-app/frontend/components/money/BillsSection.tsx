@@ -198,12 +198,12 @@ export function BillsSection({
         }
       >
         {rows.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
+          <div className="rounded-lg border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
             This patient has never been invoiced. An invoice is made from the work on their quote, done
             or still planned, at the quote&apos;s prices.
           </div>
         ) : (
-          <ul className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-200">
+          <ul className="divide-y divide-ink-100 overflow-hidden rounded-lg border border-ink-200">
             {rows.map((inv) => {
               const open = expanded.has(inv.id);
               const late = daysOverdue(inv);
@@ -252,15 +252,15 @@ export function BillsSection({
 
                     <dl className="flex items-center gap-5 text-xs tabular-nums">
                       <div>
-                        <dt className="text-[10px] uppercase tracking-wide text-ink-400">{MONEY_WORD.billTotal}</dt>
-                        <dd className="text-sm font-bold text-ink-900">${money(inv.total_amount)}</dd>
+                        <dt className="text-xs text-ink-500">{MONEY_WORD.billTotal}</dt>
+                        <dd className="text-sm font-semibold tabular-nums text-ink-900">${money(inv.total_amount)}</dd>
                       </div>
                       <div>
-                        <dt className="text-[10px] uppercase tracking-wide text-ink-400">{MONEY_WORD.paid}</dt>
+                        <dt className="text-xs text-ink-500">{MONEY_WORD.paid}</dt>
                         <dd className="text-sm font-semibold text-leaf-700">${money(inv.amount_paid)}</dd>
                       </div>
                       <div>
-                        <dt className="text-[10px] uppercase tracking-wide text-ink-400">{MONEY_WORD.unpaid}</dt>
+                        <dt className="text-xs text-ink-500">{MONEY_WORD.unpaid}</dt>
                         <dd
                           className={cn(
                             "text-sm font-semibold",
@@ -345,7 +345,7 @@ export function BillsSection({
 
                       {inv.invoice_payments.length > 0 && (
                         <div className="space-y-1.5">
-                          <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-500">
+                          <h4 className="text-xs font-medium text-ink-500">
                             Money on this invoice
                           </h4>
                           {inv.invoice_payments.map((p: InvoicePayment) => (

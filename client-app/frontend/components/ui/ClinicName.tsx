@@ -1,21 +1,21 @@
 /**
- * The clinic's name as a wordmark, with an optional line beneath it (branch,
- * "Admin Panel", "Operator console"). One component so the name looks the
- * same in every header of the clinic app and the platform console: display
- * serif, bold, up to two lines, never truncated to a single clipped word.
+ * The clinic's name as a wordmark, with an optional line beneath it (the
+ * branch). One component so the name looks the same in every header of the
+ * clinic app: the body sans, semibold, up to two lines, never truncated to a
+ * single clipped word.
  *
- * Identical copy in super-admin-app/frontend/components/ui/ClinicName.tsx.
+ * A copy lives in super-admin-app/frontend/components/ui/ClinicName.tsx.
  */
 const SIZES = {
-  sm: "text-[15px]",
-  md: "text-lg",
-  lg: "text-xl",
+  sm: "text-sm",
+  md: "text-[15px]",
+  lg: "text-base",
 } as const;
 
 export interface ClinicNameProps {
   /** Clinic name; null while loading renders an empty line of the same height. */
   name?: string | null;
-  /** Second line: the branch, or the app area when there is no branch. */
+  /** Second line, e.g. the branch. Nothing is shown when it is empty. */
   detail?: string | null;
   size?: keyof typeof SIZES;
   className?: string;
@@ -24,14 +24,11 @@ export interface ClinicNameProps {
 export function ClinicName({ name, detail, size = "md", className = "" }: ClinicNameProps) {
   return (
     <span className={`flex min-w-0 flex-col leading-tight ${className}`.trim()}>
-      <span
-        className={`line-clamp-2 font-display font-bold text-ink-900 ${SIZES[size]}`}
-        title={name ?? undefined}
-      >
-        {name ?? " "}
+      <span className={`line-clamp-2 font-semibold text-ink-900 ${SIZES[size]}`} title={name ?? undefined}>
+        {name ?? " "}
       </span>
       {detail && (
-        <span className="truncate text-[11px] text-ink-400" title={detail}>
+        <span className="truncate text-xs text-ink-500" title={detail}>
           {detail}
         </span>
       )}

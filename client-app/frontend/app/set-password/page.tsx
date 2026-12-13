@@ -13,7 +13,7 @@ import { useTranslation } from "@/lib/i18n";
 import { ApiError } from "@/lib/api/request";
 import { setPasswordWithLink, validateSetupLink } from "@/lib/api/password";
 import { homeFor, rememberUser } from "@/lib/auth/session";
-import { AuthError, AuthShell, AuthSubmit, BrandPanel } from "@/components/auth/AuthShell";
+import { AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthShell, AuthSubmit } from "@/components/auth/AuthShell";
 import { PasswordFields, passwordProblem } from "@/components/auth/PasswordFields";
 
 function SetPasswordForm() {
@@ -66,14 +66,14 @@ function SetPasswordForm() {
   };
 
   return (
-    <AuthShell photo="/marketing/instruments.avif" panel={<BrandPanel />}>
-      <h1 className="font-display text-4xl font-medium tracking-tight text-ink-950 sm:text-[2.75rem]">{t("setPassword.title")}</h1>
+    <AuthShell>
+      <h1 className={AUTH_TITLE}>{t("setPassword.title")}</h1>
 
-      {state === "checking" && <p className="mt-4 text-[15px] text-ink-500">{t("setPassword.checking")}</p>}
+      {state === "checking" && <p className={AUTH_SUBTITLE}>{t("setPassword.checking")}</p>}
 
       {state === "invalid" && (
         <>
-          <div className="mt-8 flex items-start gap-3 rounded-xl border border-honey-200 bg-honey-50 px-4 py-3 text-sm text-honey-800">
+          <div className="mt-6 flex items-start gap-3 rounded-lg border border-honey-200 bg-honey-50 px-3.5 py-3 text-sm text-honey-900">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <div>
               <p className="font-semibold">{t("setPassword.invalidTitle")}</p>
@@ -82,12 +82,12 @@ function SetPasswordForm() {
           </div>
           <Link
             href="/forgot-password"
-            className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-ink-950 text-[15px] font-semibold text-white transition-colors hover:bg-ink-800"
+            className="mt-6 flex h-11 w-full items-center justify-center rounded-lg bg-brand-700 text-[15px] font-semibold text-white transition-colors hover:bg-brand-800"
           >
             {t("setPassword.getCode")}
           </Link>
           <p className="mt-6 text-center text-sm">
-            <Link href="/login" className="font-semibold text-ink-950 underline-offset-4 hover:underline">
+            <Link href="/login" className="font-semibold text-brand-700 underline-offset-4 hover:underline">
               {t("auth.backToLogin")}
             </Link>
           </p>
@@ -96,17 +96,17 @@ function SetPasswordForm() {
 
       {state === "ready" && (
         <>
-          <p className="mt-3 text-[15px] leading-relaxed text-ink-500">
+          <p className={AUTH_SUBTITLE}>
             {firstName ? `${t("setPassword.hello")} ${firstName}. ` : ""}
             {t("setPassword.subtitle")}
           </p>
           {email && (
-            <p className="mt-1 text-[15px] font-semibold text-ink-950" dir="ltr">
+            <p className="mt-1 text-[15px] font-semibold text-ink-950 rtl:text-right" dir="ltr">
               {email}
             </p>
           )}
           {error && <AuthError>{error}</AuthError>}
-          <form className="mt-10 space-y-5" onSubmit={submit}>
+          <form className="mt-8 space-y-5" onSubmit={submit}>
             <PasswordFields password={password} confirm={confirm} onPassword={setPassword} onConfirm={setConfirm} />
             <AuthSubmit busy={busy} busyLabel={t("auth.saving")}>
               {t("setPassword.submit")}

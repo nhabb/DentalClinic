@@ -1,15 +1,16 @@
 /**
  * The clinic's name as a wordmark, with an optional line beneath it (branch,
  * "Admin Panel", "Operator console"). One component so the name looks the
- * same in every header of the clinic app and the platform console: display
- * serif, bold, up to two lines, never truncated to a single clipped word.
+ * same in every header: the app's sans, semibold, up to two lines, never
+ * truncated to a single clipped word.
  *
- * Identical copy in client-app/frontend/components/ui/ClinicName.tsx.
+ * Copy in client-app/frontend/components/ui/ClinicName.tsx (that one may
+ * still use the display serif).
  */
 const SIZES = {
-  sm: "text-[15px]",
-  md: "text-lg",
-  lg: "text-xl",
+  sm: "text-sm",
+  md: "text-base",
+  lg: "text-lg",
 } as const;
 
 export interface ClinicNameProps {
@@ -24,14 +25,11 @@ export interface ClinicNameProps {
 export function ClinicName({ name, detail, size = "md", className = "" }: ClinicNameProps) {
   return (
     <span className={`flex min-w-0 flex-col leading-tight ${className}`.trim()}>
-      <span
-        className={`line-clamp-2 font-display font-bold text-ink-900 ${SIZES[size]}`}
-        title={name ?? undefined}
-      >
-        {name ?? " "}
+      <span className={`line-clamp-2 font-semibold text-ink-900 ${SIZES[size]}`} title={name ?? undefined}>
+        {name ?? " "}
       </span>
       {detail && (
-        <span className="truncate text-[11px] text-ink-400" title={detail}>
+        <span className="truncate text-xs text-ink-500" title={detail}>
           {detail}
         </span>
       )}

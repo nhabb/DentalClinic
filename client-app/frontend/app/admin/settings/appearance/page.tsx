@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { FaCheck, FaDesktop, FaMoon, FaSun } from "react-icons/fa";
-import { Card, CardBody } from "@/components/ui/Card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/Badge";
 import { SettingsSection } from "@/components/settings/SettingsSection";
@@ -52,48 +51,44 @@ export default function AppearanceSettings() {
 
   return (
     <SettingsSection title={t("settings.appearance")} description={t("settings.appearanceDesc")}>
-      <Card>
-        <CardBody>
-          <h3 className="text-sm font-semibold text-ink-900">{t("settings.mode")}</h3>
-          <div role="radiogroup" aria-label={t("settings.mode")} className="mt-3 grid gap-3 sm:grid-cols-3">
-            {THEMES.map((theme) => (
-              <ThemeOption
-                key={theme}
-                theme={theme}
-                label={t(`settings.themes.${theme}`)}
-                selected={prefs.theme === theme}
-                onSelect={() => choose({ ...prefs, theme })}
-              />
-            ))}
-          </div>
-        </CardBody>
-      </Card>
+      <section>
+        <h3 className="text-sm font-semibold text-ink-900">{t("settings.mode")}</h3>
+        <div role="radiogroup" aria-label={t("settings.mode")} className="mt-3 grid gap-3 sm:grid-cols-3">
+          {THEMES.map((theme) => (
+            <ThemeOption
+              key={theme}
+              theme={theme}
+              label={t(`settings.themes.${theme}`)}
+              selected={prefs.theme === theme}
+              onSelect={() => choose({ ...prefs, theme })}
+            />
+          ))}
+        </div>
+      </section>
 
-      <Card>
-        <CardBody>
-          <h3 className="text-sm font-semibold text-ink-900">{t("settings.accentColor")}</h3>
-          <div role="radiogroup" aria-label={t("settings.accentColor")} className="mt-3 flex flex-wrap gap-3">
-            {ACCENTS.map((accent) => (
-              <AccentOption
-                key={accent}
-                accent={accent}
-                label={t(`settings.accents.${accent}`)}
-                selected={prefs.accent === accent}
-                onSelect={() => choose({ ...prefs, accent })}
-              />
-            ))}
-          </div>
+      <section className="border-t border-ink-200 pt-5">
+        <h3 className="text-sm font-semibold text-ink-900">{t("settings.accentColor")}</h3>
+        <div role="radiogroup" aria-label={t("settings.accentColor")} className="mt-3 flex flex-wrap gap-3">
+          {ACCENTS.map((accent) => (
+            <AccentOption
+              key={accent}
+              accent={accent}
+              label={t(`settings.accents.${accent}`)}
+              selected={prefs.accent === accent}
+              onSelect={() => choose({ ...prefs, accent })}
+            />
+          ))}
+        </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-ink-50 px-4 py-3">
-            <span className="text-xs text-ink-500">{t("settings.accentPreview")}</span>
-            <Button size="sm" tabIndex={-1}>
-              {t("settings.saveChanges")}
-            </Button>
-            <Badge tone="brand">{t("settings.defaultBranch")}</Badge>
-            <span className="text-sm font-medium text-brand-700 underline-offset-2 hover:underline">{t("settings.lists")}</span>
-          </div>
-        </CardBody>
-      </Card>
+        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-lg border border-ink-200 px-4 py-3">
+          <span className="text-xs text-ink-500">{t("settings.accentPreview")}</span>
+          <Button size="sm" tabIndex={-1}>
+            {t("settings.saveChanges")}
+          </Button>
+          <Badge tone="brand">{t("settings.defaultBranch")}</Badge>
+          <span className="text-sm font-medium text-brand-700 underline-offset-2 hover:underline">{t("settings.lists")}</span>
+        </div>
+      </section>
     </SettingsSection>
   );
 }
@@ -118,11 +113,11 @@ function ThemeOption({
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        "group rounded-2xl border p-2 text-start transition-all",
-        selected ? "border-brand-500 ring-2 ring-brand-500/30" : "border-ink-200 hover:border-ink-300",
+        "group rounded-lg border p-2 text-start transition-colors",
+        selected ? "border-brand-500 ring-1 ring-brand-500" : "border-ink-200 hover:border-ink-300",
       )}
     >
-      <span className="flex h-20 overflow-hidden rounded-xl border border-ink-200">
+      <span className="flex h-20 overflow-hidden rounded-md border border-ink-200">
         {theme === "system" ? (
           <>
             <Mock dark={false} className="w-1/2" />
@@ -179,7 +174,7 @@ function AccentOption({
       aria-label={label}
       onClick={onSelect}
       className={cn(
-        "flex items-center gap-2.5 rounded-full border py-1.5 pe-3.5 ps-1.5 text-sm font-medium transition-all",
+        "flex items-center gap-2.5 rounded-md border py-1.5 pe-3.5 ps-1.5 text-sm font-medium transition-colors",
         selected ? "border-ink-400 bg-ink-50 text-ink-900" : "border-ink-200 text-ink-600 hover:border-ink-300",
       )}
     >

@@ -1,20 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { ClinicName } from "@/components/ui/ClinicName";
 import { usePathname } from "next/navigation";
-import { FaChartLine, FaHospital, FaUsers, FaUserShield, FaBars, FaSignOutAlt, FaPlus, FaRobot, FaCreditCard, FaCog } from "react-icons/fa";
+import { Bot, Building2, CreditCard, LayoutDashboard, LogOut, PanelLeft, Plus, Settings, ShieldCheck, Users } from "lucide-react";
+import { ClinicName } from "@/components/ui/ClinicName";
 import { cn } from "@/lib/utils";
 import type { PlatformUser } from "@/lib/auth";
 import { BrandMark } from "@/components/brand/BrandMark";
 
 const NAV = [
-  { href: "/", label: "Dashboard", icon: FaChartLine, exact: true },
-  { href: "/organizations", label: "Clinics", icon: FaHospital, exact: false },
-  { href: "/accounts", label: "Accounts", icon: FaUsers, exact: false },
-  { href: "/ai-usage", label: "AI usage", icon: FaRobot, exact: false },
-  { href: "/billing", label: "Billing", icon: FaCreditCard, exact: false },
-  { href: "/admins", label: "Platform admins", icon: FaUserShield, exact: false },
+  { href: "/", label: "Dashboard", icon: LayoutDashboard, exact: true },
+  { href: "/organizations", label: "Clinics", icon: Building2, exact: false },
+  { href: "/accounts", label: "Accounts", icon: Users, exact: false },
+  { href: "/ai-usage", label: "AI usage", icon: Bot, exact: false },
+  { href: "/billing", label: "Billing", icon: CreditCard, exact: false },
+  { href: "/admins", label: "Platform admins", icon: ShieldCheck, exact: false },
 ] as const;
 
 interface Props {
@@ -25,44 +25,41 @@ interface Props {
 }
 
 /**
- * The console's rail: same geometry and colours as the clinic admin sidebar
- * (collapsible on desktop, bottom bar on phones) with the platform's three
- * destinations and a persistent "Onboard clinic" action.
+ * The console's rail: collapsible on desktop, a bottom bar on phones. The
+ * current page is a grey row with a brand icon; nothing moves on hover.
  */
 export function Sidebar({ open, onToggle, user, onLogout }: Props) {
   const pathname = usePathname();
   const isActive = (href: string, exact: boolean) => (exact ? pathname === href : pathname.startsWith(href));
+  const settingsActive = isActive("/settings", false);
 
   return (
     <>
       <aside
         className={cn(
-          "sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-e border-ink-200 bg-white text-ink-700 lg:flex",
-          "transition-[width] duration-300 ease-[cubic-bezier(0.22,0.61,0.36,1)]",
-          open ? "w-64" : "w-24",
+          "sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-e border-ink-200 bg-card text-ink-700 lg:flex",
+          open ? "w-60" : "w-16",
         )}
       >
-        <div className={cn("flex items-center border-b border-ink-200", open ? "gap-2 p-4" : "justify-between px-2 py-4")}>
-          <Link href="/" className={cn("group flex min-w-0 items-center gap-3 rounded-xl outline-none", open && "flex-1")}>
-            <BrandMark className="size-10 shrink-0 transition-transform duration-200 group-hover:scale-105" />
-            {open && (
-              <span className="min-w-0 animate-fade-in">
-                <ClinicName size="sm" name="Basmaflow" detail="Operator console" />
-              </span>
-            )}
-          </Link>
+        <div className={cn("flex h-[60px] shrink-0 items-center gap-2 border-b border-ink-200", open ? "px-3" : "justify-center px-2")}>
+          {open && (
+            <Link href="/" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md">
+              <BrandMark className="size-7 shrink-0" />
+              <ClinicName size="sm" name="Basmaflow" detail="Operator console" />
+            </Link>
+          )}
           <button
             type="button"
             onClick={onToggle}
-            className="press shrink-0 rounded-xl p-2 text-ink-400 hover:bg-ink-100 hover:text-ink-900"
+            className="shrink-0 rounded-md p-2 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-800"
             aria-label={open ? "Collapse sidebar" : "Expand sidebar"}
             aria-expanded={open}
           >
-            <FaBars />
+            <PanelLeft className="size-4" />
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+        <nav className="flex-1 space-y-0.5 overflow-y-auto p-2">
           {NAV.map(({ href, label, icon: Icon, exact }) => {
             const active = isActive(href, exact);
             return (
@@ -72,82 +69,77 @@ export function Sidebar({ open, onToggle, user, onLogout }: Props) {
                 aria-current={active ? "page" : undefined}
                 title={!open ? label : undefined}
                 className={cn(
-                  "group relative flex items-center gap-3 rounded-xl px-3 py-3 font-medium transition-all duration-150 ease-out",
-                  "hover:-translate-y-0.5 hover:shadow-sm active:translate-y-0",
-                  active ? "bg-brand-50 text-brand-700" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
-                  !open && "justify-center",
+                  "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors",
+                  active ? "bg-ink-100 font-medium text-ink-900" : "text-ink-600 hover:bg-ink-50 hover:text-ink-900",
+                  !open && "justify-center px-0",
                 )}
               >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "absolute inset-y-2 start-0 w-[3px] rounded-e-full bg-brand-500 transition-transform duration-200",
-                    active ? "scale-y-100" : "scale-y-0",
-                  )}
-                />
-                <Icon className="shrink-0 text-lg" />
+                <Icon className={cn("size-4 shrink-0", active ? "text-brand-600" : "text-ink-400")} />
                 {open && <span className="min-w-0 flex-1 truncate">{label}</span>}
               </Link>
             );
           })}
 
-          <Link
-            href="/organizations/new"
-            title={!open ? "Onboard clinic" : undefined}
-            className={cn(
-              "mt-3 flex items-center gap-3 rounded-xl border border-dashed border-brand-300 px-3 py-3 font-semibold text-brand-700",
-              "hover:bg-brand-50",
-              !open && "justify-center",
-            )}
-          >
-            <FaPlus className="shrink-0" />
-            {open && <span className="truncate">Onboard clinic</span>}
-          </Link>
+          <div className="pt-3">
+            <Link
+              href="/organizations/new"
+              title={!open ? "Onboard clinic" : undefined}
+              aria-label={!open ? "Onboard clinic" : undefined}
+              className={cn(
+                "flex h-9 items-center gap-2 rounded-md border border-ink-200 px-2.5 text-sm font-medium text-ink-800 transition-colors hover:bg-ink-50",
+                !open && "justify-center px-0",
+              )}
+            >
+              <Plus className="size-4 shrink-0 text-ink-500" />
+              {open && <span className="truncate">Onboard clinic</span>}
+            </Link>
+          </div>
         </nav>
 
-        <div className={cn("border-t border-ink-200 p-3", !open && "px-2")}>
-          <div className={cn("flex items-center gap-3 rounded-xl px-2 py-2", !open && "justify-center")}>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-800">
+        <div className="border-t border-ink-200 p-2">
+          <div className={cn("flex items-center gap-2 rounded-md px-1.5 py-1.5", !open && "flex-col px-0")}>
+            <span
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink-100 text-xs font-semibold text-ink-700"
+              title={!open && user ? `${user.first_name} ${user.last_name}` : undefined}
+            >
               {initials(user)}
             </span>
             {open && (
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-ink-900">
+                <span className="block truncate text-[13px] font-medium text-ink-900">
                   {user ? `${user.first_name} ${user.last_name}` : "—"}
                 </span>
-                <span className="block truncate text-[11px] text-ink-400">{user?.email ?? ""}</span>
+                <span className="block truncate text-xs text-ink-500">{user?.email ?? ""}</span>
               </span>
             )}
-            {open && (
-              <Link
-                href="/settings"
-                title="Settings: light or dark, colour, password"
-                aria-label="Settings"
-                aria-current={isActive("/settings", false) ? "page" : undefined}
-                className={cn(
-                  "press rounded-xl p-2 hover:bg-ink-100 hover:text-brand-700",
-                  isActive("/settings", false) ? "text-brand-700" : "text-ink-400",
-                )}
-              >
-                <FaCog />
-              </Link>
-            )}
+            <Link
+              href="/settings"
+              title="Settings"
+              aria-label="Settings"
+              aria-current={settingsActive ? "page" : undefined}
+              className={cn(
+                "rounded-md p-2 transition-colors hover:bg-ink-100 hover:text-ink-900",
+                settingsActive ? "bg-ink-100 text-brand-600" : "text-ink-400",
+              )}
+            >
+              <Settings className="size-4" />
+            </Link>
             <button
               type="button"
               onClick={onLogout}
               title="Sign out"
               aria-label="Sign out"
-              className="press rounded-xl p-2 text-ink-400 hover:bg-ink-100 hover:text-brick-600"
+              className="rounded-md p-2 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-900"
             >
-              <FaSignOutAlt />
+              <LogOut className="size-4" />
             </button>
           </div>
         </div>
       </aside>
 
-      {/* Phone: bottom bar with the three destinations. */}
+      {/* Phone: a bottom bar with every destination. */}
       <nav aria-label="Console" className="admin-mobile-nav fixed inset-x-0 bottom-0 z-40 lg:hidden">
-        <div className="flex items-stretch gap-0.5 border-t border-ink-200 bg-card/95 px-1.5 pb-[env(safe-area-inset-bottom)] pt-1.5 shadow-[0_-4px_20px_-8px_rgb(39_36_32_/_0.18)] backdrop-blur-md">
+        <div className="flex items-stretch border-t border-ink-200 bg-card px-1 pb-[env(safe-area-inset-bottom)]">
           {NAV.map(({ href, label, icon: Icon, exact }) => {
             const active = isActive(href, exact);
             return (
@@ -156,38 +148,36 @@ export function Sidebar({ open, onToggle, user, onLogout }: Props) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "press relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 pb-1.5 pt-2",
-                  active ? "text-brand-700" : "text-ink-500",
+                  "flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 pb-2 pt-2.5",
+                  active ? "text-ink-900" : "text-ink-500",
                 )}
               >
-                <Icon className="text-[17px]" />
-                <span className="w-full truncate text-center text-[10px] font-semibold leading-tight">{label}</span>
-                {active && <span aria-hidden className="absolute inset-x-3 top-0 h-[3px] rounded-full bg-brand-500" />}
+                <Icon className={cn("size-[18px]", active && "text-brand-600")} />
+                <span className={cn("w-full truncate text-center text-[10px] leading-tight", active && "font-medium")}>{label}</span>
               </Link>
             );
           })}
           <Link
             href="/settings"
-            aria-current={isActive("/settings", false) ? "page" : undefined}
+            aria-current={settingsActive ? "page" : undefined}
             className={cn(
-              "press relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 pb-1.5 pt-2",
-              isActive("/settings", false) ? "text-brand-700" : "text-ink-500",
+              "flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 pb-2 pt-2.5",
+              settingsActive ? "text-ink-900" : "text-ink-500",
             )}
           >
-            <FaCog className="text-[17px]" />
-            <span className="text-[10px] font-semibold">Settings</span>
+            <Settings className={cn("size-[18px]", settingsActive && "text-brand-600")} />
+            <span className={cn("w-full truncate text-center text-[10px] leading-tight", settingsActive && "font-medium")}>Settings</span>
           </Link>
           <button
             type="button"
             onClick={onLogout}
-            className="press flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 pb-1.5 pt-2 text-ink-500"
+            className="flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 pb-2 pt-2.5 text-ink-500"
           >
-            <FaSignOutAlt className="text-[17px]" />
-            <span className="text-[10px] font-semibold">Sign out</span>
+            <LogOut className="size-[18px]" />
+            <span className="w-full truncate text-center text-[10px] leading-tight">Sign out</span>
           </button>
         </div>
       </nav>
-
     </>
   );
 }

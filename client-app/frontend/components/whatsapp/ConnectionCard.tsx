@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { FaCheckCircle, FaExclamationTriangle, FaEye, FaEyeSlash, FaPaperPlane, FaWhatsapp } from "react-icons/fa";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/Badge";
@@ -115,31 +114,19 @@ function ConnectForm({
   };
 
   return (
-    <Card>
-      <CardHeader
-        icon={<FaWhatsapp />}
-        title={connection.configured ? "Edit the connection" : "Connect your WhatsApp Business number"}
-        subtitle="Reminders are sent from your own number through Meta's official service. The setup takes about fifteen minutes the first time, and you do it once."
-      />
-      <CardBody>
-        {!canEdit && <p className="mb-4 rounded-xl bg-ink-50 px-3.5 py-2.5 text-xs text-ink-600">Your role can view these settings but not change them.</p>}
-        <ol className="mb-5 grid gap-3 sm:grid-cols-3">
-          {[
-            ["Have a WhatsApp Business account in Meta", "At business.facebook.com, with the clinic's number added under WhatsApp accounts. A number in the WhatsApp Business app on a phone must be moved first; see below."],
-            ["Copy three values from Meta", "The Phone Number ID and the WhatsApp Business Account ID from your app's API Setup page, and a permanent token from a System user."],
-            ["Paste them here and send a test", "Save, then send a test message to your own phone. If it arrives, you are done."],
-          ].map(([title, body], i) => (
-            <li key={title} className="rounded-xl border border-ink-200 bg-ink-50/50 p-3">
-              <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-ink-900">
-                <span className="grid size-5 place-items-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{i + 1}</span>
-                {title}
-              </div>
-              <p className="text-xs text-ink-600">{body}</p>
-            </li>
-          ))}
+    <div className="space-y-6">
+      {!canEdit && <p className="rounded-lg bg-ink-50 px-3.5 py-2.5 text-xs text-ink-600">Your role can view these settings but not change them.</p>}
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-ink-900">{connection.configured ? "Edit the connection" : "Connect your number"}</h3>
+        <p className="text-sm text-ink-600">Reminders go out from your own WhatsApp Business number through Meta. Setup takes about fifteen minutes, once.</p>
+        <ol className="list-decimal space-y-1 ps-5 text-sm text-ink-700 marker:text-ink-400">
+          <li>Add the clinic&apos;s number to a WhatsApp Business account at business.facebook.com. A number in the WhatsApp Business app must be moved first (see below).</li>
+          <li>Copy the Phone Number ID and the Business Account ID from your app&apos;s API Setup page, and a permanent token from a System user.</li>
+          <li>Paste them here, save, and send yourself a test message.</li>
         </ol>
+      </div>
 
-        <fieldset disabled={!canEdit || saving} className="grid gap-4 sm:grid-cols-2">
+      <fieldset disabled={!canEdit || saving} className="grid gap-4 sm:grid-cols-2">
           <FormField label="Phone Number ID" required hint="A long number with no + and no spaces.">
             <input
               inputMode="numeric"
@@ -204,30 +191,30 @@ function ConnectForm({
               <option value="ar">العربية</option>
             </select>
           </FormField>
-        </fieldset>
+      </fieldset>
 
-        {error && <p className="mt-4 rounded-lg border border-brick-200 bg-brick-50 px-3 py-2 text-sm text-brick-800">{error}</p>}
+      {error && <p className="rounded-lg border border-brick-200 bg-brick-50 px-3 py-2 text-sm text-brick-800">{error}</p>}
 
-        {canEdit && (
-          <div className="mt-5 flex flex-wrap justify-end gap-2">
-            {onCancel && (
-              <Button variant="outline" onClick={onCancel} disabled={saving}>
-                Cancel
-              </Button>
-            )}
-            <Button onClick={() => void save()} disabled={saving}>
-              {saving ? "Saving…" : "Save"}
+      {canEdit && (
+        <div className="flex flex-wrap justify-end gap-2 border-t border-ink-200 pt-4">
+          {onCancel && (
+            <Button variant="outline" onClick={onCancel} disabled={saving}>
+              Cancel
             </Button>
-          </div>
-        )}
-
-        <div className="mt-6 space-y-2">
-          <WhereToFind />
-          <NumberInApp />
-          <GoodToKnow />
+          )}
+          <Button onClick={() => void save()} disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </Button>
         </div>
-      </CardBody>
-    </Card>
+      )}
+
+      <div>
+        <h3 className="mb-1 text-sm font-semibold text-ink-900">Help</h3>
+        <WhereToFind />
+        <NumberInApp />
+        <GoodToKnow />
+      </div>
+    </div>
   );
 }
 
@@ -287,106 +274,79 @@ function ConnectedPanel({
   const isError = connection.status === "error";
   return (
     <>
-      <Card>
-        <CardHeader
-          icon={<FaWhatsapp />}
-          title="Your WhatsApp Business number"
-          subtitle={isError ? "Meta refused the saved credentials. Fix them below." : "Reminders are sent from this number through Meta's official service."}
-          action={
-            isError ? (
-              <Badge tone="brick" dot>
-                Needs attention
-              </Badge>
-            ) : connection.status === "connected" ? (
-              <Badge tone="leaf" dot>
-                Connected
-              </Badge>
-            ) : (
-              <Badge tone="honey" dot>
-                Not tested yet
-              </Badge>
-            )
-          }
-        />
-        <CardBody>
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="space-y-3">
-              <div className="font-display text-2xl font-bold tabular-nums text-ink-900" dir="ltr">
-                {connection.display_phone ?? "Number not read yet"}
-              </div>
-              <dl className="space-y-1 text-sm">
-                <div className="flex gap-2">
-                  <dt className="w-44 shrink-0 text-ink-500">Phone Number ID</dt>
-                  <dd className="font-mono text-xs text-ink-800" dir="ltr">
-                    {connection.phone_number_id}
-                  </dd>
-                </div>
-                <div className="flex gap-2">
-                  <dt className="w-44 shrink-0 text-ink-500">Business Account ID</dt>
-                  <dd className="font-mono text-xs text-ink-800" dir="ltr">
-                    {connection.waba_id}
-                  </dd>
-                </div>
-                <div className="flex gap-2">
-                  <dt className="w-44 shrink-0 text-ink-500">Access token</dt>
-                  <dd className="text-ink-800">Saved and hidden</dd>
-                </div>
-                <div className="flex gap-2">
-                  <dt className="w-44 shrink-0 text-ink-500">App secret</dt>
-                  <dd className="text-ink-800">{connection.has_app_secret ? "Saved and hidden" : "Not added (no delivery receipts)"}</dd>
-                </div>
-                <div className="flex gap-2">
-                  <dt className="w-44 shrink-0 text-ink-500">Last test</dt>
-                  <dd className="text-ink-800">
-                    {connection.last_test_at ? `${formatDateBeirut(connection.last_test_at)} · ${connection.last_test_ok ? "passed" : "failed"}` : "Never tested"}
-                  </dd>
-                </div>
-              </dl>
-              {isError && connection.last_error && (
-                <p className="flex items-start gap-2 rounded-lg border border-brick-200 bg-brick-50 px-3 py-2 text-sm text-brick-800">
-                  <FaExclamationTriangle className="mt-0.5 shrink-0" aria-hidden />
-                  <span>{connection.last_error}</span>
-                </p>
-              )}
-              {canEdit && (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Button variant={isError ? "default" : "outline"} size="sm" onClick={onEdit}>
-                    {isError ? "Enter new credentials" : "Edit IDs or replace token"}
-                  </Button>
-                  <Button variant="ghost" size="sm" className="text-brick-700" onClick={() => setConfirmDisconnect(true)}>
-                    Disconnect
-                  </Button>
-                </div>
-              )}
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xl font-semibold tabular-nums text-ink-900" dir="ltr">
+              {connection.display_phone ?? "Number not read yet"}
             </div>
-
-            <div className="rounded-2xl border border-ink-200 bg-ink-50/60 p-4">
-              <div className="mb-1 text-sm font-semibold text-ink-900">Send a test message</div>
-              <p className="mb-3 text-xs text-ink-600">Your own number is best. Leave it empty to only check the credentials with Meta.</p>
-              <FormField label="To">
-                <input dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} className={inputClass} placeholder="+961 3 123 456" disabled={!canSend} />
-              </FormField>
-              <Button className="mt-3" size="sm" onClick={() => void test()} disabled={!canSend || testing}>
-                <FaPaperPlane className="me-2" />
-                {testing ? "Checking with Meta…" : to.trim() ? "Send test message" : "Check connection"}
-              </Button>
-              {result && (
-                <p className={`mt-3 flex items-start gap-2 text-sm ${result.ok ? "text-leaf-800" : "text-brick-800"}`}>
-                  {result.ok ? <FaCheckCircle className="mt-0.5 shrink-0" /> : <FaExclamationTriangle className="mt-0.5 shrink-0" />}
-                  <span>{result.text}</span>
-                </p>
-              )}
-            </div>
+            <p className="mt-0.5 text-sm text-ink-500">{isError ? "Meta refused the saved credentials. Enter new ones." : "Reminders go out from this number."}</p>
           </div>
+          {isError ? (
+            <Badge tone="brick">Needs attention</Badge>
+          ) : connection.status === "connected" ? (
+            <Badge tone="leaf">Connected</Badge>
+          ) : (
+            <Badge tone="honey">Not tested yet</Badge>
+          )}
+        </div>
 
-          <div className="mt-6 space-y-2">
-            <DeliveryReceipts webhookUrl={connection.webhook_url} verifyToken={connection.verify_token} hasSecret={connection.has_app_secret} />
-            <NumberInApp />
-            <GoodToKnow />
+        <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[11rem_minmax(0,1fr)]">
+          <dt className="text-ink-500">Phone Number ID</dt>
+          <dd className="break-all tabular-nums text-ink-800" dir="ltr">
+            {connection.phone_number_id}
+          </dd>
+          <dt className="text-ink-500">Business Account ID</dt>
+          <dd className="break-all tabular-nums text-ink-800" dir="ltr">
+            {connection.waba_id}
+          </dd>
+          <dt className="text-ink-500">Access token</dt>
+          <dd className="text-ink-800">Saved and hidden</dd>
+          <dt className="text-ink-500">App secret</dt>
+          <dd className="text-ink-800">{connection.has_app_secret ? "Saved and hidden" : "Not added (no delivery receipts)"}</dd>
+          <dt className="text-ink-500">Last test</dt>
+          <dd className="text-ink-800">
+            {connection.last_test_at ? `${formatDateBeirut(connection.last_test_at)} · ${connection.last_test_ok ? "passed" : "failed"}` : "Never tested"}
+          </dd>
+        </dl>
+        {isError && connection.last_error && (
+          <p className="rounded-lg border border-brick-200 bg-brick-50 px-3 py-2 text-sm text-brick-800">{connection.last_error}</p>
+        )}
+        {canEdit && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant={isError ? "default" : "outline"} size="sm" onClick={onEdit}>
+              {isError ? "Enter new credentials" : "Edit IDs or replace token"}
+            </Button>
+            <Button variant="ghost" size="sm" className="text-brick-700" onClick={() => setConfirmDisconnect(true)}>
+              Disconnect
+            </Button>
           </div>
-          <p className="mt-4 text-xs text-ink-500">Patients' replies arrive in your Meta Business Suite inbox, not here.</p>
-        </CardBody>
-      </Card>
+        )}
+
+        <section className="space-y-3 border-t border-ink-200 pt-5">
+          <div>
+            <h3 className="text-sm font-semibold text-ink-900">Send a test message</h3>
+            <p className="mt-0.5 text-[13px] text-ink-500">Your own number is best. Leave it empty to only check the credentials.</p>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <FormField label="To" className="min-w-0 flex-1 sm:max-w-xs">
+              <input dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} className={inputClass} placeholder="+961 3 123 456" disabled={!canSend} />
+            </FormField>
+            <Button onClick={() => void test()} disabled={!canSend || testing}>
+              {testing ? "Checking with Meta…" : to.trim() ? "Send test message" : "Check connection"}
+            </Button>
+          </div>
+          {result && <p className={`text-sm ${result.ok ? "text-leaf-800" : "text-brick-800"}`}>{result.text}</p>}
+        </section>
+
+        <div>
+          <h3 className="mb-1 text-sm font-semibold text-ink-900">Help</h3>
+          <DeliveryReceipts webhookUrl={connection.webhook_url} verifyToken={connection.verify_token} hasSecret={connection.has_app_secret} />
+          <NumberInApp />
+          <GoodToKnow />
+          <p className="mt-3 text-xs text-ink-500">Patients&apos; replies arrive in your Meta Business Suite inbox, not here.</p>
+        </div>
+      </div>
 
       <Modal
         isOpen={confirmDisconnect}

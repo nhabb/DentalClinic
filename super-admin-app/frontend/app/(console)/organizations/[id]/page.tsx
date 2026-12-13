@@ -4,19 +4,18 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { FaUsers, FaCalendarCheck, FaFileInvoiceDollar, FaMoneyBillWave, FaMapMarkerAlt, FaPlus, FaBan, FaCheck } from "react-icons/fa";
+import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/console/PageHeader";
+import { Section } from "@/components/console/Section";
+import { StatStrip } from "@/components/console/StatStrip";
 import { DataTable, type Column } from "@/components/console/DataTable";
 import { ActivityBars } from "@/components/console/ActivityBars";
 import { ActiveBadge } from "@/components/console/StatusBadge";
 import { ErrorNote } from "@/components/console/ErrorNote";
-
-import { StatsCard } from "@/components/ui/StatsCard";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/input";
-import { FormField } from "@/components/ui/FormField";
+import { FormField, inputClass } from "@/components/ui/FormField";
 import { Modal } from "@/components/ui/Modal";
 import { Tabs } from "@/components/ui/Tabs";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -28,6 +27,7 @@ import { SubscriptionTab } from "@/components/console/billing/SubscriptionTab";
 import { useApi } from "@/lib/useApi";
 import { ApiError, patch, post } from "@/lib/api";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { Branch, OrganizationDetail } from "@/lib/types";
 
 type Tab = "overview" | "branches" | "accounts" | "roles" | "subscription" | "settings";
@@ -45,8 +45,8 @@ export default function ClinicDetailPage() {
   if (error) {
     return (
       <>
-        <PageHeader eyebrow={<Link href="/organizations">Clinics</Link>} title="Clinic" />
-        <main className="p-6">
+        <PageHeader eyebrow={<Link href="/organizations" className="hover:text-ink-900">Clinics</Link>} title="Clinic" />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <ErrorNote message={error} />
         </main>
       </>
@@ -58,7 +58,7 @@ export default function ClinicDetailPage() {
   if (!org) {
     return (
       <>
-        <PageHeader eyebrow="Clinics" title="Loading…" />
+        <PageHeader eyebrow={<Link href="/organizations" className="hover:text-ink-900">Clinics</Link>} title="Loading…" />
         <LoadingSpinner label="Loading clinic" />
       </>
     );
@@ -69,17 +69,18 @@ export default function ClinicDetailPage() {
       <PageHeader
         eyebrow={
           <>
-            <Link href="/organizations" className="hover:text-brand-700">
+            <Link href="/organizations" className="hover:text-ink-900">
               Clinics
             </Link>
-            <span aria-hidden>/</span>
-            <span>{org.slug}</span>
+            <span aria-hidden className="text-ink-300">/</span>
+            <span className="truncate">{org.slug}</span>
           </>
         }
         title={org.name}
         subtitle={`Since ${formatDate(org.created_at)} · ${org.currency} · ${org.timezone}`}
         actions={
           <>
+            <ActiveBadge active={org.is_active} />
             <ResetAdminPassword org={org} />
             <SuspendButton org={org} onChanged={reload} />
           </>
@@ -87,18 +88,18 @@ export default function ClinicDetailPage() {
       />
 
       <main className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatsCard icon={FaUsers} tone="brand" value={formatNumber(org.stats.patients)} label="Patients" />
-          <StatsCard icon={FaCalendarCheck} tone="clay" value={formatNumber(org.stats.appointments)} label="Appointments" />
-          <StatsCard icon={FaMoneyBillWave} tone="leaf" value={formatMoney(org.stats.revenue_collected, org.currency)} label="Collected" />
-          <StatsCard
-            icon={FaFileInvoiceDollar}
-            tone="honey"
-            value={formatMoney(org.stats.outstanding, org.currency)}
-            label="Outstanding"
-            hint={`${formatNumber(org.stats.invoices)} invoices`}
-          />
-        </section>
+        <StatStrip
+          items={[
+            { label: "Patients", value: formatNumber(org.stats.patients) },
+            { label: "Appointments", value: formatNumber(org.stats.appointments) },
+            { label: "Collected", value: formatMoney(org.stats.revenue_collected, org.currency) },
+            {
+              label: "Unpaid",
+              value: formatMoney(org.stats.outstanding, org.currency),
+              hint: `${formatNumber(org.stats.invoices)} invoice${org.stats.invoices === 1 ? "" : "s"} in all`,
+            },
+          ]}
+        />
 
         <Tabs
           label="Clinic sections"
@@ -149,9 +150,7 @@ function SuspendButton({ org, onChanged }: { org: OrganizationDetail; onChanged:
 
   return (
     <>
-      <ActiveBadge active={org.is_active} />
       <Button variant={org.is_active ? "outline" : "default"} onClick={() => setConfirming(true)}>
-        {org.is_active ? <FaBan /> : <FaCheck />}
         {org.is_active ? "Suspend" : "Reactivate"}
       </Button>
       <Modal
@@ -174,7 +173,9 @@ function SuspendButton({ org, onChanged }: { org: OrganizationDetail; onChanged:
           </div>
         }
       >
-        <p className="text-sm text-ink-600">Slug: {org.slug}</p>
+        <p className="text-sm text-ink-600">
+          Slug: <span className="font-mono text-[13px] text-ink-800">{org.slug}</span>
+        </p>
       </Modal>
     </>
   );
@@ -184,39 +185,35 @@ function SuspendButton({ org, onChanged }: { org: OrganizationDetail; onChanged:
 
 function OverviewTab({ org }: { org: OrganizationDetail }) {
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-      <Card className="xl:col-span-2">
-        <CardHeader title="Activity, last six months" icon={<FaCalendarCheck />} />
-        <CardBody>
-          <ActivityBars
-            months={org.monthly.map((m) => m.month)}
-            series={[
-              { label: "Appointments", barClass: "bg-brand-500", values: org.monthly.map((m) => m.appointments) },
-              { label: "Collected", barClass: "bg-honey-400", values: org.monthly.map((m) => m.collected), format: (n) => formatMoney(n, org.currency) },
-            ]}
-          />
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="Contact" />
-        <CardBody className="space-y-3 text-sm">
+    <div className="grid grid-cols-1 gap-x-10 gap-y-8 xl:grid-cols-3">
+      <Section title="Last six months" className="xl:col-span-2">
+        <ActivityBars
+          months={org.monthly.map((m) => m.month)}
+          series={[
+            { label: "Appointments", values: org.monthly.map((m) => m.appointments) },
+            { label: "Collected", values: org.monthly.map((m) => m.collected), format: (n) => formatMoney(n, org.currency) },
+          ]}
+        />
+      </Section>
+      <Section title="Contact">
+        <dl className="divide-y divide-ink-100 text-sm">
           <Row label="Email" value={org.email} />
           <Row label="Phone" value={org.phone} />
           <Row label="Website" value={org.website_url} />
           <Row label="Legal name" value={org.legal_name} />
           <Row label="Default branch" value={org.branches.find((b) => b.is_default)?.name ?? null} />
-          {org.description && <p className="pt-2 text-ink-600">{org.description}</p>}
-        </CardBody>
-      </Card>
+        </dl>
+        {org.description && <p className="mt-3 text-sm text-ink-600">{org.description}</p>}
+      </Section>
     </div>
   );
 }
 
 function Row({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-ink-100 pb-2 last:border-0">
-      <span className="text-ink-500">{label}</span>
-      <span className="truncate font-medium text-ink-900">{value || "—"}</span>
+    <div className="flex justify-between gap-4 py-2 first:pt-0">
+      <dt className="shrink-0 text-ink-500">{label}</dt>
+      <dd className={cn("min-w-0 truncate text-end", value ? "text-ink-900" : "text-ink-400")}>{value || "—"}</dd>
     </div>
   );
 }
@@ -247,8 +244,8 @@ function BranchesTab({ org, onChanged }: { org: OrganizationDetail; onChanged: (
       header: "Branch",
       render: (b) => (
         <span className="flex items-center gap-2">
-          <span className="font-semibold text-ink-900">{b.name}</span>
-          {b.is_default && <Badge tone="brand">default</Badge>}
+          <span className="font-medium text-ink-900">{b.name}</span>
+          {b.is_default && <span className="text-xs text-ink-500">Default</span>}
         </span>
       ),
     },
@@ -259,7 +256,7 @@ function BranchesTab({ org, onChanged }: { org: OrganizationDetail; onChanged: (
     { key: "status", header: "Status", render: (b) => <ActiveBadge active={b.is_active} /> },
     {
       key: "actions",
-      header: "",
+      header: <span className="sr-only">Actions</span>,
       align: "end",
       render: (b) => (
         <span className="inline-flex gap-1">
@@ -283,30 +280,34 @@ function BranchesTab({ org, onChanged }: { org: OrganizationDetail; onChanged: (
 
   return (
     <>
-      <Card>
-        <CardHeader
-          title="Branches"
-          subtitle="Clinic locations. New slots, stock and invoices land on the default branch unless told otherwise."
-          icon={<FaMapMarkerAlt />}
-          action={
-            <Button size="sm" onClick={() => setEditing("new")}>
-              <FaPlus /> Add branch
-            </Button>
-          }
-        />
-        <DataTable
-          columns={columns}
-          rows={org.branches}
-          rowKey={(b) => b.id}
-          empty={
-            <EmptyState
-              icon={FaMapMarkerAlt}
-              title="No branches"
-              action={<Button onClick={() => setEditing("new")}>Add branch</Button>}
-            />
-          }
-        />
-      </Card>
+      <Section
+        title="Branches"
+        description="New slots, stock and invoices land on the default branch unless told otherwise."
+        divider={false}
+        action={
+          <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
+            <Plus /> Add branch
+          </Button>
+        }
+      >
+        <Card>
+          <DataTable
+            columns={columns}
+            rows={org.branches}
+            rowKey={(b) => b.id}
+            empty={
+              <EmptyState
+                title="No branches yet."
+                action={
+                  <Button variant="outline" onClick={() => setEditing("new")}>
+                    Add branch
+                  </Button>
+                }
+              />
+            }
+          />
+        </Card>
+      </Section>
       <BranchModal
         organizationId={org.id}
         branch={editing === "new" ? null : editing}
@@ -432,7 +433,7 @@ function BranchModal({
         </FormField>
         {!branch && (
           <label className="flex items-center gap-2 text-sm text-ink-700 sm:col-span-2">
-            <input type="checkbox" checked={form.is_default} onChange={(e) => set("is_default", e.target.checked)} className="size-4 accent-brand-600" />
+            <input type="checkbox" checked={form.is_default} onChange={(e) => set("is_default", e.target.checked)} className="size-4" />
             Make this the default branch
           </label>
         )}
@@ -440,8 +441,6 @@ function BranchModal({
     </Modal>
   );
 }
-
-// ── Staff ─────────────────────────────────────────────────────────────────────
 
 // ── Settings ──────────────────────────────────────────────────────────────────
 
@@ -486,52 +485,49 @@ function SettingsTab({ org, onChanged }: { org: OrganizationDetail; onChanged: (
   };
 
   return (
-    <Card>
-      <CardHeader title="Clinic profile" subtitle={`Slug ${org.slug} cannot be changed; it is part of the clinic's URLs`} />
-      <CardBody>
-        <form onSubmit={submit} className="grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
-          {error && (
-            <div className="sm:col-span-2">
-              <ErrorNote message={error} />
-            </div>
-          )}
-          <FormField label="Name" required className="sm:col-span-2">
-            <Input required value={form.name} onChange={(e) => set("name", e.target.value)} />
-          </FormField>
-          <FormField label="Legal name">
-            <Input value={form.legal_name} onChange={(e) => set("legal_name", e.target.value)} />
-          </FormField>
-          <FormField label="Website">
-            <Input value={form.website_url} onChange={(e) => set("website_url", e.target.value)} />
-          </FormField>
-          <FormField label="Email">
-            <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
-          </FormField>
-          <FormField label="Phone">
-            <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} />
-          </FormField>
-          <FormField label="Timezone">
-            <Input value={form.timezone} onChange={(e) => set("timezone", e.target.value)} />
-          </FormField>
-          <FormField label="Currency">
-            <Input value={form.currency} maxLength={3} onChange={(e) => set("currency", e.target.value.toUpperCase())} />
-          </FormField>
-          <FormField label="Description" className="sm:col-span-2">
-            <textarea
-              value={form.description}
-              onChange={(e) => set("description", e.target.value)}
-              rows={3}
-              className="w-full rounded-xl border border-ink-200 bg-ink-50/70 px-3.5 py-2.5 text-sm text-ink-900 focus:border-brand-400 focus:bg-card focus:outline-none focus:ring-4 focus:ring-brand-500/12"
-            />
-          </FormField>
-          <div className="flex justify-end sm:col-span-2">
-            <Button type="submit" disabled={busy}>
-              {busy ? "Saving…" : "Save changes"}
-            </Button>
+    <Section title="Clinic profile" description={`The slug, ${org.slug}, is part of the clinic's addresses and cannot change.`}>
+      <form onSubmit={submit} className="grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
+        {error && (
+          <div className="sm:col-span-2">
+            <ErrorNote message={error} />
           </div>
-        </form>
-      </CardBody>
-    </Card>
+        )}
+        <FormField label="Name" required className="sm:col-span-2">
+          <Input required value={form.name} onChange={(e) => set("name", e.target.value)} />
+        </FormField>
+        <FormField label="Legal name">
+          <Input value={form.legal_name} onChange={(e) => set("legal_name", e.target.value)} />
+        </FormField>
+        <FormField label="Website">
+          <Input value={form.website_url} onChange={(e) => set("website_url", e.target.value)} />
+        </FormField>
+        <FormField label="Email">
+          <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
+        </FormField>
+        <FormField label="Phone">
+          <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+        </FormField>
+        <FormField label="Timezone">
+          <Input value={form.timezone} onChange={(e) => set("timezone", e.target.value)} />
+        </FormField>
+        <FormField label="Currency">
+          <Input value={form.currency} maxLength={3} onChange={(e) => set("currency", e.target.value.toUpperCase())} />
+        </FormField>
+        <FormField label="Description" className="sm:col-span-2">
+          <textarea
+            value={form.description}
+            onChange={(e) => set("description", e.target.value)}
+            rows={3}
+            className={cn(inputClass, "h-auto py-2")}
+          />
+        </FormField>
+        <div className="sm:col-span-2">
+          <Button type="submit" disabled={busy}>
+            {busy ? "Saving…" : "Save changes"}
+          </Button>
+        </div>
+      </form>
+    </Section>
   );
 }
 

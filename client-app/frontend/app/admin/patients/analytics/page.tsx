@@ -8,6 +8,7 @@
 //   GET /api/patient-records/report?from&to   → the period's records, slim (procedures + TeethReport),
 //                                               read again when the period changes
 
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
@@ -135,20 +136,21 @@ export default function PatientsAnalyticsPage() {
 
       <div className="flex-1 flex flex-col min-w-0">
         <AdminPageHeader
-          title="Patients Analytics"
-          subtitle="Growth, retention, and clinical activity"
+          back={{ href: "/admin" }}
+          title="Patient analytics"
           actions={[{ key: "back", label: "Back to Patients", icon: <FaUsers />, href: "/admin/patients" }]}
         />
 
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
-          <div className="mb-6 inline-flex items-center gap-0.5 rounded-xl bg-gray-100 p-1">
+          <DashboardTabs className="mb-6" />
+          <div className="mb-6 inline-flex items-center gap-0.5 rounded-lg bg-ink-100 p-0.5">
             {RANGES.map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setRange(r)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  range === r ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"
+                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  range === r ? "bg-white text-ink-900 ring-1 ring-ink-200" : "text-ink-500 hover:text-ink-900"
                 }`}
               >
                 {RANGE_LABEL[r]}
@@ -161,10 +163,10 @@ export default function PatientsAnalyticsPage() {
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Kpi icon={<FaUsers />} label="Total patients" value={total.toLocaleString()} />
-                <Kpi icon={<FaUserCheck />} label="Active" value={`${activeCount.toLocaleString()} (${total ? Math.round((activeCount / total) * 100) : 0}%)`} tone="good" />
-                <Kpi icon={<FaUserPlus />} label="New patients" value={newInRange.toLocaleString()} delta={pct(newInRange, newInPrevRange)} />
-                <Kpi icon={<FaCalendarCheck />} label="Avg visits / patient" value={avgVisits.toFixed(1)} />
+                <Kpi label="Total patients" value={total.toLocaleString()} />
+                <Kpi label="Active" value={`${activeCount.toLocaleString()} (${total ? Math.round((activeCount / total) * 100) : 0}%)`} tone="good" />
+                <Kpi label="New patients" value={newInRange.toLocaleString()} delta={pct(newInRange, newInPrevRange)} />
+                <Kpi label="Avg visits / patient" value={avgVisits.toFixed(1)} />
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">

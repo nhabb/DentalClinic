@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FaCheck, FaChevronDown, FaMagic, FaPaperPlane, FaPlus, FaSyncAlt, FaTimes, FaTrash, FaUndo } from "react-icons/fa";
+import { FaChevronDown, FaPlus, FaTrash } from "react-icons/fa";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
 import { FormField, inputClass } from "@/components/ui/FormField";
@@ -74,10 +74,11 @@ import {
 } from "./whatsapp-words";
 
 /*
- * What goes out, when, in which words: one card per reminder kind, with its
- * on/off switches and timing on top and the English and Arabic wording
- * underneath, each with Meta's verdict. Nothing here sends; "Send what is
- * due now" sits above the cards and in the header.
+ * What goes out, when, in which words: one row per reminder kind in a single
+ * list, opening to its on/off switches and timing, who receives it, and the
+ * English and Arabic wording with Meta's verdict. Nothing here sends; "Send
+ * what is due now" sits above the list and in the header. Whether the number
+ * is connected is said once, by the page.
  */
 
 interface Props {
@@ -90,7 +91,6 @@ interface Props {
   onTemplates: (t: WhatsAppTemplate[]) => void;
   onTemplate: (t: WhatsAppTemplate) => void;
   onRule: (r: WhatsAppRule) => void;
-  onConnect: () => void;
   onSeeFailed: () => void;
   customReminders: CustomReminder[];
   onCustomReminders: (list: CustomReminder[]) => void;
@@ -98,7 +98,43 @@ interface Props {
   onReloadTemplates: () => void;
 }
 
-export function RemindersTab({ file, canEdit, canSend, running, lastRun, onRun, onTemplates, onTemplate, onRule, onConnect, onSeeFailed, customReminders, onCustomReminders, onReloadTemplates }: Props) {
+/** A status said with a small coloured dot and a word: calmer than a pill in a list row. */
+const DOT_TONE = { leaf: "bg-leaf-500", honey: "bg-honey-500", brick: "bg-brick-500", neutral: "bg-ink-300" } as const;
+function StatusDot({ tone, children }: { tone: keyof typeof DOT_TONE; children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-ink-600">
+      <span aria-hidden className={cn("size-1.5 rounded-full", DOT_TONE[tone])} />
+      {children}
+    </span>
+  );
+}
+
+const READY_WORD = { leaf: "Ready", honey: "Partly ready", brick: "Not ready", neutral: "Off" } as const;
+
+/** One part of an open reminder: its label beside it on a wide screen, above it on a phone. */
+function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6">
+      <h4 className="text-[13px] font-medium text-ink-500 sm:pt-1">{label}</h4>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** A part of the reminder form: a sentence-case heading over a hairline. */
+function FormPart({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3 border-t border-ink-200 pt-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <h4 className="text-sm font-semibold text-ink-900">{title}</h4>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function RemindersTab({ file, canEdit, canSend, running, lastRun, onRun, onTemplates, onTemplate, onRule, onSeeFailed, customReminders, onCustomReminders, onReloadTemplates }: Props) {
   const connected = file.connection.status === "connected";
   const drafts = file.templates.filter((t) => t.meta_status === "draft" || t.meta_status === "rejected");
   const pending = file.templates.filter((t) => t.meta_status === "pending");
@@ -141,30 +177,26 @@ export function RemindersTab({ file, canEdit, canSend, running, lastRun, onRun, 
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50/60 px-4 py-3">
-        <div className="min-w-0 flex-1 text-sm">
-          <div className="font-medium text-ink-900">Reminders go out by themselves at the times below.</div>
-          <div className="text-ink-600">
-            <strong>Send what is due now</strong> sends anything due at this moment, for example after switching a reminder on.
-            {lastRun && (
-              <>
-                {" "}
-                Last run {formatDateBeirut(lastRun.at.toISOString())}: {lastRun.result.sent} sent
-                {lastRun.result.failed > 0 && (
-                  <>
-                    , {lastRun.result.failed} failed (
-                    <button type="button" className="underline" onClick={onSeeFailed}>
-                      see Messages
-                    </button>
-                    )
-                  </>
-                )}
-                {lastRun.result.skipped > 0 && `, ${lastRun.result.skipped} skipped`}.
-              </>
-            )}
-          </div>
-        </div>
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 flex-1 text-sm text-ink-600">
+          Reminders send on their own at the times set below.
+          {lastRun && (
+            <>
+              {" "}
+              Last run {formatDateBeirut(lastRun.at.toISOString())}: <span className="tabular-nums">{lastRun.result.sent}</span> sent
+              {lastRun.result.failed > 0 && (
+                <>
+                  ,{" "}
+                  <button type="button" className="font-medium text-brand-700 hover:underline" onClick={onSeeFailed}>
+                    {lastRun.result.failed} failed
+                  </button>
+                </>
+              )}
+              {lastRun.result.skipped > 0 && `, ${lastRun.result.skipped} skipped`}.
+            </>
+          )}
+        </p>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {canEdit && (
             <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
@@ -172,55 +204,58 @@ export function RemindersTab({ file, canEdit, canSend, running, lastRun, onRun, 
             </Button>
           )}
           {canSend && (
-            <Button size="sm" onClick={onRun} disabled={running || !connected}>
-              <FaPaperPlane className="me-2" />
+            <Button size="sm" onClick={onRun} disabled={running || !connected} title="Sends anything due at this moment">
               {running ? "Sending…" : "Send what is due now"}
             </Button>
           )}
         </div>
       </div>
 
-      {!connected && (
-        <p className="rounded-xl bg-honey-50 px-3 py-2 text-sm text-honey-800 ring-1 ring-inset ring-honey-200">
-          Not connected yet. You can prepare the wording and the schedule now; nothing is sent until the number is connected.{" "}
-          <button type="button" className="font-medium underline" onClick={onConnect}>
-            Connect the number
-          </button>
-        </p>
-      )}
-
       {canEdit && (drafts.length > 0 || pending.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-600">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-ink-200 py-2.5 text-sm text-ink-600">
           {drafts.length > 0 && (
-            <Button size="sm" variant="outline" onClick={() => void submitAll()} disabled={submitting || !connected} title={connected ? undefined : "Connect the number first"}>
-              <FaPaperPlane className="me-2" />
-              {submitting ? "Submitting…" : `Submit ${drafts.length} wording${drafts.length === 1 ? "" : "s"} to WhatsApp`}
-            </Button>
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span>
+                <span className="tabular-nums">{drafts.length}</span> wording{drafts.length === 1 ? "" : "s"} not submitted to WhatsApp.
+              </span>
+              <Button size="sm" variant="outline" onClick={() => void submitAll()} disabled={submitting || !connected} title={connected ? undefined : "Connect the number first"}>
+                {submitting ? "Submitting…" : "Submit all"}
+              </Button>
+            </span>
           )}
           {pending.length > 0 && (
-            <Button size="sm" variant="ghost" onClick={() => void check()} disabled={checking}>
-              <FaSyncAlt className={cn("me-2", checking && "animate-spin")} />
-              {pending.length} waiting for WhatsApp · check now
-            </Button>
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span>
+                <span className="tabular-nums">{pending.length}</span> waiting for approval.
+              </span>
+              <Button size="sm" variant="ghost" onClick={() => void check()} disabled={checking}>
+                {checking ? "Checking…" : "Check now"}
+              </Button>
+            </span>
           )}
         </div>
       )}
 
-      {CARD_KINDS.map((kind) => (
-        <ReminderKindCard
-          key={kind}
-          kind={kind}
-          rules={file.rules.filter((r) => RULES_OF_CARD[kind].includes(r.kind))}
-          templates={file.templates.filter((t) => t.kind === kind && t.custom_reminder_id == null)}
-          connected={connected}
-          canEdit={canEdit}
-          open={open === kind}
-          onToggle={() => setOpen((o) => (o === kind ? null : kind))}
-          onRule={onRule}
-          onTemplate={onTemplate}
-          onTemplates={onTemplates}
-        />
-      ))}
+      <section className="space-y-3">
+        <h2 className="text-[15px] font-semibold text-ink-900">Standard reminders</h2>
+        <div className="divide-y divide-ink-200 rounded-lg border border-ink-200 bg-card">
+          {CARD_KINDS.map((kind) => (
+            <ReminderKindCard
+              key={kind}
+              kind={kind}
+              rules={file.rules.filter((r) => RULES_OF_CARD[kind].includes(r.kind))}
+              templates={file.templates.filter((t) => t.kind === kind && t.custom_reminder_id == null)}
+              connected={connected}
+              canEdit={canEdit}
+              open={open === kind}
+              onToggle={() => setOpen((o) => (o === kind ? null : kind))}
+              onRule={onRule}
+              onTemplate={onTemplate}
+              onTemplates={onTemplates}
+            />
+          ))}
+        </div>
+      </section>
 
       <CustomRemindersSection
         reminders={customReminders}
@@ -305,80 +340,77 @@ function CustomRemindersSection({
 
   return (
     <section className="space-y-3">
-      <div className="pt-2">
-        <h3 className="text-sm font-semibold text-ink-900">Your own reminders</h3>
-        <p className="text-xs text-ink-500">
-          A rule from parts: when (after a procedure, around an appointment, since the last visit, a date on the file, a bill, a
-          calendar date), who (the patients it concerns, narrowed by procedure, age, language, money owed, bookings or last visit, or
-          the doctors) and what (your words). Describe it in a sentence and the assistant fills the parts; you check and save.
-        </p>
+      <div>
+        <h2 className="text-[15px] font-semibold text-ink-900">Your own reminders</h2>
+        <p className="mt-0.5 text-[13px] text-ink-500">Rules the clinic writes: when, who and what. Describe one in a sentence and the assistant fills in the parts.</p>
       </div>
 
       {reminders.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-ink-200 px-4 py-6 text-center text-sm text-ink-500">
-          No reminders of your own yet.{canEdit ? " Use “Add a reminder” above." : ""}
-        </p>
+        <div className="flex flex-wrap items-center gap-3 border-t border-ink-200 pt-3 text-sm text-ink-500">
+          <span>No reminders of your own yet.</span>
+          {canEdit && (
+            <Button size="sm" variant="outline" onClick={() => onEdit("new")}>
+              Add a reminder
+            </Button>
+          )}
+        </div>
       ) : (
-        reminders.map((r) => {
-          const mine = templates.filter((t) => String(t.custom_reminder_id) === String(r.id));
-          const en = mine.find((t) => t.language === "en")?.meta_status;
-          const ar = mine.find((t) => t.language === "ar")?.meta_status;
-          const ready = !r.enabled
-            ? { tone: "neutral" as const, text: "Switched off." }
-            : !connected
-              ? { tone: "honey" as const, text: "On, but nothing is sent until the number is connected." }
-              : en === "approved" || ar === "approved"
-                ? { tone: "leaf" as const, text: en === "approved" && ar === "approved" ? "Ready: sends in English and Arabic." : "Ready in one language; the other is not approved yet." }
-                : { tone: "brick" as const, text: "Nothing will be sent: no approved wording yet. Submit the wording to WhatsApp." };
-          const isOpen = open === String(r.id);
-          return (
-            <section key={String(r.id)} className="overflow-hidden rounded-2xl border border-ink-200 bg-card">
-              <div className="flex items-start gap-3 px-4 py-3">
-                <Switch checked={r.enabled} onChange={(next) => void toggle(r, next)} disabled={!canEdit} label={r.name} size="sm" />
-                <button type="button" onClick={() => setOpen(isOpen ? null : String(r.id))} className="min-w-0 flex-1 text-start" aria-expanded={isOpen}>
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm text-ink-700">
-                      {r.summary}
-                      {r.at_time ? `, at ${r.at_time}` : ""}
-                      <span className="text-ink-400"> · by {CHANNEL_WORDS[r.channels ?? "whatsapp"]}</span>
+        <div className="divide-y divide-ink-200 rounded-lg border border-ink-200 bg-card">
+          {reminders.map((r) => {
+            const mine = templates.filter((t) => String(t.custom_reminder_id) === String(r.id));
+            const en = mine.find((t) => t.language === "en")?.meta_status;
+            const ar = mine.find((t) => t.language === "ar")?.meta_status;
+            const ready = !r.enabled
+              ? { tone: "neutral" as const, text: "Switched off." }
+              : !connected
+                ? { tone: "honey" as const, text: "On, but nothing is sent until the number is connected." }
+                : en === "approved" || ar === "approved"
+                  ? { tone: "leaf" as const, text: en === "approved" && ar === "approved" ? "Sends in English and Arabic." : "Ready in one language; the other is not approved yet." }
+                  : { tone: "brick" as const, text: "Nothing is sent until a wording is approved by WhatsApp." };
+            const isOpen = open === String(r.id);
+            return (
+              <div key={String(r.id)}>
+                <div className="flex items-start gap-3 px-4 py-3">
+                  <Switch checked={r.enabled} onChange={(next) => void toggle(r, next)} disabled={!canEdit} label={r.name} size="sm" />
+                  <button type="button" onClick={() => setOpen(isOpen ? null : String(r.id))} className="min-w-0 flex-1 text-start" aria-expanded={isOpen}>
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-sm text-ink-800">
+                        {r.summary}
+                        {r.at_time ? `, at ${r.at_time}` : ""}
+                        <span className="text-ink-500"> · by {r.channels === "email" ? "email" : CHANNEL_WORDS[r.channels ?? "whatsapp"]}</span>
+                      </span>
+                      <StatusDot tone={r.enabled ? ready.tone : "neutral"}>{READY_WORD[r.enabled ? ready.tone : "neutral"]}</StatusDot>
                     </span>
-                    <Badge tone={ready.tone} dot size="sm">
-                      {r.enabled ? (ready.tone === "leaf" ? "Ready" : ready.tone === "honey" ? "Partly ready" : "Not ready") : "Off"}
-                    </Badge>
-                  </span>
-                </button>
-                {canEdit && (
-                  <span className="flex shrink-0 items-center gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => onEdit(r)}>
-                      Edit
-                    </Button>
-                    <button type="button" onClick={() => void remove(r)} className="press rounded-lg p-2 text-ink-400 hover:bg-brick-50 hover:text-brick-700" aria-label="Remove">
-                      <FaTrash className="text-xs" />
-                    </button>
-                  </span>
-                )}
-                <button type="button" onClick={() => setOpen(isOpen ? null : String(r.id))} className="p-1 text-ink-400" aria-label={isOpen ? "Collapse" : "Expand"}>
-                  <FaChevronDown className={cn("size-3 transition-transform", isOpen && "rotate-180")} aria-hidden />
-                </button>
-              </div>
-              {isOpen && (
-                <div className="space-y-4 border-t border-ink-100 px-4 py-4">
-                  <p className={cn("rounded-xl px-3 py-2 text-xs font-medium ring-1 ring-inset", ready.tone === "leaf" && "bg-leaf-50 text-leaf-800 ring-leaf-200", ready.tone === "honey" && "bg-honey-50 text-honey-800 ring-honey-200", ready.tone === "brick" && "bg-brick-50 text-brick-800 ring-brick-200", ready.tone === "neutral" && "bg-ink-50 text-ink-600 ring-ink-200")}>
-                    {ready.text}
-                  </p>
-                  <div>
-                    <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-500">Who receives it</h4>
-                    <p className="text-sm text-ink-700">{recipientsOfRule(r.definition)}</p>
-                  </div>
-                  <div>
-                    <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-500">Wording</h4>
-                    <TemplateEditor templates={mine} canEdit={canEdit} connected={connected} onTemplate={onTemplate} onTemplates={onTemplates} />
-                  </div>
+                  </button>
+                  {canEdit && (
+                    <span className="flex shrink-0 items-center gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => onEdit(r)}>
+                        Edit
+                      </Button>
+                      <button type="button" onClick={() => void remove(r)} className="press rounded-md p-2 text-ink-400 hover:bg-brick-50 hover:text-brick-700" aria-label={`Remove ${r.name}`}>
+                        <FaTrash className="text-xs" />
+                      </button>
+                    </span>
+                  )}
+                  <button type="button" onClick={() => setOpen(isOpen ? null : String(r.id))} className="p-1 text-ink-400" aria-label={isOpen ? "Collapse" : "Expand"}>
+                    <FaChevronDown className={cn("size-3", isOpen && "rotate-180")} aria-hidden />
+                  </button>
                 </div>
-              )}
-            </section>
-          );
-        })
+                {isOpen && (
+                  <div className="space-y-5 border-t border-ink-100 px-4 py-4">
+                    <p className="text-[13px] text-ink-600">{ready.text}</p>
+                    <DetailRow label="Who receives it">
+                      <p className="text-sm text-ink-700">{recipientsOfRule(r.definition)}</p>
+                    </DetailRow>
+                    <DetailRow label="Wording">
+                      <TemplateEditor templates={mine} canEdit={canEdit} connected={connected} onTemplate={onTemplate} onTemplates={onTemplates} />
+                    </DetailRow>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
 
       {editing && (
@@ -663,8 +695,8 @@ function CustomReminderModal({
     <Modal
       isOpen
       onClose={() => !saving && onClose()}
-      title={reminder ? "Edit the reminder" : "A reminder of your own"}
-      description={reminder ? "Change any part. If the new parts fill different placeholders, the wording starts again from the suggested one." : "Tell the assistant what you want and answer its questions, or fill the parts yourself."}
+      title={reminder ? "Edit reminder" : "Add a reminder"}
+      description={reminder ? "If the new parts use different placeholders, the wording goes back to the suggested one." : "Describe it to the assistant, or fill in the parts yourself."}
       maxWidth="max-w-2xl"
       footer={
         <div className="flex justify-end gap-2">
@@ -682,35 +714,35 @@ function CustomReminderModal({
           <>
             <ReminderChat onProposal={takeProposal} />
             {draftNote && (
-              <p className={cn("rounded-lg px-3 py-2 text-xs ring-1 ring-inset", draftNote.tone === "leaf" ? "bg-leaf-50 text-leaf-800 ring-leaf-200" : "bg-honey-50 text-honey-800 ring-honey-200")}>{draftNote.text}</p>
+              <p className={cn("rounded-lg border px-3 py-2 text-[13px]", draftNote.tone === "leaf" ? "border-ink-200 bg-ink-50 text-ink-700" : "border-honey-200 bg-honey-50 text-honey-800")}>{draftNote.text}</p>
             )}
           </>
         )}
 
         <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
-          <FormField label="Name" required hint="For your own eyes, e.g. After root canal">
+          <FormField label="Name" required hint="Only the clinic sees it, e.g. After root canal">
             <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
           </FormField>
-          <FormField label="Send by" hint="WhatsApp, email, or both.">
+          <FormField label="Send by">
             <div className="pt-1.5">
               <ChannelPicker value={channels} onChange={setChannels} size="md" />
             </div>
           </FormField>
         </div>
 
-        {/* ── When ── */}
-        <section className="space-y-3 rounded-2xl border border-ink-200 p-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-500">When</h4>
-            <select value={trigger.type} onChange={(e) => setT({ type: e.target.value as TriggerType })} className={cn(inputClass, "max-w-xs")}>
+        <FormPart
+          title="When"
+          aside={
+            <select value={trigger.type} onChange={(e) => setT({ type: e.target.value as TriggerType })} className={cn(inputClass, "max-w-xs")} aria-label="When it is sent">
               {(Object.keys(TRIGGER_TITLE) as TriggerType[]).map((t) => (
                 <option key={t} value={t}>
                   {TRIGGER_TITLE[t]}
                 </option>
               ))}
             </select>
-          </div>
-          <p className="text-xs text-ink-500">{TRIGGER_HINT[trigger.type]}</p>
+          }
+        >
+          <p className="text-[13px] text-ink-500">{TRIGGER_HINT[trigger.type]}</p>
           {trigger.type === "procedure" &&
             row(
               <>
@@ -828,7 +860,7 @@ function CustomReminderModal({
           {trigger.type === "query" &&
             row(
               <>
-                <span>When the query under Who says it is due{audienceQuery ? "" : " (ask the assistant: it writes that query)"}, then again every</span>
+                <span>When the query under Who says it is due{audienceQuery ? "" : " (the assistant writes it)"}, then again every</span>
                 {num(trigger.repeatQuery, 1, 365, (repeatQuery) => setT({ repeatQuery }))}
                 <span>day(s) (empty: once per record)</span>
               </>,
@@ -840,23 +872,23 @@ function CustomReminderModal({
               <span className="text-ink-500">clinic time</span>
             </>,
           )}
-        </section>
+        </FormPart>
 
-        {/* ── Who ── */}
-        <section className="space-y-3 rounded-2xl border border-ink-200 p-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Who</h4>
-            {isCalendar ? (
-              <select value={audience} onChange={(e) => setAudience(e.target.value as "patients" | "staff")} className={cn(inputClass, "max-w-xs")}>
+        <FormPart
+          title="Who"
+          aside={
+            isCalendar ? (
+              <select value={audience} onChange={(e) => setAudience(e.target.value as "patients" | "staff")} className={cn(inputClass, "max-w-xs")} aria-label="Who receives it">
                 <option value="patients">Patients</option>
                 <option value="staff">The doctors</option>
               </select>
             ) : (
-              <span className="text-sm text-ink-700">The patients it concerns</span>
-            )}
-          </div>
+              <span className="text-sm text-ink-600">The patients it concerns</span>
+            )
+          }
+        >
           {effectiveAudience === "staff" ? (
-            <p className="text-xs text-ink-500">Every doctor with a mobile number on their account, in the clinic&apos;s language.</p>
+            <p className="text-[13px] text-ink-500">Each doctor with a mobile number on their account.</p>
           ) : (
             <>
               {audienceQuery ? (
@@ -871,7 +903,7 @@ function CustomReminderModal({
                   />
                   {conditions.length > 0 && (
                     <>
-                      <p className="text-xs text-ink-500">And, on top of that, only patients who match:</p>
+                      <p className="text-[13px] text-ink-500">And only patients who also match:</p>
                       <ConditionBuilder value={conditions} match={match} onChange={setConditions} onMatch={setMatch} vocabulary={vocabulary} />
                     </>
                   )}
@@ -881,11 +913,9 @@ function CustomReminderModal({
               )}
             </>
           )}
-        </section>
+        </FormPart>
 
-        {/* ── Limits ── */}
-        <section className="space-y-3 rounded-2xl border border-ink-200 p-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-500">Limits</h4>
+        <FormPart title="Limits">
           {row(
             <>
               <span>Only on</span>
@@ -906,18 +936,15 @@ function CustomReminderModal({
             <>
               <span>At most</span>
               {num(limits.max_per_run ?? "", 1, 500, (v) => setLimits({ ...limits, max_per_run: numOrNull(v) }))}
-              <span>messages per run (empty: no cap; the rest go next run)</span>
+              <span>messages per run (empty: no limit; the rest go next run)</span>
             </>,
           )}
-        </section>
+        </FormPart>
 
-        {/* ── What ── */}
         {!reminder && (
-          <section className="space-y-3 rounded-2xl border border-ink-200 p-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-500">What</h4>
-            <p className="text-xs text-ink-500">
-              Leave empty to start from the suggested wording; you can edit, preview and submit it to WhatsApp after adding. Placeholders for this trigger:{" "}
-              {placeholderHint}.
+          <FormPart title="Wording">
+            <p className="text-[13px] text-ink-500">
+              Leave empty to start from the suggested wording. Placeholders: {placeholderHint}.
             </p>
             <FormField label="English" error={enCheck.error} hint={enCheck.warning}>
               <textarea value={bodyEn} onChange={(e) => setBodyEn(e.target.value)} rows={3} className={cn(inputClass, "resize-y", enCheck.error && "border-brick-400")} maxLength={BODY_MAX} />
@@ -925,7 +952,7 @@ function CustomReminderModal({
             <FormField label="العربية" error={arCheck.error} hint={arCheck.warning}>
               <textarea value={bodyAr} onChange={(e) => setBodyAr(e.target.value)} rows={3} dir="rtl" className={cn(inputClass, "resize-y", arCheck.error && "border-brick-400")} maxLength={BODY_MAX} />
             </FormField>
-          </section>
+          </FormPart>
         )}
 
         {error && <p className="rounded-lg border border-brick-200 bg-brick-50 px-3 py-2 text-sm text-brick-800">{error}</p>}
@@ -942,10 +969,10 @@ function readiness(rules: WhatsAppRule[], templates: WhatsAppTemplate[], connect
   const ar = templates.find((t) => t.language === "ar")?.meta_status;
   if (!on) return { tone: "neutral" as const, text: "Switched off." };
   if (!connected) return { tone: "honey" as const, text: "On, but nothing is sent until the number is connected." };
-  if (en === "approved" && ar === "approved") return { tone: "leaf" as const, text: "Ready: sends in English and Arabic." };
-  if (en === "approved") return { tone: "honey" as const, text: `English ready. Arabic ${ar === "pending" ? "is waiting for WhatsApp" : "is not approved"}; Arabic speakers get the English wording meanwhile.` };
-  if (ar === "approved") return { tone: "honey" as const, text: `Arabic ready. English ${en === "pending" ? "is waiting for WhatsApp" : "is not approved"}; English speakers get the Arabic wording meanwhile.` };
-  return { tone: "brick" as const, text: "Nothing will be sent: no approved wording yet. Submit the wording to WhatsApp." };
+  if (en === "approved" && ar === "approved") return { tone: "leaf" as const, text: "Sends in English and Arabic." };
+  if (en === "approved") return { tone: "honey" as const, text: `Arabic ${ar === "pending" ? "is waiting for approval" : "is not approved"}; Arabic speakers get the English wording meanwhile.` };
+  if (ar === "approved") return { tone: "honey" as const, text: `English ${en === "pending" ? "is waiting for approval" : "is not approved"}; English speakers get the Arabic wording meanwhile.` };
+  return { tone: "brick" as const, text: "Nothing is sent until a wording is approved by WhatsApp." };
 }
 
 function ReminderKindCard({
@@ -979,44 +1006,39 @@ function ReminderKindCard({
     .join(" · ");
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-ink-200 bg-card">
+    <div>
       <button type="button" onClick={onToggle} className="flex w-full items-start gap-3 px-4 py-3 text-start hover:bg-ink-50/60" aria-expanded={open}>
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-ink-900">{KIND_TITLE[kind]}</span>
-            <Badge tone={ready.tone} dot size="sm">
-              {anyOn ? (ready.tone === "leaf" ? "Ready" : ready.tone === "honey" ? "Partly ready" : "Not ready") : "Off"}
-            </Badge>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-sm font-medium text-ink-900">{KIND_TITLE[kind]}</span>
+            <StatusDot tone={anyOn ? ready.tone : "neutral"}>{READY_WORD[anyOn ? ready.tone : "neutral"]}</StatusDot>
           </span>
-          <span className="block text-xs text-ink-500">{open ? KIND_DESCRIPTION[kind] : summary || KIND_DESCRIPTION[kind]}</span>
+          <span className="mt-0.5 block text-[13px] text-ink-500">{open ? KIND_DESCRIPTION[kind] : summary || KIND_DESCRIPTION[kind]}</span>
         </span>
-        <FaChevronDown className={cn("mt-1 size-3 shrink-0 text-ink-400 transition-transform", open && "rotate-180")} aria-hidden />
+        <FaChevronDown className={cn("mt-1 size-3 shrink-0 text-ink-400", open && "rotate-180")} aria-hidden />
       </button>
       {open && (
         <div className="space-y-5 border-t border-ink-100 px-4 py-4">
-          <p className={cn("rounded-xl px-3 py-2 text-xs font-medium ring-1 ring-inset", ready.tone === "leaf" && "bg-leaf-50 text-leaf-800 ring-leaf-200", ready.tone === "honey" && "bg-honey-50 text-honey-800 ring-honey-200", ready.tone === "brick" && "bg-brick-50 text-brick-800 ring-brick-200", ready.tone === "neutral" && "bg-ink-50 text-ink-600 ring-ink-200")}>
-            {ready.text}
-          </p>
+          {anyOn && <p className="text-[13px] text-ink-600">{ready.text}</p>}
 
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-500">When</h4>
-            {rules.map((r) => (
-              <RuleRow key={r.kind} rule={r} canEdit={canEdit} onRule={onRule} />
-            ))}
-          </div>
+          <DetailRow label="When">
+            <div className="divide-y divide-ink-100">
+              {rules.map((r) => (
+                <RuleRow key={r.kind} rule={r} canEdit={canEdit} onRule={onRule} />
+              ))}
+            </div>
+          </DetailRow>
 
-          <div>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-500">Who receives it</h4>
+          <DetailRow label="Who receives it">
             <p className="text-sm text-ink-700">{KIND_RECIPIENTS[kind]}</p>
-          </div>
+          </DetailRow>
 
-          <div>
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-500">Wording</h4>
+          <DetailRow label="Wording">
             <TemplateEditor templates={templates} canEdit={canEdit} connected={connected} onTemplate={onTemplate} onTemplates={onTemplates} />
-          </div>
+          </DetailRow>
         </div>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -1069,11 +1091,11 @@ function RuleRow({ rule, canEdit, onRule }: { rule: WhatsAppRule; canEdit: boole
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-ink-50/40 px-3 py-2.5">
+    <div className="flex flex-wrap items-center gap-3 py-2.5 first:pt-0 last:pb-0">
       <Switch checked={rule.enabled} onChange={(next) => void apply({ enabled: next }, { enabled: next })} disabled={!canEdit || saving} label={RULE_TITLE[rule.kind]} size="sm" />
       <ChannelPicker value={rule.channels ?? "whatsapp"} onChange={(channels) => void apply({ channels }, { channels })} disabled={!canEdit || saving} />
       <div className="flex flex-1 flex-wrap items-center gap-2 text-sm text-ink-700">
-        {rule.kind === "booking_confirmation" && <span className="text-ink-500">Sent right away when an appointment is booked.</span>}
+        {rule.kind === "booking_confirmation" && <span className="text-ink-500">Right away.</span>}
         {(rule.kind === "appointment_day_before" || rule.kind === "appointment_morning_of" || rule.kind === "staff_daily") && uses("at_time") && (
           <>
             <span>at</span>
@@ -1111,7 +1133,7 @@ function RuleRow({ rule, canEdit, onRule }: { rule: WhatsAppRule; canEdit: boole
             Cancel
           </Button>
           <Button size="sm" onClick={() => void apply(draft)} disabled={saving}>
-            <FaCheck className="me-1" /> {saving ? "Saving…" : "Save"}
+            {saving ? "Saving…" : "Save"}
           </Button>
         </div>
       )}
@@ -1225,13 +1247,11 @@ function OneTemplate({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={META_STATUS_TONE[template.meta_status]} dot={template.meta_status === "pending"}>
-          {META_STATUS_LABEL[template.meta_status]}
-        </Badge>
+        <Badge tone={META_STATUS_TONE[template.meta_status]}>{META_STATUS_LABEL[template.meta_status]}</Badge>
         <span className="text-xs text-ink-500">{META_STATUS_MEANING[template.meta_status]}</span>
       </div>
       {template.meta_status === "rejected" && (
-        <div className="rounded-xl border border-brick-200 bg-brick-50 px-3 py-2 text-xs text-brick-800">
+        <div className="rounded-lg border border-brick-200 bg-brick-50 px-3 py-2 text-xs text-brick-800">
           {template.meta_reason && (
             <p className="mb-1">
               WhatsApp said: <strong>{template.meta_reason}</strong>
@@ -1240,7 +1260,7 @@ function OneTemplate({
           <p>Common reasons: {REJECTION_REASONS.join("; ")}.</p>
         </div>
       )}
-      <FormField label="The message" hint={`${body.length} / ${BODY_MAX}`}>
+      <FormField label="Message" hint={`${body.length} / ${BODY_MAX}`}>
         <textarea
           ref={area}
           value={body}
@@ -1251,10 +1271,10 @@ function OneTemplate({
         />
       </FormField>
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="me-1 text-xs text-ink-500">Tap to insert:</span>
+        <span className="me-1 text-xs text-ink-500">Insert:</span>
         {template.params.map((p, i) => (
-          <button key={p} type="button" onClick={() => insert(i + 1)} disabled={!canEdit} className="press rounded-full border border-ink-200 bg-white px-2.5 py-1 text-xs text-ink-700 hover:bg-ink-50 disabled:opacity-50">
-            <span className="font-mono">{`{{${i + 1}}}`}</span> {PLACEHOLDER_LABEL[p] ?? p}
+          <button key={p} type="button" onClick={() => insert(i + 1)} disabled={!canEdit} className="press rounded-md border border-ink-200 bg-card px-2 py-1 text-xs text-ink-700 hover:bg-ink-50 disabled:opacity-50">
+            <span className="tabular-nums text-ink-500">{`{{${i + 1}}}`}</span> {PLACEHOLDER_LABEL[p] ?? p}
           </button>
         ))}
       </div>
@@ -1262,18 +1282,17 @@ function OneTemplate({
       {!check.error && check.warning && <p className="text-xs text-honey-800">{check.warning}</p>}
 
       <div>
-        <div className="mb-1 text-xs font-medium text-ink-600">Example</div>
+        <div className="mb-1 text-xs font-medium text-ink-600">Preview, with sample values</div>
         {/* WhatsApp's own colours, light and dark, not the app's: the preview
             must read like the phone whatever the app's mode or accent. */}
-        <div className="flex rounded-xl bg-[#efeae2] p-3 dark:bg-[#0b141a]">
-          <div dir={isAr ? "rtl" : "ltr"} className="max-w-md rounded-2xl rounded-ss-sm bg-[#d9fdd3] px-3.5 py-2 text-sm leading-relaxed text-[#111b21] shadow-sm dark:bg-[#005c4b] dark:text-[#e9edef]">
+        <div className="flex rounded-lg bg-[#efeae2] p-3 dark:bg-[#0b141a]">
+          <div dir={isAr ? "rtl" : "ltr"} className="max-w-md rounded-lg rounded-ss-sm bg-[#d9fdd3] px-3.5 py-2 text-sm leading-relaxed text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef]">
             {renderPreview(body, template.params, template.language, clinic?.name) || <span className="text-[#667781] dark:text-[#8696a0]">Nothing yet</span>}
             <span className="ms-2 inline-block align-bottom text-[10px] text-[#667781] dark:text-[#8696a0]">
               10:31 <span className="text-[#53bdeb]">✓✓</span>
             </span>
           </div>
         </div>
-        <p className="mt-1 text-xs text-ink-500">Dates and amounts are written by the system when sent.</p>
       </div>
 
       {canEdit && (
@@ -1283,19 +1302,17 @@ function OneTemplate({
           </Button>
           {body !== template.default_body && (
             <Button size="sm" variant="ghost" onClick={() => setBody(template.default_body)}>
-              <FaUndo className="me-1" /> Suggested wording
+              Use suggested wording
             </Button>
           )}
           <Button size="sm" onClick={() => void submit()} disabled={submitting || !connected || !!check.error || (template.meta_status === "pending" && !dirty) || (template.meta_status === "approved" && !dirty)} title={connected ? undefined : "Connect the number first"}>
-            <FaPaperPlane className="me-1" />
             {submitting ? "Submitting…" : "Submit to WhatsApp"}
           </Button>
         </div>
       )}
-      <p className="text-xs text-ink-500">
-        WhatsApp must approve each wording before it can be sent, usually within minutes, sometimes up to a day. Editing an approved wording
-        sends it for approval again; until then the last approved wording keeps being used.
-      </p>
+      {template.meta_status === "approved" && canEdit && (
+        <p className="text-xs text-ink-500">A changed wording needs approval again; the approved one keeps sending meanwhile.</p>
+      )}
     </div>
   );
 }

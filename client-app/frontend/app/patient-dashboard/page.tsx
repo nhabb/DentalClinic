@@ -1,36 +1,34 @@
 "use client";
 
-import { toast } from 'sonner';
-import { ClinicName } from "@/components/ui/ClinicName";
-import { uploadMyPhoto } from "@/lib/profilePhoto";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { FaChevronRight } from "react-icons/fa";
 import { useTranslation } from "@/lib/i18n";
-import LanguageSwitcher from "@/components/ui/LanguageSwitcher";
-import { apiFetch } from '@/lib/api/client';
-import { useClinicIdentity } from "@/lib/clinic";
+import { apiFetch } from "@/lib/api/client";
 import { formatDateBeirut, formatTimeBeirut } from "@/lib/utils";
-import { Avatar } from "@/components/ui/Avatar";
+import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import ChangePasswordModal from "@/components/ui/ChangePasswordModal";
-import {  FaCalendarAlt,
-  FaClipboardList,
-  FaSignOutAlt,
-  FaFileInvoiceDollar,
-  FaKey,
-} from "react-icons/fa";
 import { useSignOut } from "@/lib/auth/useSignOut";
-import { BrandMark } from "@/components/brand/BrandMark";
+import { PatientHeader } from "@/components/patient-portal/PatientHeader";
+
+type Appointment = { id: number; date: string; time: string; doctor: string; type: string; status: string };
+
+/** How an appointment's state reads to the patient, and its status colour. */
+const STATUS_TONE: Record<string, BadgeTone> = {
+  scheduled: "honey",
+  confirmed: "leaf",
+  completed: "neutral",
+  no_show: "brick",
+  cancelled: "neutral",
+  postponed: "neutral",
+};
 
 export default function PatientDashboard() {
-  const clinic = useClinicIdentity();
   const { t } = useTranslation();
-  const [upcomingAppointments, setUpcomingAppointments] = useState<any[]>([]);
-  const [recentVisits, setRecentVisits] = useState<any[]>([]);
-  const [patientName, setPatientName] = useState("");
-  const [patientEmail, setPatientEmail] = useState("");
+  const [upcomingAppointments, setUpcomingAppointments] = useState<Appointment[]>([]);
+  const [recentVisits, setRecentVisits] = useState<Appointment[]>([]);
+  const [firstName, setFirstName] = useState("");
   const [dbUserId, setDbUserId] = useState<number>(0);
-  const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [isOAuth, setIsOAuth] = useState(false);
 
@@ -40,18 +38,11 @@ export default function PatientDashboard() {
         // Resolve current user from backend JWT
         const meRes = await apiFetch(`/api/auth/me`);
         const dbUser = meRes.ok ? await meRes.json() : null;
-
-        if (dbUser) {
-          const name = `${dbUser.first_name || ""} ${dbUser.last_name || ""}`.trim();
-          setPatientName(name);
-          setPatientEmail(dbUser.email || "");
-          setDbUserId(Number(dbUser.id));
-          setIsOAuth(!!dbUser.is_oauth);
-          const saved = dbUser.avatar_url || localStorage.getItem(`brightsmile_photo_${dbUser.email}`);
-          if (saved) setPhotoUrl(saved);
-        }
-
         if (!dbUser) return;
+
+        setFirstName(dbUser.first_name || "");
+        setDbUserId(Number(dbUser.id));
+        setIsOAuth(!!dbUser.is_oauth);
 
         const [upcomingRes, historyRes] = await Promise.all([
           apiFetch(`/api/patient/appointments/upcoming?user_id=${dbUser.id}`),
@@ -60,14 +51,15 @@ export default function PatientDashboard() {
         const upcomingData = await upcomingRes.json();
         const historyData = await historyRes.json();
 
-        const mapAppt = (a: any) => ({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const mapAppt = (a: any): Appointment => ({
           id: a.id,
           date: formatDateBeirut(a.appointment_date),
           time: a.start_time ? formatTimeBeirut(a.start_time) : "",
           doctor: a.users_appointments_doctor_idTousers
             ? `Dr. ${a.users_appointments_doctor_idTousers.first_name} ${a.users_appointments_doctor_idTousers.last_name}`
-            : "Doctor",
-          type: a.reason || "Checkup",
+            : "",
+          type: a.reason || "",
           status: a.status,
         });
 
@@ -80,189 +72,110 @@ export default function PatientDashboard() {
     fetchData();
   }, []);
 
-  const handlePhotoUpload = async (dataUrl: string) => {
-    const previous = photoUrl;
-    setPhotoUrl(dataUrl);
-    try {
-      setPhotoUrl(await uploadMyPhoto(dbUserId, dataUrl));
-    } catch (err) {
-      setPhotoUrl(previous);
-      toast.error(err instanceof Error ? err.message : "Could not upload photo.");
-    }
-  };
-
   const handleLogout = useSignOut();
 
-  const quickActions = [
-    {
-      title: t("patientDashboard.bookAppointment"),
-      description: t("patientDashboard.bookAppointmentDesc"),
-      icon: <FaCalendarAlt className="text-4xl text-brand" />,
-      href: "/book-appointment",
-    },
-    {
-      title: t("patientDashboard.viewRecords"),
-      description: t("patientDashboard.viewRecordsDesc"),
-      icon: <FaClipboardList className="text-4xl text-brand" />,
-      href: "/medical-records",
-    },
-    {
-      title: t("patientDashboard.myInvoices"),
-      description: t("patientDashboard.myInvoicesDesc"),
-      icon: <FaFileInvoiceDollar className="text-4xl text-brand" />,
-      href: "/patient-dashboard/billing",
-    },
+  const destinations = [
+    { title: t("patientPortal.dashboard.book"), description: t("patientPortal.dashboard.bookDesc"), href: "/book-appointment" },
+    { title: t("patientPortal.dashboard.records"), description: t("patientPortal.dashboard.recordsDesc"), href: "/medical-records" },
+    { title: t("patientPortal.dashboard.invoices"), description: t("patientPortal.dashboard.invoicesDesc"), href: "/patient-dashboard/billing" },
   ];
 
+  const statusLabel = (status: string) => {
+    const key = `patientPortal.status.${status}`;
+    const text = t(key);
+    return text === key ? status : text;
+  };
+
+  const visitRow = (appt: Appointment, withTime: boolean) => (
+    <li key={appt.id} className="flex items-center justify-between gap-3 py-3">
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium text-ink-900">{appt.type || t("patientPortal.dashboard.visit")}</p>
+        <p className="text-[13px] tabular-nums text-ink-500">
+          {[appt.doctor, withTime ? `${appt.date} ${appt.time}`.trim() : appt.date].filter(Boolean).join(" · ")}
+        </p>
+      </div>
+      <Badge tone={STATUS_TONE[appt.status] ?? "neutral"}>{statusLabel(appt.status)}</Badge>
+    </li>
+  );
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-white">
-      {/* Header */}
-      <header className="bg-white shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex justify-between items-center">
-            {/* Logo */}
-            <Link href="/" className="flex items-center space-x-2">
-              <BrandMark className="w-10 h-10" />
-              <ClinicName size="lg" name={clinic?.name} detail={clinic?.branch} />
-            </Link>
+    <div className="min-h-screen bg-background">
+      <PatientHeader back={false}>
+        {!isOAuth && (
+          <button
+            type="button"
+            onClick={() => setShowChangePassword(true)}
+            className="hidden h-9 items-center rounded-md px-2.5 text-sm font-medium text-ink-600 hover:bg-ink-50 hover:text-ink-900 sm:inline-flex"
+          >
+            {t("patientPortal.changePassword")}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="inline-flex h-9 items-center rounded-md px-2.5 text-sm font-medium text-ink-600 hover:bg-ink-50 hover:text-ink-900"
+        >
+          {t("patientPortal.signOut")}
+        </button>
+      </PatientHeader>
 
-            {/* Actions */}
-            <div className="flex items-center gap-3">
-              <LanguageSwitcher />
-              <Avatar
-                name={patientName || "Patient"}
-                size="md"
-                src={undefined}
-              />
+      <main className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6">
+        <h1 className="text-2xl font-semibold text-ink-900">
+          {firstName ? t("patientPortal.dashboard.welcomeName").replace("{name}", firstName) : t("patientPortal.dashboard.welcome")}
+        </h1>
 
-              {!isOAuth && (
-                <button
-                  onClick={() => setShowChangePassword(true)}
-                  title={t("common.changePassword")}
-                  className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors"
-                >
-                  <FaKey />
-                  <span className="hidden sm:inline">{t("common.changePassword")}</span>
-                </button>
-              )}
-
-              <button
-                onClick={handleLogout}
-                className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors"
-              >
-                <FaSignOutAlt />
-                <span className="hidden sm:inline">{t("common.logout")}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Welcome Section */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-1">
-            {t("patientDashboard.welcomeBack")}
-          </h1>
-        </div>
-
-        {/* Quick Actions Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 mb-8">
-          {quickActions.map((action) => (
-            <Link key={action.title} href={action.href} className="block group">
-              <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-all transform hover:scale-[1.02] border-2 border-transparent hover:border-brand/20">
-                <div className="mb-3">{action.icon}</div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-1 group-hover:text-brand transition-colors">
-                  {action.title}
-                </h3>
-                <p className="text-sm text-gray-600">{action.description}</p>
-              </div>
+        <nav className="divide-y divide-ink-200 rounded-lg border border-ink-200 bg-card">
+          {destinations.map((d) => (
+            <Link key={d.href} href={d.href} className="group flex items-center gap-4 px-4 py-3.5 hover:bg-ink-50">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-ink-900">{d.title}</span>
+                <span className="block text-[13px] text-ink-500">{d.description}</span>
+              </span>
+              <FaChevronRight className="shrink-0 text-xs text-ink-400 rtl:rotate-180" aria-hidden />
             </Link>
           ))}
-        </div>
+        </nav>
 
-        {/* Two Column Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Upcoming Appointments */}
-          <div className="bg-white rounded-xl shadow-lg p-6">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">
-                {t("patientDashboard.upcomingAppointments")}
-              </h2>
-              <Link href="/book-appointment">
-                <Button size="sm" className="gradient-auth-card hover:shadow-lg transition-all">
-                  {t("patientDashboard.bookNew")}
-                </Button>
+        <div className="grid gap-10 lg:grid-cols-2">
+          <section>
+            <div className="flex items-center justify-between gap-3 border-b border-ink-200 pb-2">
+              <h2 className="text-[15px] font-semibold text-ink-900">{t("patientPortal.dashboard.upcoming")}</h2>
+              <Link href="/book-appointment" className="text-sm font-medium text-brand-700 hover:underline">
+                {t("patientPortal.dashboard.bookShort")}
               </Link>
             </div>
             {upcomingAppointments.length === 0 ? (
-              <p className="text-center text-gray-500 py-8">{t("patientDashboard.noUpcomingAppointments")}</p>
+              <p className="py-4 text-sm text-ink-500">{t("patientPortal.dashboard.noUpcoming")}</p>
             ) : (
-              <ul className="space-y-3">
-                {upcomingAppointments.map((appt) => (
-                  <li key={appt.id} className="flex justify-between items-center border rounded-lg px-4 py-3">
-                    <div>
-                      <p className="font-semibold text-gray-800">{appt.type}</p>
-                      <p className="text-sm text-gray-500">{appt.doctor} · {appt.date} {appt.time}</p>
-                    </div>
-                    <span className={`text-xs px-2 py-1 rounded-full capitalize ${appt.status === "confirmed" ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"}`}>
-                      {appt.status === "scheduled" ? t("patientDashboard.awaitingConfirmation") : appt.status === "confirmed" ? t("patientDashboard.confirmed") : appt.status}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <ul className="divide-y divide-ink-100">{upcomingAppointments.map((a) => visitRow(a, true))}</ul>
             )}
-          </div>
+          </section>
 
-          {/* Recent Visits */}
-          <div className="bg-white rounded-xl shadow-lg p-6">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">{t("patientDashboard.recentVisits")}</h2>
-              <Link href="/medical-records">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-brand border-brand hover:bg-brand/10"
-                >
-                  {t("common.viewAll")}
-                </Button>
+          <section>
+            <div className="flex items-center justify-between gap-3 border-b border-ink-200 pb-2">
+              <h2 className="text-[15px] font-semibold text-ink-900">{t("patientPortal.dashboard.recent")}</h2>
+              <Link href="/medical-records" className="text-sm font-medium text-brand-700 hover:underline">
+                {t("patientPortal.viewAll")}
               </Link>
             </div>
             {recentVisits.length === 0 ? (
-              <p className="text-center text-gray-500 py-8">{t("patientDashboard.noRecentVisits")}</p>
+              <p className="py-4 text-sm text-ink-500">{t("patientPortal.dashboard.noRecent")}</p>
             ) : (
-              <ul className="space-y-3">
-                {recentVisits.map((visit) => (
-                  <li key={visit.id} className="flex justify-between items-center border rounded-lg px-4 py-3">
-                    <div>
-                      <p className="font-semibold text-gray-800">{visit.type}</p>
-                      <p className="text-sm text-gray-500">{visit.doctor} · {visit.date}</p>
-                    </div>
-                    {visit.status === "no_show" ? (
-                      <span className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded-full">Missed</span>
-                    ) : visit.status === "cancelled" ? (
-                      <span className="text-xs px-2 py-1 bg-red-100 text-red-700 rounded-full">Cancelled</span>
-                    ) : visit.status === "postponed" ? (
-                      <span className="text-xs px-2 py-1 bg-clay-50 text-clay-800 rounded-full">Moved to another day</span>
-                    ) : (
-                      <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full">Completed</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <ul className="divide-y divide-ink-100">{recentVisits.map((v) => visitRow(v, false))}</ul>
             )}
-          </div>
+          </section>
         </div>
 
+        {!isOAuth && (
+          <p className="sm:hidden">
+            <button type="button" onClick={() => setShowChangePassword(true)} className="text-sm font-medium text-brand-700 hover:underline">
+              {t("patientPortal.changePassword")}
+            </button>
+          </p>
+        )}
       </main>
 
-      {showChangePassword && (
-        <ChangePasswordModal
-          userId={dbUserId}
-          onClose={() => setShowChangePassword(false)}
-        />
-      )}
+      {showChangePassword && <ChangePasswordModal userId={dbUserId} onClose={() => setShowChangePassword(false)} />}
     </div>
   );
 }

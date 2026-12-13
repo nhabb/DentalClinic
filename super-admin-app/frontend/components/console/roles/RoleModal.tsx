@@ -142,8 +142,8 @@ export function RoleModal({
             {catalog.map((group) => {
               const all = group.permissions.every((p) => selected.has(p.key));
               return (
-                <fieldset key={group.key} className="rounded-xl border border-ink-200 p-4">
-                  <legend className="flex items-center gap-3 px-1 text-sm font-semibold text-ink-900">
+                <fieldset key={group.key} className="rounded-lg border border-ink-200 p-4">
+                  <legend className="flex items-center gap-3 px-1 text-sm font-medium text-ink-900">
                     {group.label}
                     <button type="button" className="text-xs font-medium text-brand-700 hover:underline" onClick={() => toggleGroup(group, !all)}>
                       {all ? "Clear" : "Select all"}
@@ -156,11 +156,11 @@ export function RoleModal({
                           type="checkbox"
                           checked={selected.has(p.key)}
                           onChange={() => toggle(p.key)}
-                          className="mt-0.5 h-4 w-4 rounded border-ink-300"
+                          className="mt-0.5 size-4"
                         />
                         <span>
                           {p.label}
-                          <span className="block text-xs text-ink-400">{p.key}</span>
+                          <span className="block font-mono text-xs text-ink-500">{p.key}</span>
                         </span>
                       </label>
                     ))}

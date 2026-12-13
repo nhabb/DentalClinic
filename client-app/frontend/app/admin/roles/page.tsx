@@ -198,8 +198,8 @@ export default function RolesPage() {
 
   const selectedRole = roles.find((r) => r.key === selectedKey) ?? null;
   const tabs = [
-    { id: "roles" as const, label: t("roles.tabRoles"), count: roles.length },
-    { id: "staff" as const, label: t("roles.tabStaff"), count: staff.length },
+    { id: "roles" as const, label: t("roles.tabRoles") },
+    { id: "staff" as const, label: t("roles.tabStaff") },
   ];
 
   return (
@@ -234,13 +234,11 @@ export default function RolesPage() {
             <EmptyState icon={FaShieldAlt} title={t("roles.forbiddenTitle")} description={t("roles.forbiddenHint")} />
           ) : (
             <>
-              <Tabs items={tabs} value={tab} onChange={setTab} variant="pill" label={t("roles.title")} className="mb-5" />
+              <Tabs items={tabs} value={tab} onChange={setTab} variant="underline" label={t("roles.title")} className="mb-5" />
 
               {tab === "roles" && (
-                <div role="tabpanel" id="panel-roles" aria-labelledby="tab-roles" className="grid gap-5 lg:grid-cols-[18rem_1fr]">
-                  <Card className="p-2">
-                    <RoleList roles={roles} selectedKey={selectedKey} onSelect={setSelectedKey} />
-                  </Card>
+                <div role="tabpanel" id="panel-roles" aria-labelledby="tab-roles" className="grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)]">
+                  <RoleList roles={roles} selectedKey={selectedKey} onSelect={setSelectedKey} />
                   <Card className="min-h-[32rem]">
                     {selectedRole ? (
                       <PermissionMatrix

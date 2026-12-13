@@ -74,21 +74,21 @@ export function EmailMenu({
         <span
           role="menu"
           className={cn(
-            "absolute start-0 z-50 min-w-60 overflow-hidden rounded-xl border border-ink-200 bg-white py-1 shadow-lg",
+            "absolute start-0 z-50 min-w-60 overflow-hidden rounded-lg border border-ink-200 bg-white py-1 shadow-lg",
             upwards ? "bottom-full mb-2" : "top-full mt-2",
           )}
         >
           <a role="menuitem" href={gmailHref(subject, to)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className={item}>
-            <FaGoogle className="size-3.5 shrink-0 text-brick-600" /> {t("emailMenu.gmail")}
+            <FaGoogle aria-hidden className="size-3.5 shrink-0 text-ink-500" /> {t("emailMenu.gmail")}
           </a>
           <a role="menuitem" href={outlookHref(subject, to)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className={item}>
-            <FaEnvelope className="size-3.5 shrink-0 text-brand-600" /> {t("emailMenu.outlook")}
+            <FaEnvelope aria-hidden className="size-3.5 shrink-0 text-ink-500" /> {t("emailMenu.outlook")}
           </a>
           <a role="menuitem" href={emailHref(subject, to)} onClick={() => setOpen(false)} className={item}>
-            <FaDesktop className="size-3.5 shrink-0 text-ink-500" /> {t("emailMenu.app")}
+            <FaDesktop aria-hidden className="size-3.5 shrink-0 text-ink-500" /> {t("emailMenu.app")}
           </a>
           <button type="button" role="menuitem" onClick={() => void copy()} className={cn(item, "border-t border-ink-100")}>
-            <FaCopy className="size-3.5 shrink-0 text-ink-500" />
+            <FaCopy aria-hidden className="size-3.5 shrink-0 text-ink-500" />
             <span className="min-w-0">
               <span className="block">{copied ? t("emailMenu.copied") : t("emailMenu.copy")}</span>
               <span className="block truncate text-xs text-ink-500" dir="ltr">

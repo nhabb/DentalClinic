@@ -35,8 +35,8 @@ export function outlookHref(subject: string, address: string = CONTACT.email): s
 
 /** In-page sections, in the order they appear; the nav and footer link to them. */
 export const SECTIONS = {
-  features: "features",
   flow: "how-it-works",
+  features: "features",
   security: "security",
   pricing: "pricing",
   faq: "faq",

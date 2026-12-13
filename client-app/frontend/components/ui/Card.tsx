@@ -1,7 +1,10 @@
 import { type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** The one panel surface. Everything that sits on the linen canvas uses it. */
+/**
+ * A bordered panel, for content that is one object (a form, a connection).
+ * Most sections need no card: a heading, spacing and a hairline do the job.
+ */
 export function Card({
   className,
   children,
@@ -9,14 +12,14 @@ export function Card({
 }: {
   className?: string;
   children: ReactNode;
-  /** Adds the hover lift — only for cards that are themselves clickable. */
+  /** For cards that are themselves clickable: the border answers the pointer. */
   interactive?: boolean;
 }) {
   return (
     <div
       className={cn(
-        "rounded-2xl border border-ink-200/80 bg-card shadow-sm",
-        interactive && "hover-lift cursor-pointer hover:border-brand-300",
+        "rounded-lg border border-ink-200 bg-card",
+        interactive && "cursor-pointer transition-colors hover:border-ink-300",
         className,
       )}
     >
@@ -28,12 +31,12 @@ export function Card({
 export function CardHeader({
   title,
   subtitle,
-  icon,
   action,
   className,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
+  /** Accepted for compatibility; a card title needs no icon beside it. */
   icon?: ReactNode;
   action?: ReactNode;
   className?: string;
@@ -41,23 +44,13 @@ export function CardHeader({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3 border-b border-ink-200/70 px-5 py-4",
+        "flex flex-wrap items-center justify-between gap-3 border-b border-ink-200 px-5 py-3.5",
         className,
       )}
     >
-      <div className="flex min-w-0 items-center gap-3">
-        {icon && (
-          <span
-            aria-hidden
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 [&>svg]:size-4"
-          >
-            {icon}
-          </span>
-        )}
-        <div className="min-w-0">
-          <h2 className="truncate text-base font-bold tracking-tight text-ink-900">{title}</h2>
-          {subtitle && <p className="truncate text-xs text-ink-500">{subtitle}</p>}
-        </div>
+      <div className="min-w-0">
+        <h2 className="truncate text-[15px] font-semibold text-ink-900">{title}</h2>
+        {subtitle && <p className="mt-0.5 text-[13px] text-ink-500">{subtitle}</p>}
       </div>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
     </div>

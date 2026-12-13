@@ -1,35 +1,55 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { FaChevronDown, FaTimes } from "react-icons/fa";
 import { apiFetch } from "@/lib/api/client";
 import { ensureSession } from "@/lib/auth/session";
-import { fetchMyPhoto } from "@/lib/profilePhoto";
-import { toast } from 'sonner';
-import { Avatar } from "@/components/ui/Avatar";
-import { PatientPageHeader } from "@/components/ui/PatientPageHeader";
 import { Button } from "@/components/ui/button";
-import {
-  FaFileMedical,
-  FaCalendarAlt,
-  FaUserMd,
-  FaNotesMedical,
-  FaXRay,
-  FaDownload,
-  FaEye,
-  FaChevronDown,
-  FaChevronUp,
-  FaAllergies,
-  FaPills,
-  FaHeartbeat,
-  FaSearch,
-  FaFilter,
-  FaTimes,
-} from "react-icons/fa";
+import { Tabs } from "@/components/ui/Tabs";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { PatientHeader } from "@/components/patient-portal/PatientHeader";
+import { useTranslation } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
+type Visit = {
+  id: number;
+  date: string;
+  type: string;
+  doctor: string;
+  notes: string;
+  treatments: string[];
+  cost: string;
+  _source?: string;
+};
 
+type PatientDocument = {
+  id: number;
+  name: string;
+  date: string;
+  type: string;
+  size: string;
+  url?: string;
+};
+
+/** The patient's own record: who they are medically, their visits and their documents. */
 export default function MedicalRecords() {
   const router = useRouter();
+  const { t, language } = useTranslation();
+  const w = (key: string) => t(`patientPortal.records.${key}`);
+  const locale = language === "ar" ? "ar-LB" : language === "fr" ? "fr-FR" : "en-US";
+  /** A date as the patient reads it, or a dash when there is none (never "Invalid Date"). */
+  const dateText = (iso: string, opts: Intl.DateTimeFormatOptions = { year: "numeric", month: "long", day: "numeric" }) => {
+    const d = iso ? new Date(iso) : null;
+    return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(locale, opts) : "—";
+  };
+  const docType = (type: string) => {
+    const key = `patientPortal.records.docTypes.${type}`;
+    const text = t(key);
+    return text === key ? type : text;
+  };
+
   const [patientInfo, setPatientInfo] = useState({
     name: "",
     dateOfBirth: "",
@@ -40,30 +60,9 @@ export default function MedicalRecords() {
     lastVisit: "",
     nextAppointment: "",
   });
-  const [visitHistory, setVisitHistory] = useState<
-    {
-      id: number;
-      date: string;
-      type: string;
-      doctor: string;
-      notes: string;
-      treatments: string[];
-      cost: string;
-      _source?: string;
-    }[]
-  >([]);
-  const [documents, setDocuments] = useState<
-    {
-      id: number;
-      name: string;
-      date: string;
-      type: string;
-      size: string;
-      url?: string;
-    }[]
-  >([]);
+  const [visitHistory, setVisitHistory] = useState<Visit[]>([]);
+  const [documents, setDocuments] = useState<PatientDocument[]>([]);
   const [loading, setLoading] = useState(true);
-  const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -78,12 +77,16 @@ export default function MedicalRecords() {
         let me: any = session.me;
         if (!me) {
           const meRes = await apiFetch(`/api/auth/me`);
-          if (!meRes.ok) { router.push("/login"); return; }
+          if (!meRes.ok) {
+            router.push("/login");
+            return;
+          }
           me = await meRes.json();
         }
-        if (!me) { router.push("/login"); return; }
-
-        fetchMyPhoto().then(setPhotoUrl);
+        if (!me) {
+          router.push("/login");
+          return;
+        }
 
         setPatientInfo((prev) => ({
           ...prev,
@@ -104,6 +107,7 @@ export default function MedicalRecords() {
         // all match exactly. Since invoices are already scoped to this patient
         // (fetched by user_id), patient is implicitly matched.
         const invoicesData = invoicesRes.ok ? await invoicesRes.json() : { data: [] };
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const allInvoices: any[] = invoicesData.data || [];
 
         const costFor = (dateStr: string, visitType: string) => {
@@ -112,7 +116,8 @@ export default function MedicalRecords() {
           const matched = allInvoices.filter((inv) => {
             const sameDate = (inv.procedure_date || "").split("T")[0] === d;
             const sameProc = (inv.line_items || []).some(
-              (li: any) => li.procedure_name.toLowerCase().trim() === type
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (li: any) => li.procedure_name.toLowerCase().trim() === type,
             );
             return sameDate && sameProc;
           });
@@ -122,13 +127,12 @@ export default function MedicalRecords() {
 
         // Build visit history from patient records first
         const recordsData = recordsRes.ok ? await recordsRes.json() : { data: [] };
-        const fromRecords = (recordsData.data || []).map((r: any) => ({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const fromRecords: Visit[] = (recordsData.data || []).map((r: any) => ({
           id: Number(r.id),
           date: r.treatment_date || r.created_at,
-          type: r.title || r.record_type || "Visit",
-          doctor: r.users
-            ? `Dr. ${r.users.first_name} ${r.users.last_name}`
-            : "Doctor",
+          type: r.title || r.record_type || "",
+          doctor: r.users ? `Dr. ${r.users.first_name} ${r.users.last_name}` : "",
           notes: r.description || "",
           treatments: r.title ? [r.title] : [],
           cost: costFor(r.treatment_date || r.created_at, r.title || r.record_type || ""),
@@ -137,13 +141,14 @@ export default function MedicalRecords() {
 
         // Supplement with completed appointments if no records exist
         const historyData = historyRes.ok ? await historyRes.json() : { data: [] };
-        const fromAppointments = (historyData.data || []).map((a: any) => ({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const fromAppointments: Visit[] = (historyData.data || []).map((a: any) => ({
           id: Number(a.id) + 1000000, // avoid id collision with records
           date: a.appointment_date || a.created_at,
-          type: a.reason || "Checkup",
+          type: a.reason || "",
           doctor: a.users_appointments_doctor_idTousers
             ? `Dr. ${a.users_appointments_doctor_idTousers.first_name} ${a.users_appointments_doctor_idTousers.last_name}`
-            : "Doctor",
+            : "",
           notes: a.notes || "",
           treatments: a.reason ? [a.reason] : [],
           cost: costFor(a.appointment_date || a.created_at, a.reason || ""),
@@ -180,6 +185,7 @@ export default function MedicalRecords() {
           if (docsRes.ok) {
             const docsData = await docsRes.json();
             setDocuments(
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               (docsData.data || []).map((d: any) => ({
                 id: Number(d.id),
                 name: d.file_name,
@@ -187,7 +193,7 @@ export default function MedicalRecords() {
                 type: d.document_type,
                 url: d.url,
                 size: "",
-              }))
+              })),
             );
           }
         }
@@ -198,51 +204,51 @@ export default function MedicalRecords() {
       }
     };
     fetchAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const [expandedVisit, setExpandedVisit] = useState<number | null>(1);
+  const [expandedVisit, setExpandedVisit] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<"history" | "documents">("history");
   const [previewDoc, setPreviewDoc] = useState<{ name: string; url: string } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState("all");
-  const [showFilter, setShowFilter] = useState(false);
 
-  const uniqueTypes = ["all", ...Array.from(new Set(visitHistory.map((v) => v.type)))];
+  const uniqueTypes = Array.from(new Set(visitHistory.map((v) => v.type).filter(Boolean)));
 
   const filteredVisits = visitHistory.filter((visit) => {
-    const matchesSearch =
-      visit.type.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      visit.doctor.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      visit.notes.toLowerCase().includes(searchQuery.toLowerCase());
+    const q = searchQuery.toLowerCase();
+    const matchesSearch = visit.type.toLowerCase().includes(q) || visit.doctor.toLowerCase().includes(q) || visit.notes.toLowerCase().includes(q);
     const matchesType = filterType === "all" || visit.type === filterType;
     return matchesSearch && matchesType;
   });
 
-  const handleDownloadReport = (visit: typeof visitHistory[0]) => {
+  const listOrNone = (items: string[]) => items.join(", ") || w("none");
+
+  const handleDownloadReport = (visit: Visit) => {
     const lines = [
-      "Basmaflow — Visit Report",
+      w("report.title"),
       "==========================================",
       "",
-      `Patient:     ${patientInfo.name}`,
-      `Blood Type:  ${patientInfo.bloodType || "—"}`,
-      `Allergies:   ${patientInfo.allergies.join(", ") || "None"}`,
-      `Medications: ${patientInfo.medications.join(", ") || "None"}`,
+      `${w("report.patient")}: ${patientInfo.name}`,
+      `${w("bloodType")}: ${patientInfo.bloodType || "—"}`,
+      `${w("allergies")}: ${listOrNone(patientInfo.allergies)}`,
+      `${w("medications")}: ${listOrNone(patientInfo.medications)}`,
       "",
-      "--- VISIT DETAILS ---",
+      "------------------------------------------",
       "",
-      `Date:    ${new Date(visit.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}`,
-      `Type:    ${visit.type}`,
-      `Doctor:  ${visit.doctor}`,
-      `Cost:    ${visit.cost}`,
+      `${w("report.date")}: ${dateText(visit.date)}`,
+      `${w("report.visit")}: ${visit.type}`,
+      `${w("report.doctor")}: ${visit.doctor}`,
+      `${w("cost")}: ${visit.cost}`,
       "",
-      "Notes:",
-      visit.notes || "(none)",
+      `${w("notes")}:`,
+      visit.notes || `(${w("none")})`,
       "",
-      "Treatments Performed:",
-      ...(visit.treatments.length ? visit.treatments.map((t) => `  - ${t}`) : ["  (none)"]),
+      `${w("treatments")}:`,
+      ...(visit.treatments.length ? visit.treatments.map((tr) => `  - ${tr}`) : [`  (${w("none")})`]),
       "",
       "==========================================",
-      `Generated: ${new Date().toLocaleString()}`,
+      `${w("report.generated")}: ${new Date().toLocaleString(locale)}`,
     ];
     const blob = new Blob([lines.join("\n")], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
@@ -256,377 +262,210 @@ export default function MedicalRecords() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-primary-50">
-      <PatientPageHeader />
+    <div className="min-h-screen bg-background">
+      <PatientHeader />
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Page Title */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Medical Records
-          </h1>
-          <p className="text-gray-600">
-            View your complete dental health history
-          </p>
+      <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
+        <div>
+          <h1 className="text-2xl font-semibold text-ink-900">{w("title")}</h1>
+          <p className="mt-1 text-sm text-ink-500">{w("subtitle")}</p>
         </div>
 
-        {/* Patient Summary Card */}
-        <div className="bg-white rounded-2xl shadow-lg p-6 mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            {/* Patient Info */}
-            <div className="flex items-center gap-4">
-              <Avatar name={patientInfo.name} size="xl" src={photoUrl} />
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">
-                  {patientInfo.name}
-                </h2>
-                <p className="text-gray-500">
-                  DOB: {new Date(patientInfo.dateOfBirth).toLocaleDateString()}{" "}
-                  | Blood Type: {patientInfo.bloodType}
-                </p>
-              </div>
-            </div>
-
-            {/* Quick Stats */}
-            <div className="grid grid-cols-3 gap-4">
-              <div className="text-center p-3 bg-red-50 rounded-xl">
-                <FaAllergies className="text-red-500 text-xl mx-auto mb-1" />
-                <p className="text-xs text-gray-500">Allergies</p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {patientInfo.allergies.length}
-                </p>
-              </div>
-              <div className="text-center p-3 bg-blue-50 rounded-xl">
-                <FaCalendarAlt className="text-blue-500 text-xl mx-auto mb-1" />
-                <p className="text-xs text-gray-500">Last Visit</p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {new Date(patientInfo.lastVisit).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </p>
-              </div>
-              <div className="text-center p-3 bg-green-50 rounded-xl">
-                <FaHeartbeat className="text-green-500 text-xl mx-auto mb-1" />
-                <p className="text-xs text-gray-500">Conditions</p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {patientInfo.conditions[0]}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Allergies & Medications */}
-          <div className="mt-6 pt-6 border-t border-gray-100 grid md:grid-cols-2 gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
-                <FaAllergies className="text-red-500" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-700">Allergies</p>
-                <div className="flex flex-wrap gap-2 mt-1">
-                  {patientInfo.allergies.map((allergy) => (
-                    <span
-                      key={allergy}
-                      className="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full font-medium"
-                    >
-                      {allergy}
-                    </span>
-                  ))}
+        {loading ? (
+          <LoadingSpinner label={t("common.loading")} />
+        ) : (
+          <>
+            {/* The medical facts, read as a plain list. */}
+            <section>
+              <h2 className="border-b border-ink-200 pb-2 text-[15px] font-semibold text-ink-900">{patientInfo.name}</h2>
+              <dl className="grid gap-x-8 gap-y-3 pt-3 text-sm sm:grid-cols-3">
+                <div>
+                  <dt className="text-[13px] text-ink-500">{w("dob")}</dt>
+                  <dd className="mt-0.5 tabular-nums text-ink-900">{dateText(patientInfo.dateOfBirth)}</dd>
                 </div>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                <FaPills className="text-purple-500" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-700">
-                  Current Medications
-                </p>
-                <p className="text-sm text-gray-500 mt-1">
-                  {patientInfo.medications.join(", ")}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6 bg-gray-100 p-1 rounded-xl w-fit">
-          <button
-            onClick={() => setActiveTab("history")}
-            className={`px-6 py-2.5 rounded-lg font-medium transition-all ${
-              activeTab === "history"
-                ? "bg-white text-brand shadow-sm"
-                : "text-gray-600 hover:text-gray-900"
-            }`}
-          >
-            <FaNotesMedical className="inline mr-2" />
-            Visit History
-          </button>
-          <button
-            onClick={() => setActiveTab("documents")}
-            className={`px-6 py-2.5 rounded-lg font-medium transition-all ${
-              activeTab === "documents"
-                ? "bg-white text-brand shadow-sm"
-                : "text-gray-600 hover:text-gray-900"
-            }`}
-          >
-            <FaFileMedical className="inline mr-2" />
-            Documents
-          </button>
-        </div>
-
-        {/* Visit History Tab */}
-        {activeTab === "history" && (
-          <div className="animate-fadeIn">
-            {/* Search Bar */}
-            <div className="bg-white rounded-xl shadow-sm p-4 mb-6">
-              <div className="flex gap-4">
-                <div className="flex-1 relative">
-                  <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="Search visits by type, doctor, or notes..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
-                  />
+                <div>
+                  <dt className="text-[13px] text-ink-500">{w("bloodType")}</dt>
+                  <dd className="mt-0.5 text-ink-900">{patientInfo.bloodType || "—"}</dd>
                 </div>
-                <div className="relative">
-                  <Button
-                    variant="outline"
-                    className="px-4"
-                    onClick={() => setShowFilter((v) => !v)}
-                  >
-                    <FaFilter className="mr-2" />
-                    Filter
-                    {filterType !== "all" && (
-                      <span className="ml-2 w-2 h-2 rounded-full bg-brand inline-block" />
-                    )}
-                  </Button>
-                  {showFilter && (
-                    <div className="absolute right-0 top-full mt-2 bg-white border border-gray-200 rounded-xl shadow-lg z-10 min-w-[180px] p-2">
-                      {uniqueTypes.map((type) => (
-                        <button
-                          key={type}
-                          onClick={() => { setFilterType(type); setShowFilter(false); }}
-                          className={`w-full text-left px-3 py-2 rounded-lg text-sm capitalize transition-colors ${
-                            filterType === type
-                              ? "bg-brand text-white"
-                              : "hover:bg-gray-50 text-gray-700"
-                          }`}
-                        >
-                          {type === "all" ? "All Types" : type}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                <div>
+                  <dt className="text-[13px] text-ink-500">{w("lastVisit")}</dt>
+                  <dd className="mt-0.5 tabular-nums text-ink-900">{dateText(patientInfo.lastVisit)}</dd>
                 </div>
-              </div>
-            </div>
+                <div>
+                  <dt className="text-[13px] text-ink-500">{w("allergies")}</dt>
+                  <dd className={cn("mt-0.5", patientInfo.allergies.length ? "font-medium text-brick-700" : "text-ink-900")}>
+                    {listOrNone(patientInfo.allergies)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-ink-500">{w("medications")}</dt>
+                  <dd className="mt-0.5 text-ink-900">{listOrNone(patientInfo.medications)}</dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-ink-500">{w("conditions")}</dt>
+                  <dd className="mt-0.5 text-ink-900">{listOrNone(patientInfo.conditions)}</dd>
+                </div>
+              </dl>
+            </section>
 
-            {/* Visit Cards */}
-            <div className="space-y-4">
-              {filteredVisits.map((visit) => (
-                <div
-                  key={visit.id}
-                  className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow"
-                >
-                  {/* Visit Header */}
-                  <button
-                    onClick={() =>
-                      setExpandedVisit(
-                        expandedVisit === visit.id ? null : visit.id,
-                      )
-                    }
-                    className="w-full p-6 flex items-center justify-between text-left"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-brand/10 rounded-xl flex items-center justify-center">
-                        <FaNotesMedical className="text-brand text-xl" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-gray-900 text-lg">
-                          {visit.type}
-                        </h3>
-                        <div className="flex items-center gap-4 text-sm text-gray-500 mt-1">
-                          <span className="flex items-center gap-1">
-                            <FaCalendarAlt className="text-brand" />
-                            {new Date(visit.date).toLocaleDateString("en-US", {
-                              year: "numeric",
-                              month: "long",
-                              day: "numeric",
-                            })}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <FaUserMd className="text-brand" />
-                            {visit.doctor}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <span className="text-brand font-semibold hidden sm:block">
-                        {visit.cost}
-                      </span>
-                      {expandedVisit === visit.id ? (
-                        <FaChevronUp className="text-gray-400" />
-                      ) : (
-                        <FaChevronDown className="text-gray-400" />
-                      )}
-                    </div>
-                  </button>
+            <section className="space-y-4">
+              <Tabs
+                label={w("title")}
+                variant="underline"
+                value={activeTab}
+                onChange={setActiveTab}
+                items={[
+                  { id: "history", label: w("tabVisits") },
+                  { id: "documents", label: w("tabDocuments") },
+                ]}
+              />
 
-                  {/* Expanded Content */}
-                  {expandedVisit === visit.id && (
-                    <div className="px-6 pb-6 border-t border-gray-100 pt-4 animate-fadeIn">
-                      <div className="grid md:grid-cols-2 gap-6">
-                        <div>
-                          <h4 className="text-sm font-semibold text-gray-700 mb-2">
-                            Notes
-                          </h4>
-                          <p className="text-gray-600 text-sm leading-relaxed">
-                            {visit.notes}
-                          </p>
-                        </div>
-                        <div>
-                          <h4 className="text-sm font-semibold text-gray-700 mb-2">
-                            Treatments Performed
-                          </h4>
-                          <div className="flex flex-wrap gap-2">
-                            {visit.treatments.map((treatment) => (
-                              <span
-                                key={treatment}
-                                className="px-3 py-1.5 bg-brand/10 text-brand text-sm rounded-lg font-medium"
-                              >
-                                {treatment}
-                              </span>
+              {activeTab === "history" && (
+                <div role="tabpanel" id="panel-history" aria-labelledby="tab-history" className="space-y-4">
+                  {visitHistory.length === 0 ? (
+                    <p className="text-sm text-ink-500">{w("noVisits")}</p>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={w("search")} className="min-w-0 flex-1" />
+                        {uniqueTypes.length > 1 && (
+                          <select
+                            value={filterType}
+                            onChange={(e) => setFilterType(e.target.value)}
+                            aria-label={w("filterType")}
+                            className="h-11 rounded-lg border border-ink-200 bg-card px-3 text-sm text-ink-700"
+                          >
+                            <option value="all">{w("allTypes")}</option>
+                            {uniqueTypes.map((type) => (
+                              <option key={type} value={type}>
+                                {type}
+                              </option>
                             ))}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="mt-4 pt-4 border-t border-gray-100 flex justify-between items-center">
-                        <span className="text-sm text-gray-500">
-                          Cost:{" "}
-                          <span className="font-semibold text-gray-900">
-                            {visit.cost}
-                          </span>
-                        </span>
-                        <Button variant="outline" size="sm" onClick={() => handleDownloadReport(visit)}>
-                          <FaDownload className="mr-2" />
-                          Download Report
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Documents Tab */}
-        {activeTab === "documents" && (
-          <div className="animate-fadeIn">
-            <div className="bg-white rounded-2xl shadow-sm p-6">
-              {documents.length === 0 ? (
-                <p className="text-center text-gray-500 py-8">No documents found.</p>
-              ) : (
-                <div className="grid sm:grid-cols-2 gap-4">
-                  {documents.map((doc) => (
-                    <div
-                      key={doc.id}
-                      className="flex items-center justify-between p-4 border border-gray-200 rounded-xl hover:border-brand/30 hover:bg-brand/5 transition-all group"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div
-                          className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                            doc.type === "xray" ? "bg-purple-100" : "bg-blue-100"
-                          }`}
-                        >
-                          {doc.type === "xray" ? (
-                            <FaXRay className="text-purple-600 text-xl" />
-                          ) : (
-                            <FaFileMedical className="text-blue-600 text-xl" />
-                          )}
-                        </div>
-                        <div>
-                          <p className="font-semibold text-gray-900">
-                            {doc.name}
-                          </p>
-                          <p className="text-sm text-gray-500">
-                            {new Date(doc.date).toLocaleDateString()} · {doc.type}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        {doc.url && (
-                          <>
-                            <button
-                              onClick={() => setPreviewDoc({ name: doc.name, url: doc.url! })}
-                              className="p-2 hover:bg-gray-100 rounded-lg text-gray-600 hover:text-brand transition-colors"
-                            >
-                              <FaEye />
-                            </button>
-                            <a
-                              href={doc.url}
-                              download={doc.name}
-                              className="p-2 hover:bg-gray-100 rounded-lg text-gray-600 hover:text-brand transition-colors"
-                            >
-                              <FaDownload />
-                            </a>
-                          </>
+                          </select>
                         )}
                       </div>
-                    </div>
-                  ))}
+
+                      {filteredVisits.length === 0 ? (
+                        <p className="text-sm text-ink-500">{w("noMatch")}</p>
+                      ) : (
+                        <ul className="divide-y divide-ink-200 rounded-lg border border-ink-200 bg-card">
+                          {filteredVisits.map((visit) => {
+                            const open = expandedVisit === visit.id;
+                            return (
+                              <li key={visit.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => setExpandedVisit(open ? null : visit.id)}
+                                  aria-expanded={open}
+                                  className="flex w-full items-center gap-3 px-4 py-3.5 text-start hover:bg-ink-50"
+                                >
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-sm font-medium text-ink-900">{visit.type || "—"}</span>
+                                    <span className="block text-[13px] tabular-nums text-ink-500">
+                                      {[dateText(visit.date), visit.doctor].filter(Boolean).join(" · ")}
+                                    </span>
+                                  </span>
+                                  <span className="hidden text-sm tabular-nums text-ink-700 sm:block">{visit.cost}</span>
+                                  <FaChevronDown className={cn("shrink-0 text-xs text-ink-400", open && "rotate-180")} aria-hidden />
+                                </button>
+
+                                {open && (
+                                  <div className="space-y-4 border-t border-ink-100 px-4 py-4">
+                                    <div className="grid gap-4 md:grid-cols-2">
+                                      <div>
+                                        <h3 className="mb-1 text-[13px] font-medium text-ink-500">{w("notes")}</h3>
+                                        <p className="text-sm leading-relaxed text-ink-800">{visit.notes || "—"}</p>
+                                      </div>
+                                      <div>
+                                        <h3 className="mb-1 text-[13px] font-medium text-ink-500">{w("treatments")}</h3>
+                                        <p className="text-sm text-ink-800">{visit.treatments.join(", ") || "—"}</p>
+                                      </div>
+                                    </div>
+                                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-3">
+                                      <span className="text-sm text-ink-500">
+                                        {w("cost")}: <span className="font-medium tabular-nums text-ink-900">{visit.cost}</span>
+                                      </span>
+                                      <Button variant="outline" size="sm" onClick={() => handleDownloadReport(visit)}>
+                                        {w("downloadReport")}
+                                      </Button>
+                                    </div>
+                                  </div>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </>
+                  )}
                 </div>
               )}
-            </div>
-          </div>
-        )}
 
+              {activeTab === "documents" && (
+                <div role="tabpanel" id="panel-documents" aria-labelledby="tab-documents">
+                  {documents.length === 0 ? (
+                    <p className="text-sm text-ink-500">{w("noDocuments")}</p>
+                  ) : (
+                    <ul className="divide-y divide-ink-200 rounded-lg border border-ink-200 bg-card">
+                      {documents.map((doc) => (
+                        <li key={doc.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-ink-900">{doc.name}</p>
+                            <p className="text-[13px] tabular-nums text-ink-500">
+                              {dateText(doc.date, { year: "numeric", month: "short", day: "numeric" })} · {docType(doc.type)}
+                            </p>
+                          </div>
+                          {doc.url && (
+                            <div className="flex shrink-0 gap-2">
+                              <Button variant="outline" size="sm" onClick={() => setPreviewDoc({ name: doc.name, url: doc.url! })}>
+                                {w("view")}
+                              </Button>
+                              <a
+                                href={doc.url}
+                                download={doc.name}
+                                className="inline-flex h-8 items-center rounded-lg px-3 text-xs font-medium text-ink-700 hover:bg-ink-100 hover:text-ink-900"
+                              >
+                                {w("download")}
+                              </a>
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </main>
 
-      {/* Document Preview Modal */}
+      {/* Document preview: an overlay, the one place a shadow belongs. */}
       {previewDoc && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[70] p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-              <p className="font-semibold text-gray-900 truncate">{previewDoc.name}</p>
-              <div className="flex items-center gap-2 ml-4 shrink-0">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink-950/60 p-4" role="dialog" aria-modal="true" aria-label={previewDoc.name}>
+          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-lg bg-card shadow-xl">
+            <div className="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-3">
+              <p className="truncate text-sm font-medium text-ink-900">{previewDoc.name}</p>
+              <div className="flex shrink-0 items-center gap-2">
                 <a
                   href={previewDoc.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-brand border border-brand/30 rounded-lg hover:bg-blue-50 transition-colors"
+                  className="inline-flex h-8 items-center rounded-lg border border-ink-200 px-3 text-xs font-medium text-ink-800 hover:bg-ink-50"
                 >
-                  <FaDownload className="text-xs" /> Download
+                  {w("download")}
                 </a>
-                <button
-                  onClick={() => setPreviewDoc(null)}
-                  className="p-2 hover:bg-gray-100 rounded-lg"
-                >
-                  <FaTimes className="text-gray-500" />
+                <button type="button" onClick={() => setPreviewDoc(null)} className="rounded-md p-2 text-ink-500 hover:bg-ink-100" aria-label={w("close")}>
+                  <FaTimes aria-hidden />
                 </button>
               </div>
             </div>
-            <div className="flex-1 overflow-auto p-2 bg-gray-100">
+            <div className="flex-1 overflow-auto bg-ink-50 p-2">
               {/\.(png|jpe?g|gif|webp|svg)$/i.test(previewDoc.name) ? (
-                <img
-                  src={previewDoc.url}
-                  alt={previewDoc.name}
-                  className="max-w-full max-h-[75vh] mx-auto rounded-lg object-contain"
-                />
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={previewDoc.url} alt={previewDoc.name} className="mx-auto max-h-[75vh] max-w-full rounded-md object-contain" />
               ) : (
-                <iframe
-                  src={previewDoc.url}
-                  title={previewDoc.name}
-                  className="w-full rounded-lg bg-white"
-                  style={{ height: "75vh" }}
-                />
+                <iframe src={previewDoc.url} title={previewDoc.name} className="w-full rounded-md bg-card" style={{ height: "75vh" }} />
               )}
             </div>
           </div>

@@ -5,7 +5,8 @@ import { Toaster } from "sonner";
 import { EARLY_PREFERENCES_SCRIPT } from "@/lib/preferences-early";
 import "./globals.css";
 
-/* Same type pairing as the clinic app so both products read as one family. */
+/* Plus Jakarta Sans is the console's one face. Fraunces stays loaded only for
+ * the sign-in pages, which ask for it with the font-display class. */
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", variable: "--font-sans-stack" });
 const display = Fraunces({
   subsets: ["latin"],
@@ -43,7 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           richColors
           position="top-right"
           closeButton
-          toastOptions={{ style: { borderRadius: "0.875rem", fontFamily: "var(--font-sans)" } }}
+          toastOptions={{ style: { borderRadius: "0.5rem", fontFamily: "var(--font-sans)" } }}
         />
       </body>
     </html>

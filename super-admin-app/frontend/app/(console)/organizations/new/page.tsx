@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { FaHospital, FaMapMarkerAlt, FaUserTie, FaCheckCircle } from "react-icons/fa";
 import { PageHeader } from "@/components/console/PageHeader";
+import { Section } from "@/components/console/Section";
 import { ErrorNote } from "@/components/console/ErrorNote";
 import { InviteLinkCard } from "@/components/console/InviteLinkCard";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/FormField";
@@ -108,40 +107,48 @@ export default function OnboardClinicPage() {
   if (result) {
     return (
       <>
-        <PageHeader eyebrow="Clinics" title="Clinic onboarded" subtitle={result.name} />
-        <main className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
-          <Card>
-            <CardBody className="space-y-5">
-              <div className="flex items-start gap-3">
-                <FaCheckCircle className="mt-0.5 text-xl text-leaf-600" />
-                <div>
-                  <p className="font-semibold text-ink-900">
-                    {result.name} <span className="font-normal text-ink-500">({result.slug})</span> is ready.
-                  </p>
-                  <p className="text-sm text-ink-600">
-                    Default branch: {result.branches[0]?.name}. Clinic staff sign in at the clinic app; anonymous
-                    visitors reach this clinic with the <code className="rounded bg-ink-100 px-1">X-Organization: {result.slug}</code>{" "}
-                    header or its subdomain.
-                  </p>
+        <PageHeader eyebrow={<Link href="/organizations" className="hover:text-ink-900">Clinics</Link>} title="Clinic onboarded" />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="max-w-2xl space-y-5">
+            <div>
+              <h2 className="text-[15px] font-semibold text-ink-900">{result.name} is ready.</h2>
+              <dl className="mt-3 divide-y divide-ink-100 border-y border-ink-200 text-sm">
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-ink-500">Slug</dt>
+                  <dd className="font-mono text-[13px] text-ink-900">{result.slug}</dd>
                 </div>
-              </div>
-              {result.invite && result.owner && (
-                <InviteLinkCard
-                  invite={result.invite}
-                  recipient={`${result.owner.first_name} ${result.owner.last_name} (${result.owner.email})`}
-                  emailed={result.emailed}
-                />
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Link href={`/organizations/${result.id}`}>
-                  <Button>Open clinic</Button>
-                </Link>
-                <Button variant="outline" onClick={() => { setResult(null); setForm(initial); }}>
-                  Onboard another
-                </Button>
-              </div>
-            </CardBody>
-          </Card>
+                <div className="flex justify-between gap-4 py-2">
+                  <dt className="text-ink-500">Default branch</dt>
+                  <dd className="text-ink-900">{result.branches[0]?.name ?? "—"}</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-[13px] text-ink-500">
+                Staff sign in at the clinic app. Visitors reach the clinic through its subdomain, or the{" "}
+                <code className="font-mono text-ink-700">X-Organization: {result.slug}</code> header.
+              </p>
+            </div>
+            {result.invite && result.owner && (
+              <InviteLinkCard
+                invite={result.invite}
+                recipient={`${result.owner.first_name} ${result.owner.last_name} (${result.owner.email})`}
+                emailed={result.emailed}
+              />
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/organizations/${result.id}`}>
+                <Button>Open clinic</Button>
+              </Link>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setResult(null);
+                  setForm(initial);
+                }}
+              >
+                Onboard another
+              </Button>
+            </div>
+          </div>
         </main>
       </>
     );
@@ -149,18 +156,21 @@ export default function OnboardClinicPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Clinics" title="Onboard a clinic" subtitle="Creates the organization, its first branch and its first administrator" />
+      <PageHeader
+        eyebrow={<Link href="/organizations" className="hover:text-ink-900">Clinics</Link>}
+        title="Onboard a clinic"
+        subtitle="The clinic, its first branch and, if you like, its first administrator."
+      />
       <main className="flex-1 p-4 sm:p-6 lg:p-8">
-        <form onSubmit={submit} className="mx-auto max-w-3xl space-y-6">
+        <form onSubmit={submit} className="max-w-3xl space-y-10">
           {error && <ErrorNote message={error} />}
 
-          <Card>
-            <CardHeader title="Clinic" subtitle="The organization that owns every branch" icon={<FaHospital />} />
-            <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Section title="Clinic">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="Clinic name" required className="sm:col-span-2">
                 <Input required value={form.name} onChange={(e) => setName(e.target.value)} placeholder="Smile Center" />
               </FormField>
-              <FormField label="Slug" required hint="Lowercase letters, digits and dashes. Used in URLs and the X-Organization header.">
+              <FormField label="Slug" required hint="Lowercase letters, digits and dashes. Used in the clinic's addresses.">
                 <Input
                   required
                   pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
@@ -183,26 +193,20 @@ export default function OnboardClinicPage() {
                   <Input value={form.timezone} onChange={(e) => set("timezone", e.target.value)} />
                 </FormField>
               </div>
-              <label className="flex items-start gap-3 rounded-xl border border-ink-200 p-3 sm:col-span-2">
-                <input
-                  type="checkbox"
-                  checked={form.free}
-                  onChange={(e) => set("free", e.target.checked)}
-                  className="mt-0.5 size-4 accent-brand-600"
-                />
+              <label className="flex items-start gap-3 sm:col-span-2">
+                <input type="checkbox" checked={form.free} onChange={(e) => set("free", e.target.checked)} className="mt-0.5 size-4" />
                 <span>
-                  <span className="block text-sm font-semibold text-ink-900">Free clinic</span>
+                  <span className="block text-sm font-medium text-ink-900">Free clinic</span>
                   <span className="block text-xs text-ink-500">
-                    Basmaflow does not charge this clinic: no trial, never due or overdue. You can change it later on its Subscription tab.
+                    Not charged: no trial, never due or overdue. You can change this later on its Subscription tab.
                   </span>
                 </span>
               </label>
-            </CardBody>
-          </Card>
+            </div>
+          </Section>
 
-          <Card>
-            <CardHeader title="First branch" subtitle="Where new slots, stock and invoices land by default" icon={<FaMapMarkerAlt />} />
-            <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Section title="First branch" description="New slots, stock and invoices land here by default.">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="Branch name" required>
                 <Input required value={form.branchName} onChange={(e) => set("branchName", e.target.value)} />
               </FormField>
@@ -215,16 +219,11 @@ export default function OnboardClinicPage() {
               <FormField label="Branch phone">
                 <Input value={form.branchPhone} onChange={(e) => set("branchPhone", e.target.value)} />
               </FormField>
-            </CardBody>
-          </Card>
+            </div>
+          </Section>
 
-          <Card>
-            <CardHeader
-              title="First administrator"
-              subtitle="Optional. Gets a link to set a password and sign in to the clinic app as admin."
-              icon={<FaUserTie />}
-            />
-            <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Section title="First administrator" description="Optional. They get an email with a link to set a password.">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="First name" required={hasOwner}>
                 <Input required={hasOwner} value={form.ownerFirst} onChange={(e) => set("ownerFirst", e.target.value)} />
               </FormField>
@@ -237,18 +236,18 @@ export default function OnboardClinicPage() {
               <FormField label="Phone">
                 <Input value={form.ownerPhone} onChange={(e) => set("ownerPhone", e.target.value)} />
               </FormField>
-            </CardBody>
-          </Card>
+            </div>
+          </Section>
 
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center gap-2 border-t border-ink-200 pt-5">
+            <Button type="submit" disabled={submitting}>
+              {submitting ? "Creating…" : "Create clinic"}
+            </Button>
             <Link href="/organizations">
               <Button type="button" variant="ghost">
                 Cancel
               </Button>
             </Link>
-            <Button type="submit" size="lg" disabled={submitting}>
-              {submitting ? "Creating…" : "Create clinic"}
-            </Button>
           </div>
         </form>
       </main>

@@ -50,12 +50,12 @@ export const KIND_TITLE: Record<TemplateKind, string> = {
 };
 
 export const KIND_DESCRIPTION: Record<TemplateKind, string> = {
-  appointment_reminder: "The day before and/or the morning of an appointment: date, time, doctor and clinic.",
-  booking_confirmation: "Sent right away when an appointment is booked.",
-  unpaid_bill: "When an invoice passes its due date, with the amount and invoice number; repeats while unpaid.",
-  recall: "When a patient has not visited for a while, inviting them to book a check-up.",
-  staff_daily: "Every morning, each doctor with appointments that day gets their list.",
-  custom: "A rule the clinic wrote, from parts: when, who and what, in your own words.",
+  appointment_reminder: "The day before, the same morning, or both.",
+  booking_confirmation: "Right after an appointment is booked.",
+  unpaid_bill: "Once an invoice is past due, repeated while unpaid.",
+  recall: "Asks patients who have not visited for a while to book a check-up.",
+  staff_daily: "Each doctor's list for the day, every morning.",
+  custom: "A rule the clinic wrote: when, who and what.",
 };
 
 export const RULE_TITLE: Record<RuleKind, string> = {
@@ -69,13 +69,12 @@ export const RULE_TITLE: Record<RuleKind, string> = {
 
 /** Who gets it, in one line. */
 export const KIND_RECIPIENTS: Record<TemplateKind, string> = {
-  appointment_reminder:
-    "The patient, in their language (English or Arabic; French speakers get English). Patients who asked for no WhatsApp are skipped.",
-  booking_confirmation: "The patient, in their language. Patients who asked for no WhatsApp are skipped.",
-  unpaid_bill: "The patient who owes the invoice, in their language.",
-  recall: "Patients with no visit for the set months and nothing booked, in their language.",
-  staff_daily: "Every doctor with a mobile number on their account, in the clinic's language.",
-  custom: "The patients the rule describes, in their language. Once per subject (a procedure, a visit, an invoice, a date), never twice.",
+  appointment_reminder: "The patient, in English or Arabic. Patients who turned WhatsApp off are skipped.",
+  booking_confirmation: "The patient, in English or Arabic. Patients who turned WhatsApp off are skipped.",
+  unpaid_bill: "The patient who owes the invoice.",
+  recall: "Patients with no visit for the set months and nothing booked.",
+  staff_daily: "Each doctor with a mobile number on their account.",
+  custom: "The patients the rule describes, once per subject.",
 };
 
 /** The triggers a reminder of the clinic's own can be built on. */
@@ -92,16 +91,16 @@ export const TRIGGER_TITLE: Record<TriggerType, string> = {
   query: "When the assistant's query finds them",
 };
 export const TRIGGER_HINT: Record<TriggerType, string> = {
-  procedure: "A set time after work is marked done in the dental plan; once per procedure.",
-  appointment: "Before an upcoming appointment, or after a completed visit; once per appointment.",
-  since_last_visit: "When the last visit is that long ago and nothing newer happened; once, or again every N days while they stay away.",
-  date_on_file: "The birthday, the anniversary of the first visit, or of joining the clinic; once a year each, on the day or a few days around it.",
-  unpaid_bill: "When an invoice passes its due date by that many days; once per invoice, or again every N days while unpaid.",
-  yearly: "A fixed date each year: New Year, the clinic's anniversary. A holiday with a moving date is a \"one date, once\" rule.",
+  procedure: "A set time after work is marked done; once per procedure.",
+  appointment: "Before an appointment or after a visit; once per appointment.",
+  since_last_visit: "When the last visit is that long ago; once, or repeated while they stay away.",
+  date_on_file: "Once a year, on the day or a few days around it.",
+  unpaid_bill: "When an invoice is that many days overdue; once, or repeated while unpaid.",
+  yearly: "A fixed date each year. For a holiday that moves, use One date, once.",
   monthly: "The same day each month (1 to 28).",
-  weekly: "The same weekday each week, to patients or to the doctors.",
-  once: "A single date, then never again.",
-  query: "Any event in the data: the assistant's query returns each patient with the day it is due and what it is about, and sends once per record (older than 30 days: never; still ahead: when it comes).",
+  weekly: "The same weekday each week, to patients or doctors.",
+  once: "A single date.",
+  query: "The assistant's query gives each patient a due day and a subject; sent once per record.",
 };
 export const DATE_FIELD_TITLE: Record<DateField, string> = {
   birthday: "the patient's birthday",
@@ -200,8 +199,8 @@ export function paramsOfRule(def: RuleDefinition): string[] {
 /** Who a rule reaches, in one line. */
 export function recipientsOfRule(def: RuleDefinition): string {
   return def.audience === "staff"
-    ? "Every doctor with a mobile number on their account, in the clinic's language."
-    : "The patients the rule describes, in their language (English or Arabic; French speakers get English). Patients who asked for no WhatsApp are skipped.";
+    ? "Each doctor with a mobile number on their account."
+    : "The patients the rule describes, in English or Arabic. Patients who turned WhatsApp off are skipped.";
 }
 
 /** What each {{n}} stands for, in words, per kind. */
@@ -288,11 +287,11 @@ export const META_STATUS_TONE: Record<MetaStatus, BadgeTone> = {
   paused: "brick",
 };
 export const META_STATUS_MEANING: Record<MetaStatus, string> = {
-  draft: "Written here, not sent to WhatsApp yet.",
-  pending: "WhatsApp is reviewing it: usually minutes, sometimes up to a day. This page checks every minute while open.",
-  approved: "Can be sent.",
-  rejected: "WhatsApp did not accept this wording. Fix it and submit again.",
-  paused: "WhatsApp paused this wording for low quality. Reword it and submit again.",
+  draft: "Not submitted to WhatsApp yet.",
+  pending: "WhatsApp is reviewing it, usually within minutes.",
+  approved: "In use.",
+  rejected: "Not accepted. Change it and submit again.",
+  paused: "Paused for low quality. Reword it and submit again.",
 };
 export const REJECTION_REASONS = [
   "a placeholder at the very start or end",
@@ -329,7 +328,7 @@ export const MESSAGE_STATUS_MEANING: Record<MessageStatus, string> = {
 export const SKIP_REASON_TEXT: Record<string, string> = {
   email_opt_out: "The patient asked for no reminder emails.",
   no_email: "No email address on the patient file.",
-  email_not_configured: "No email sender is set up under Connection.",
+  email_not_configured: "No email sender is set up in Settings.",
   opted_out: "The patient asked for no WhatsApp messages.",
   bad_phone: "The saved number cannot be read as a phone number.",
   no_template: "No wording exists for this reminder.",
@@ -340,7 +339,7 @@ export const SKIP_REASON_TEXT: Record<string, string> = {
 };
 
 export const ERROR_CODE_TEXT: Record<string, string> = {
-  invalid_token: "WhatsApp refused the access token. Enter a new permanent token on the Connection tab.",
+  invalid_token: "WhatsApp refused the access token. Enter a new permanent token in Settings.",
   not_on_whatsapp: "This number is not on WhatsApp.",
   re_engagement: "WhatsApp asks the patient to message the clinic first before more messages.",
   recipient_not_allowed: "Meta allows only listed test numbers until the account is live.",

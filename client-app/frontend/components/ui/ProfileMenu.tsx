@@ -16,9 +16,7 @@ import { useSignOut } from "@/lib/auth/useSignOut";
 
 /**
  * Avatar trigger + account menu, mounted in AdminPageHeader so it's present
- * on every admin page — the Shopify-style "profile lives in the top bar"
- * pattern. Owns sign-out and change-password directly (previously these
- * lived at the bottom of AdminSidebar).
+ * on every admin page. Owns sign-out and change-password directly.
  */
 export function ProfileMenu() {
   const { t } = useTranslation();
@@ -94,19 +92,19 @@ export function ProfileMenu() {
           <button
             type="button"
             aria-label="Account menu"
-            className="press flex shrink-0 items-center gap-1.5 rounded-full py-1 pe-1.5 ps-1 ring-1 ring-ink-200 transition-colors hover:bg-ink-100"
+            className="flex shrink-0 items-center gap-1 rounded-lg p-0.5 pe-1.5 transition-colors hover:bg-ink-100"
           >
             <Avatar name={userName || "User"} size="sm" src={photoUrl} />
-            <FaChevronDown className="h-2.5 w-2.5 text-ink-400" />
+            <FaChevronDown aria-hidden className="h-2.5 w-2.5 text-ink-400" />
           </button>
         </PopoverTrigger>
 
         <PopoverContent
           align="end"
-          sideOffset={10}
-          className="w-64 rounded-2xl border border-ink-200/70 bg-card p-0 shadow-2xl"
+          sideOffset={8}
+          className="w-64 p-0"
         >
-          <div className="flex items-center gap-3 border-b border-ink-200/70 px-4 py-3">
+          <div className="flex items-center gap-3 border-b border-ink-200 px-4 py-3">
             <Avatar
               name={userName || "User"}
               size="md"
@@ -119,15 +117,14 @@ export function ProfileMenu() {
             </div>
           </div>
 
-          <div className="p-1.5">
+          <div className="p-1">
             {showSettings && (
               <Link
                 href="/admin/settings"
                 onClick={() => setOpen(false)}
-                style={{ animationDelay: "0ms", animationFillMode: "backwards" }}
-                className="press flex w-full animate-in fade-in slide-in-from-top-1 items-center gap-3 rounded-xl px-3 py-2.5 text-start text-sm font-medium text-ink-700 duration-200 hover:bg-ink-100"
+                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-ink-800 hover:bg-ink-100"
               >
-                <FaCog className="shrink-0 text-ink-400" />
+                <FaCog aria-hidden className="shrink-0 text-ink-500" />
                 {t("settings.settings")}
               </Link>
             )}
@@ -138,10 +135,9 @@ export function ProfileMenu() {
                   setOpen(false);
                   setShowChangePassword(true);
                 }}
-                style={{ animationDelay: "0ms", animationFillMode: "backwards" }}
-                className="press flex w-full animate-in fade-in slide-in-from-top-1 items-center gap-3 rounded-xl px-3 py-2.5 text-start text-sm font-medium text-ink-700 duration-200 hover:bg-ink-100"
+                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-ink-800 hover:bg-ink-100"
               >
-                <FaKey className="shrink-0 text-ink-400" />
+                <FaKey aria-hidden className="shrink-0 text-ink-500" />
                 {t("common.changePassword")}
               </button>
             )}
@@ -151,10 +147,9 @@ export function ProfileMenu() {
                 setOpen(false);
                 handleLogout();
               }}
-              style={{ animationDelay: isOAuth ? "0ms" : "70ms", animationFillMode: "backwards" }}
-              className="press flex w-full animate-in fade-in slide-in-from-top-1 items-center gap-3 rounded-xl px-3 py-2.5 text-start text-sm font-medium text-brick-700 duration-200 hover:bg-brick-50"
+              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-ink-800 hover:bg-ink-100"
             >
-              <FaSignOutAlt className="shrink-0" />
+              <FaSignOutAlt aria-hidden className="shrink-0 text-ink-500" />
               {t("common.logout")}
             </button>
           </div>

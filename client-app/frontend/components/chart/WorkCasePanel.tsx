@@ -142,7 +142,7 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose
   };
 
   return (
-    <div className="space-y-3 border-s-[3px] border-brand-300 bg-brand-50/30 px-4 py-4">
+    <div className="space-y-3 border-t border-ink-200 bg-ink-50/50 px-4 py-4">
       <div className="flex items-center gap-2">
         <p className="text-sm font-semibold text-gray-900">
           {record.procedure}

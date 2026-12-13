@@ -9,25 +9,24 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 /* Every variant keeps the same geometry so swapping one for another never
  * shifts the layout — only colour and weight change. */
 const variants = {
-  /* Primary action. One per view, ideally. */
+  /* Primary action, in the brand colour. One per view, ideally. */
   default:
-    "bg-primary text-primary-foreground shadow-sm hover:bg-brand-700 hover:shadow-md active:shadow-sm",
-  /* Same weight as default but in the warm accent, for a second
-   * equally-important action (e.g. "Add payment" beside "Save"). */
+    "bg-primary text-primary-foreground hover:bg-brand-700",
+  /* Kept for callers: the brand colour is the only filled action colour. */
   accent:
-    "bg-clay-600 text-white shadow-sm hover:bg-clay-700 hover:shadow-md active:shadow-sm",
+    "bg-primary text-primary-foreground hover:bg-brand-700",
+  /* The workhorse: every secondary action. */
   outline:
-    "border border-ink-300 bg-card text-ink-800 shadow-xs hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700",
-  /* Tinted, borderless — reads as interactive without competing with the
-   * primary button. The workhorse for toolbars. */
+    "border border-ink-200 bg-card text-ink-800 hover:border-ink-300 hover:bg-ink-50 hover:text-ink-900",
+  /* Borderless neutral fill, for a quieter secondary action. */
   soft:
-    "bg-brand-50 text-brand-700 hover:bg-brand-100 active:bg-brand-200",
+    "bg-ink-100 text-ink-800 hover:bg-ink-200",
   secondary:
     "bg-secondary text-secondary-foreground hover:bg-ink-200",
   ghost:
     "text-ink-700 hover:bg-ink-100 hover:text-ink-900",
   destructive:
-    "bg-destructive text-destructive-foreground shadow-sm hover:bg-brick-700 hover:shadow-md",
+    "bg-destructive text-destructive-foreground hover:bg-brick-700",
   link:
     "text-brand-700 underline-offset-4 hover:underline hover:text-brand-800",
 }
@@ -46,9 +45,9 @@ export function buttonVariants({
   size = "default",
 }: { variant?: keyof typeof variants; size?: keyof typeof sizes } = {}) {
   return cn(
-    "press inline-flex shrink-0 items-center justify-center rounded-xl font-semibold whitespace-nowrap",
+    "inline-flex shrink-0 items-center justify-center rounded-lg font-medium whitespace-nowrap transition-colors",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400",
-    "disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none",
+    "disabled:pointer-events-none disabled:opacity-45",
     "[&>svg]:shrink-0 [&>svg]:size-4",
     variants[variant],
     sizes[size],

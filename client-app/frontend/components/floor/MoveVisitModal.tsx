@@ -162,7 +162,7 @@ export function MoveVisitModal({
         )}
 
         {busyNote && (
-          <p role="alert" className="flex items-start gap-2 rounded-xl bg-honey-50 px-3.5 py-2.5 text-sm text-honey-900">
+          <p role="alert" className="flex items-start gap-2 rounded-lg bg-honey-50 px-3.5 py-2.5 text-sm text-honey-900">
             <FaExclamationTriangle className="mt-0.5 shrink-0 text-honey-600" />
             <span>
               {busyNote}. Move {visit.patient.name} in anyway?
@@ -170,7 +170,7 @@ export function MoveVisitModal({
           </p>
         )}
         {error && (
-          <p role="alert" className="rounded-xl bg-brick-50 px-3.5 py-2.5 text-sm text-brick-700">
+          <p role="alert" className="rounded-lg bg-brick-50 px-3.5 py-2.5 text-sm text-brick-700">
             {error}
           </p>
         )}

@@ -35,13 +35,12 @@ function Figure({
   detail?: React.ReactNode;
   badges?: React.ReactNode;
 }) {
-  const rail = { ink: "bg-ink-300", leaf: "bg-leaf-500", brand: "bg-brand-500", clay: "bg-clay-500" }[accent];
-  const text = { ink: "text-ink-900", leaf: "text-leaf-800", brand: "text-brand-800", clay: "text-clay-800" }[accent];
+  // The accent is kept in the signature for callers; the figures are plain ink now.
+  void accent;
   return (
-    <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-ink-200/70 bg-ink-50/60 px-3 py-2.5 sm:px-4 sm:py-3">
-      <span aria-hidden className={cn("absolute inset-y-0 start-0 w-1", rail)} />
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">{label}</div>
-      <div className={cn("mt-0.5 text-lg font-bold tabular-nums sm:text-xl", text)}>{value}</div>
+    <div className="min-w-0 bg-card px-3 py-2.5 sm:px-4 sm:py-3">
+      <div className="text-[13px] text-ink-500">{label}</div>
+      <div className="mt-0.5 text-lg font-semibold tabular-nums text-ink-900 sm:text-xl">{value}</div>
       {detail && <div className="mt-0.5 text-xs text-ink-600">{detail}</div>}
       {badges && <div className="mt-1.5 flex flex-wrap gap-1">{badges}</div>}
     </div>
@@ -128,7 +127,8 @@ export function MoneySummary({
       <p className="text-sm font-semibold text-ink-900 sm:text-base">
         {summarySentence(figures, planFigures, invoices)}
       </p>
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-stretch sm:gap-3">
+      {/* A plain strip: hairlines between the figures, two by two on a phone. */}
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-200 bg-ink-200 sm:grid-cols-4">
         <Figure
           label={MONEY_WORD.quoteTotal}
           value={`$${money(planValue)}`}

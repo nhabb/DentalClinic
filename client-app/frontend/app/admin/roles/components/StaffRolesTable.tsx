@@ -1,6 +1,6 @@
 "use client";
 
-import { FaLink, FaUserSlash } from "react-icons/fa";
+import { FaUserSlash } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -37,12 +37,12 @@ export function StaffRolesTable({ staff, roles, canAssign, canSendLink, selfId, 
     <div className="overflow-x-auto">
       <table className="table-cards w-full text-sm">
         <thead>
-          <tr className="border-b border-ink-200 text-start text-xs uppercase tracking-wide text-ink-500">
-            <th className="px-4 py-3 text-start font-semibold">{t("roles.member")}</th>
-            <th className="px-4 py-3 text-start font-semibold">{t("roles.email")}</th>
-            <th className="px-4 py-3 text-start font-semibold">{t("roles.role")}</th>
-            <th className="px-4 py-3 text-start font-semibold">{t("roles.status")}</th>
-            {canSendLink && <th className="px-4 py-3 text-end font-semibold">{t("common.actions")}</th>}
+          <tr className="border-b border-ink-200 text-start text-[13px] text-ink-500">
+            <th className="px-4 py-3 text-start font-medium">{t("roles.member")}</th>
+            <th className="px-4 py-3 text-start font-medium">{t("roles.email")}</th>
+            <th className="px-4 py-3 text-start font-medium">{t("roles.role")}</th>
+            <th className="px-4 py-3 text-start font-medium">{t("roles.status")}</th>
+            {canSendLink && <th className="px-4 py-3 text-end font-medium">{t("common.actions")}</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-ink-100">
@@ -90,7 +90,7 @@ export function StaffRolesTable({ staff, roles, canAssign, canSendLink, selfId, 
                         onClick={() => onSendLink(member)}
                         title={t("roles.sendLinkHint")}
                       >
-                        <FaLink className="me-1.5" /> {t("roles.sendLink")}
+                        {t("roles.sendLink")}
                       </Button>
                     )}
                   </td>

@@ -7,7 +7,7 @@ export interface TabItem<T extends string = string> {
   id: T;
   label: string;
   icon?: ReactNode;
-  /** Live count rendered as a pill after the label. */
+  /** Live count, shown as muted figures after the label. */
   count?: number;
   /** Draws attention without a number, e.g. unsaved changes on that tab. */
   dot?: boolean;
@@ -19,8 +19,8 @@ interface TabsProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   /**
-   * "underline" — sits on the top edge of a panel (record detail, profile).
-   * "pill"      — a self-contained switch for a toolbar or card header.
+   * "underline": a page's sections, on a hairline (a clinic's tabs).
+   * "pill":      a small segmented switch for a toolbar.
    */
   variant?: "underline" | "pill";
   /** Accessible name for the tablist, e.g. "Patient record sections". */
@@ -37,7 +37,7 @@ interface TabsProps<T extends string> {
  * and then arrows across it rather than tabbing through every tab.
  *
  * On narrow screens the strip scrolls horizontally instead of wrapping into
- * a second row, and the edges fade so it is clear there is more to reach.
+ * a second row.
  *
  * Panels should be rendered by the caller with:
  *   <div role="tabpanel" id={`panel-${value}`} aria-labelledby={`tab-${value}`}>
@@ -105,8 +105,9 @@ export function Tabs<T extends string>({
       className={cn(
         "no-scrollbar flex items-center overflow-x-auto",
         isPill
-          ? "gap-1 rounded-2xl bg-ink-100/80 p-1"
-          : "gap-1 border-b border-ink-200 px-1",
+          ? "w-fit max-w-full gap-0.5 rounded-md border border-ink-200 bg-ink-100 p-0.5"
+          : // The hairline is an inset shadow so the current tab's own 2px border can sit on it.
+            "gap-5 shadow-[inset_0_-1px_0_var(--color-ink-200)]",
         className,
       )}
     >
@@ -125,51 +126,32 @@ export function Tabs<T extends string>({
             disabled={item.disabled}
             onClick={() => onChange(item.id)}
             className={cn(
-              "press relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold",
+              "relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium transition-colors",
               "disabled:pointer-events-none disabled:opacity-40",
               isPill
                 ? cn(
-                    "h-9 rounded-xl px-3.5",
-                    active
-                      ? "bg-card text-brand-800 shadow-sm"
-                      : "text-ink-600 hover:bg-card/60 hover:text-ink-900",
+                    "h-7 rounded-sm px-2.5 text-[13px]",
+                    active ? "bg-card text-ink-900 ring-1 ring-ink-200" : "text-ink-600 hover:text-ink-900",
                   )
                 : cn(
-                    "h-12 rounded-t-lg px-4",
-                    active ? "text-brand-700" : "text-ink-500 hover:bg-ink-50 hover:text-ink-900",
+                    "h-10 border-b-2",
+                    active ? "border-brand-600 text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900",
                   ),
             )}
           >
             {item.icon && (
-              <span aria-hidden className="inline-flex text-[0.95em] [&>svg]:size-4">
+              <span aria-hidden className="inline-flex [&>svg]:size-4">
                 {item.icon}
               </span>
             )}
             {item.label}
 
+            {/* A count is plain muted figures, not a bubble. */}
             {item.count !== undefined && (
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-px text-[11px] font-bold leading-4 tabular-nums",
-                  active ? "bg-brand-100 text-brand-800" : "bg-ink-200/70 text-ink-600",
-                )}
-              >
-                {item.count}
-              </span>
+              <span className={cn("tabular-nums", active ? "text-ink-500" : "text-ink-400")}>{item.count}</span>
             )}
 
-            {item.dot && !active && (
-              <span aria-hidden className="size-1.5 rounded-full bg-clay-500" />
-            )}
-
-            {/* Active marker for the underline variant. Animating the scale
-             * rather than the width keeps it off the layout path. */}
-            {!isPill && active && (
-              <span
-                aria-hidden
-                className="absolute inset-x-2 -bottom-px h-[3px] origin-left animate-draw-in rounded-full bg-brand-600"
-              />
-            )}
+            {item.dot && !active && <span aria-hidden className="size-1.5 rounded-full bg-honey-500" />}
           </button>
         );
       })}

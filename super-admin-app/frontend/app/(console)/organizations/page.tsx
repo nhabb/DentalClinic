@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FaHospital, FaPlus, FaSearch } from "react-icons/fa";
+import { Plus, Search } from "lucide-react";
 import { PageHeader } from "@/components/console/PageHeader";
 import { DataTable, type Column } from "@/components/console/DataTable";
 import { ActiveBadge } from "@/components/console/StatusBadge";
@@ -45,6 +45,7 @@ export default function ClinicsPage() {
     active: data?.filter((o) => o.is_active).length ?? 0,
     suspended: data?.filter((o) => !o.is_active).length ?? 0,
   };
+  const filtered = query.trim() !== "" || filter !== "all";
 
   const columns: Column<OrganizationSummary>[] = [
     {
@@ -52,8 +53,8 @@ export default function ClinicsPage() {
       header: "Clinic",
       render: (o) => (
         <span className="block min-w-0">
-          <span className="block truncate font-semibold text-ink-900">{o.name}</span>
-          <span className="block truncate text-xs text-ink-400">{o.slug}</span>
+          <span className="block truncate font-medium text-ink-900">{o.name}</span>
+          <span className="block truncate text-xs text-ink-500">{o.slug}</span>
         </span>
       ),
     },
@@ -83,7 +84,7 @@ export default function ClinicsPage() {
         actions={
           <Link href="/organizations/new">
             <Button>
-              <FaPlus /> Onboard clinic
+              <Plus /> Onboard clinic
             </Button>
           </Link>
         }
@@ -104,43 +105,51 @@ export default function ClinicsPage() {
             ]}
           />
           <label className="relative block w-full sm:w-72">
-            <FaSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
-            <Input placeholder="Search by name or slug" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-10" />
+            <span className="sr-only">Search clinics</span>
+            <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
+            <Input placeholder="Search by name or slug" value={query} onChange={(e) => setQuery(e.target.value)} className="ps-9" />
           </label>
         </div>
 
-        <Card>
-          {loading && !data ? (
-            <SkeletonRows rows={6} />
-          ) : (
-            <DataTable
-              columns={columns}
-              rows={rows}
-              rowKey={(o) => o.id}
-              onRowClick={(o) => router.push(`/organizations/${o.id}`)}
-              empty={
-                <EmptyState
-                  icon={FaHospital}
+        {/* A failed load shows only the error, never an empty list. */}
+        {!(error && !data) && (
+          <Card>
+            {loading && !data ? (
+              <SkeletonRows rows={6} />
+            ) : (
+              <DataTable
+                columns={columns}
+                rows={rows}
+                rowKey={(o) => o.id}
+                onRowClick={(o) => router.push(`/organizations/${o.id}`)}
+                empty={
                   // Filtered to nothing is not "no clinics": only an empty,
                   // unfiltered list invites onboarding.
-                  title={query || filter !== "all" ? "No clinic matches" : "No clinics yet"}
-                  description={
-                    query || filter !== "all"
-                      ? "Try another name or slug, or another status."
-                      : "Onboard the first clinic to see it here."
-                  }
-                  action={
-                    !query && filter === "all" && (
-                      <Link href="/organizations/new">
-                        <Button>Onboard clinic</Button>
-                      </Link>
-                    )
-                  }
-                />
-              }
-            />
-          )}
-        </Card>
+                  filtered ? (
+                    <EmptyState
+                      title={
+                        query.trim()
+                          ? "No clinic matches this search."
+                          : filter === "active"
+                            ? "No active clinics."
+                            : "No suspended clinics."
+                      }
+                    />
+                  ) : (
+                    <EmptyState
+                      title="No clinics yet."
+                      action={
+                        <Link href="/organizations/new">
+                          <Button variant="outline">Onboard clinic</Button>
+                        </Link>
+                      }
+                    />
+                  )
+                }
+              />
+            )}
+          </Card>
+        )}
       </main>
     </>
   );

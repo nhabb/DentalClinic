@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
 import AdminSidebar from "@/components/ui/AdminSidebar";
-import { StatsCard } from "@/components/ui/StatsCard";
+import { SegmentedFilter } from "@/components/expenses/SegmentedFilter";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { cn } from "@/lib/utils";
-import { ListToolbar } from "@/components/ui/ListToolbar";
+import { ListToolbar, toolbarSelectClass } from "@/components/ui/ListToolbar";
 import { AdminPageHeader } from "@/components/ui/AdminPageHeader";
 import { BulkActionBar } from "@/components/ui/BulkActionBar";
 import { useImportExport } from "@/components/ui/useImportExport";
@@ -111,23 +111,13 @@ type InventoryCounts = {
   all_items: number;
 };
 
-type CategoryMeta = { icon: IconType; color: string; chip: string };
-const CATEGORY_META: Record<string, CategoryMeta> = {
-  Disposables: { icon: FaBoxOpen, color: "text-blue-500", chip: "bg-blue-50 text-blue-700" },
-  Materials: { icon: FaTeeth, color: "text-purple-500", chip: "bg-purple-50 text-purple-700" },
-  Medications: { icon: FaSyringe, color: "text-green-500", chip: "bg-green-50 text-green-700" },
-  Instruments: { icon: FaTooth, color: "text-orange-500", chip: "bg-orange-50 text-orange-700" },
-};
-const DEFAULT_CATEGORY_META: CategoryMeta = { icon: FaBoxes, color: "text-gray-500", chip: "bg-gray-100 text-gray-700" };
-const categoryMeta = (category: string) => CATEGORY_META[category] ?? DEFAULT_CATEGORY_META;
-
 type StatusFilter = "All" | "OK" | "Low" | "Out";
 const STATUS_PARAM: Record<StatusFilter, "ok" | "low" | "out" | undefined> = { All: undefined, OK: "ok", Low: "low", Out: "out" };
-const STATUS_FILTERS: { value: StatusFilter; labelKey: string; dot?: string }[] = [
+const STATUS_FILTERS: { value: StatusFilter; labelKey: string }[] = [
   { value: "All", labelKey: "inventory.statusAll" },
-  { value: "OK", labelKey: "inventory.statusOk", dot: "bg-emerald-500" },
-  { value: "Low", labelKey: "inventory.statusLow", dot: "bg-amber-500" },
-  { value: "Out", labelKey: "inventory.statusOut", dot: "bg-red-500" },
+  { value: "OK", labelKey: "inventory.statusOk" },
+  { value: "Low", labelKey: "inventory.statusLow" },
+  { value: "Out", labelKey: "inventory.statusOut" },
 ];
 
 type SortKey = "name" | "category" | "stock" | "supplier" | "status";
@@ -287,18 +277,18 @@ export default function InventoryManagement() {
   };
   const statusTone = (status: string) =>
     status === "out"
-      ? { bar: "bg-red-500", badge: "bg-red-50 text-red-700 ring-red-200", dot: "bg-red-500", label: t("inventory.statusOut") }
+      ? { bar: "bg-brick-500", badge: "bg-brick-50 text-brick-800", dot: "bg-brick-500", label: t("inventory.statusOut") }
       : status === "low"
-        ? { bar: "bg-amber-500", badge: "bg-amber-50 text-amber-700 ring-amber-200", dot: "bg-amber-500", label: t("inventory.lowStockBadge") }
-        : { bar: "bg-emerald-500", badge: "bg-emerald-50 text-emerald-700 ring-emerald-200", dot: "bg-emerald-500", label: t("inventory.okBadge") };
+        ? { bar: "bg-honey-500", badge: "bg-honey-50 text-honey-800", dot: "bg-honey-500", label: t("inventory.lowStockBadge") }
+        : { bar: "bg-leaf-500", badge: "bg-leaf-50 text-leaf-800", dot: "bg-leaf-500", label: t("inventory.okBadge") };
 
   const renderSortTh = (key: SortKey, label: string, align: "start" | "center" = "start") => (
-    <th className={cn("py-3 px-5 text-[11px] font-semibold uppercase tracking-wide text-gray-500", align === "center" ? "text-center" : "text-start")}>
+    <th className={cn("py-3 px-5 text-xs font-medium text-ink-500", align === "center" ? "text-center" : "text-start")}>
       <button
         type="button"
         onClick={() => toggleSort(key)}
         aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-        className={cn("inline-flex items-center gap-1.5 transition-colors hover:text-gray-900", sort.key === key && "text-brand")}
+        className={cn("inline-flex items-center gap-1.5 transition-colors hover:text-ink-900", sort.key === key && "text-ink-900")}
       >
         {label}
         {sort.key === key ? (sort.dir === "asc" ? <FaSortUp className="text-xs" /> : <FaSortDown className="text-xs" />) : <FaSort className="text-xs text-gray-300" />}
@@ -510,8 +500,7 @@ export default function InventoryManagement() {
 
       <div className="flex-1 flex flex-col min-w-0">
         <AdminPageHeader
-          title={t("inventory.inventoryManagement")}
-          subtitle={t("inventory.manageSupplies")}
+          title={t("nav.inventory")}
           data={exportAllItems}
           filename="inventory"
           onImport={async (rows) => {
@@ -541,16 +530,10 @@ export default function InventoryManagement() {
           }}
           onAdd={can("inventory:create") ? () => setShowAddModal(true) : undefined}
           addLabel={t("inventory.addItem")}
-          actions={[{ key: "analytics", label: "View analytics", icon: <FaChartLine />, href: "/admin/inventory/analytics" }]}
+          actions={[{ key: "analytics", label: t("inventory.viewAnalytics"), icon: <FaChartLine />, href: "/admin/inventory/analytics" }]}
         />
 
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 md:gap-6 mb-6 md:mb-8">
-            <StatsCard icon={FaBoxes} iconBgClass="bg-blue-100" iconColorClass="text-blue-600" value={clinicItems} label={t("inventory.totalItems")} />
-            <StatsCard icon={FaExclamationTriangle} iconBgClass="bg-red-100" iconColorClass="text-red-600" value={lowStockCount} label={t("inventory.lowStock")} />
-            <StatsCard icon={FaCheckCircle} iconBgClass="bg-green-100" iconColorClass="text-green-600" value={clinicItems - lowStockCount} label={t("inventory.wellStocked")} />
-          </div>
-
           <ListToolbar
             search={{ value: searchQuery, onChange: setSearchQuery, placeholder: t("inventory.searchPlaceholder") }}
             shown={list.total}
@@ -559,52 +542,52 @@ export default function InventoryManagement() {
             hasActiveFilters={hasActiveFilters}
             onClear={clearFilters}
             clearLabel={t("common.clearFilters")}
-            groups={[
-              {
-                key: "category",
-                label: t("inventory.category"),
-                variant: "chips",
-                value: selectedCategory,
-                onChange: setSelectedCategory,
-                options: categoryValues.map((category, idx) => {
-                  const meta = categoryMeta(category);
-                  const Icon = meta.icon;
-                  return {
-                    value: category,
-                    label: t(`inventory.${categoryKeys[idx]}`),
-                    count: categoryCounts[category] ?? 0,
-                    icon: category === "All" ? undefined : <Icon className={meta.color} />,
-                  };
-                }),
-              },
-              {
-                key: "status",
-                variant: "segmented",
-                value: selectedStatus,
-                onChange: (v) => setSelectedStatus(v as StatusFilter),
-                options: STATUS_FILTERS.map((s) => ({ value: s.value, label: t(s.labelKey), count: statusCounts[s.value], dot: s.dot })),
-              },
-            ]}
+            trailing={
+              <>
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  aria-label={t("inventory.category")}
+                  className={toolbarSelectClass}
+                >
+                  {categoryValues.map((category, idx) => (
+                    <option key={category} value={category}>
+                      {category === "All" ? t("inventory.allCategories") : t(`inventory.${categoryKeys[idx]}`)}
+                    </option>
+                  ))}
+                </select>
+                <SegmentedFilter
+                  label={t("common.status")}
+                  value={selectedStatus}
+                  onChange={setSelectedStatus}
+                  options={STATUS_FILTERS.map((s) => ({
+                    value: s.value,
+                    label: t(s.labelKey),
+                    // Only the counts that ask for action.
+                    count: s.value === "Low" || s.value === "Out" ? statusCounts[s.value] : undefined,
+                  }))}
+                />
+              </>
+            }
           />
 
           {/* Listing */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="overflow-hidden rounded-lg border border-ink-200 bg-white">
             {list.loading && inventoryItems.length === 0 ? (
-              <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-gray-100" />)}</div>
+              <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-ink-100" />)}</div>
             ) : inventoryItems.length === 0 ? (
               <>
                 <EmptyState
                   icon={FaBoxes}
                   title={clinicItems === 0 ? t("inventory.noItems") : t("inventory.noMatches")}
-                  description={clinicItems === 0 ? undefined : t("inventory.noMatchesHint")}
+                  action={
+                    hasActiveFilters ? (
+                      <Button variant="outline" onClick={clearFilters}>{t("common.clearFilters")}</Button>
+                    ) : clinicItems === 0 && can("inventory:create") ? (
+                      <Button onClick={() => setShowAddModal(true)}>{t("inventory.addItem")}</Button>
+                    ) : undefined
+                  }
                 />
-                {hasActiveFilters && (
-                  <div className="-mt-6 pb-10 text-center">
-                    <button type="button" onClick={clearFilters} className="text-sm font-medium text-brand hover:underline">
-                      {t("common.clearFilters")}
-                    </button>
-                  </div>
-                )}
               </>
             ) : (
               <div className="overflow-x-auto">
@@ -618,9 +601,9 @@ export default function InventoryManagement() {
                     <col className="w-[13%]" />
                     <col className="w-[13%]" />
                   </colgroup>
-                  <thead className="bg-gray-50/80 border-b border-gray-200">
+                  <thead className="border-b border-ink-200 bg-ink-50/80">
                     <tr>
-                      <th className="py-3 pl-5 pr-2">
+                      <th className="py-3 ps-5 pe-2">
                         <input
                           type="checkbox"
                           aria-label="Select all"
@@ -634,14 +617,12 @@ export default function InventoryManagement() {
                       {renderSortTh("stock", t("inventory.stock"), "center")}
                       {renderSortTh("supplier", t("inventory.supplier"))}
                       {renderSortTh("status", t("common.status"), "center")}
-                      <th className="py-3 px-5 text-center text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("common.actions")}</th>
+                      <th className="py-3 px-5 text-center text-xs font-medium text-ink-500">{t("common.actions")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 stagger">
+                  <tbody className="divide-y divide-ink-100">
                     {inventoryItems.map((item) => {
                       const tone = statusTone(item.status);
-                      const meta = categoryMeta(item.category);
-                      const Icon = meta.icon;
                       const pct =
                         item.minimumStock > 0
                           ? Math.min(100, Math.round((item.currentStock / (item.minimumStock * 2)) * 100))
@@ -652,12 +633,11 @@ export default function InventoryManagement() {
                           onClick={() => openDetails(item)}
                           title={t("inventory.viewDetails")}
                           className={cn(
-                            "group cursor-pointer transition-colors hover:bg-gray-50/80",
-                            item.status === "out" && "bg-red-50/30",
-                            selectedIds.has(item.id) && "bg-accent-blue-50/40 hover:bg-accent-blue-50/60",
+                            "group cursor-pointer transition-colors hover:bg-ink-50",
+                            selectedIds.has(item.id) && "bg-brand-50/50 hover:bg-brand-50/70",
                           )}
                         >
-                          <td className="py-3.5 pl-5 pr-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-3 ps-5 pe-2" onClick={(e) => e.stopPropagation()}>
                             <input
                               type="checkbox"
                               aria-label={`Select ${item.name}`}
@@ -668,45 +648,38 @@ export default function InventoryManagement() {
                           </td>
                           <td className="py-3.5 px-5">
                             <div className="flex items-center gap-3">
-                              <div className="w-11 h-11 rounded-xl overflow-hidden flex items-center justify-center shrink-0 bg-gray-100 ring-1 ring-gray-200/60">
-                                {item.image_url ? (
-                                  <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
-                                ) : (
-                                  <Icon className={cn("text-lg", meta.color)} />
-                                )}
-                              </div>
+                              {item.image_url && (
+                                <img src={item.image_url} alt="" className="size-9 shrink-0 rounded-md object-cover ring-1 ring-ink-200" />
+                              )}
                               <div className="min-w-0">
-                                <p className="font-semibold text-gray-900 truncate">{item.name}</p>
-                                <p className="text-xs text-gray-500">
+                                <p className="text-sm font-medium text-ink-900 truncate">{item.name}</p>
+                                <p className="text-xs text-ink-500">
                                   {t("inventory.lastRestocked")} {item.lastRestocked ? new Date(item.lastRestocked).toLocaleDateString() : "—"}
                                 </p>
                               </div>
                             </div>
                           </td>
                           <td className="py-3.5 px-5">
-                            <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium", meta.chip)}>
-                              <Icon className="text-[11px]" /> {categoryLabel(item.category)}
-                            </span>
+                            <span className="text-sm text-ink-700">{categoryLabel(item.category)}</span>
                           </td>
                           <td className="py-3.5 px-5">
                             <div className="mx-auto w-28">
                               <div className="flex items-baseline justify-between gap-2">
-                                <span className="font-semibold text-gray-900 tabular-nums">
-                                  {item.currentStock} <span className="text-xs font-normal text-gray-400">{item.unit}</span>
+                                <span className="text-sm font-medium text-ink-900 tabular-nums">
+                                  {item.currentStock} <span className="text-xs font-normal text-ink-500">{item.unit}</span>
                                 </span>
-                                <span className="min-w-0 truncate text-[11px] text-gray-400 tabular-nums">{t("inventory.min")} {item.minimumStock}</span>
+                                <span className="min-w-0 truncate text-xs text-ink-500 tabular-nums">{t("inventory.min")} {item.minimumStock}</span>
                               </div>
-                              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
-                                <div className={cn("h-full rounded-full transition-all", tone.bar)} style={{ width: `${pct}%` }} />
+                              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-ink-100">
+                                <div className={cn("h-full rounded-full", tone.bar)} style={{ width: `${pct}%` }} />
                               </div>
                             </div>
                           </td>
-                          <td className="py-3.5 px-5 text-sm text-gray-700">
-                            {item.supplier || <span className="text-gray-300">—</span>}
+                          <td className="py-3.5 px-5 text-sm text-ink-700">
+                            {item.supplier || <span className="text-ink-300">—</span>}
                           </td>
                           <td className="py-3.5 px-5 text-center">
-                            <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset", tone.badge)}>
-                              <span className={cn("h-1.5 w-1.5 rounded-full", tone.dot)} />
+                            <span className={cn("inline-flex items-center whitespace-nowrap rounded-md px-1.5 text-xs font-medium leading-5", tone.badge)}>
                               {tone.label}
                             </span>
                           </td>
@@ -717,7 +690,7 @@ export default function InventoryManagement() {
                                 title="Upload photo"
                                 disabled={uploadingPhotoId === item.id}
                                 onClick={() => { setPhotoTargetId(item.id); setPhotoError(""); setTimeout(() => photoInputRef.current?.click(), 0); }}
-                                className="p-2 rounded-full text-gray-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600 disabled:opacity-40"
+                                className="p-2 rounded-md text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700 disabled:opacity-40"
                               >
                                 {uploadingPhotoId === item.id ? (
                                   <span className="block w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
@@ -730,7 +703,7 @@ export default function InventoryManagement() {
                                 type="button"
                                 title={t("common.edit")}
                                 onClick={() => handleOpenEdit(item)}
-                                className="p-2 rounded-full text-gray-400 transition-colors hover:bg-brand/10 hover:text-brand"
+                                className="p-2 rounded-md text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700"
                               >
                                 <FaEdit />
                               </button>
@@ -741,7 +714,7 @@ export default function InventoryManagement() {
                                 title={t("common.delete")}
                                 onClick={() => handleDelete(item.id)}
                                 disabled={deletingId === item.id}
-                                className="p-2 rounded-full text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:opacity-40"
+                                className="p-2 rounded-md text-ink-400 transition-colors hover:bg-brick-50 hover:text-brick-700 disabled:opacity-40"
                               >
                                 {deletingId === item.id ? (
                                   <span className="block w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
@@ -770,8 +743,6 @@ export default function InventoryManagement() {
         {detailItem && (() => {
           const item = detailItem;
           const tone = statusTone(item.status);
-          const meta = categoryMeta(item.category);
-          const Icon = meta.icon;
           const pct = item.minimumStock > 0 ? Math.min(100, Math.round((item.currentStock / (item.minimumStock * 2)) * 100)) : item.currentStock > 0 ? 100 : 0;
           const cost = Number(item.cost_price ?? 0);
           const fmtMoney = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -779,43 +750,40 @@ export default function InventoryManagement() {
             <div className="space-y-5">
               {/* Identity */}
               <div className="flex items-start gap-4">
-                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-gray-100 ring-1 ring-gray-200/60 flex items-center justify-center">
-                  {item.image_url ? <img src={item.image_url} alt={item.name} className="h-full w-full object-cover" /> : <Icon className={cn("text-3xl", meta.color)} />}
-                </div>
+                {item.image_url && (
+                  <img src={item.image_url} alt={item.name} className="h-20 w-20 shrink-0 rounded-lg object-cover ring-1 ring-ink-200" />
+                )}
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-lg font-bold text-gray-900" title={item.name}>{item.name}</h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium", meta.chip)}>
-                      <Icon className="text-[11px]" /> {categoryLabel(item.category)}
-                    </span>
-                    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset", tone.badge)}>
-                      <span className={cn("h-1.5 w-1.5 rounded-full", tone.dot)} />
+                  <h3 className="truncate text-lg font-semibold text-ink-900" title={item.name}>{item.name}</h3>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-600">
+                    <span>{categoryLabel(item.category)}</span>
+                    <span className={cn("inline-flex items-center whitespace-nowrap rounded-md px-1.5 text-xs font-medium leading-5", tone.badge)}>
                       {tone.label}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-xs text-gray-500">
+                  <p className="mt-1.5 text-xs text-ink-500">
                     {t("inventory.lastRestocked")} {item.lastRestocked ? new Date(item.lastRestocked).toLocaleDateString() : "—"}
                   </p>
                 </div>
               </div>
 
-              {/* Stock tiles */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl bg-gray-50 px-3 py-2.5">
-                  <p className="text-[10px] uppercase tracking-wide text-gray-400">{t("inventory.currentStock")}</p>
-                  <p className="text-lg font-bold tabular-nums text-gray-900">{item.currentStock} <span className="text-xs font-normal text-gray-400">{item.unit}</span></p>
+              {/* Stock figures: a plain strip */}
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-200 bg-ink-200 sm:grid-cols-4">
+                <div className="bg-white px-3 py-2.5">
+                  <p className="text-xs text-ink-500">{t("inventory.currentStock")}</p>
+                  <p className="text-base font-semibold tabular-nums text-ink-900">{item.currentStock} <span className="text-xs font-normal text-gray-400">{item.unit}</span></p>
                 </div>
-                <div className="rounded-xl bg-gray-50 px-3 py-2.5">
-                  <p className="text-[10px] uppercase tracking-wide text-gray-400">{t("inventory.minimumStock")}</p>
-                  <p className="text-lg font-bold tabular-nums text-gray-900">{item.minimumStock} <span className="text-xs font-normal text-gray-400">{item.unit}</span></p>
+                <div className="bg-white px-3 py-2.5">
+                  <p className="text-xs text-ink-500">{t("inventory.minimumStock")}</p>
+                  <p className="text-base font-semibold tabular-nums text-ink-900">{item.minimumStock} <span className="text-xs font-normal text-gray-400">{item.unit}</span></p>
                 </div>
-                <div className="rounded-xl bg-gray-50 px-3 py-2.5">
-                  <p className="text-[10px] uppercase tracking-wide text-gray-400">{t("inventory.costPrice")}</p>
-                  <p className="text-lg font-bold tabular-nums text-gray-900">{cost > 0 ? fmtMoney(cost) : "—"}</p>
+                <div className="bg-white px-3 py-2.5">
+                  <p className="text-xs text-ink-500">{t("inventory.costPrice")}</p>
+                  <p className="text-base font-semibold tabular-nums text-ink-900">{cost > 0 ? fmtMoney(cost) : "—"}</p>
                 </div>
-                <div className="rounded-xl bg-gray-50 px-3 py-2.5">
-                  <p className="text-[10px] uppercase tracking-wide text-gray-400">{t("inventory.stockValue")}</p>
-                  <p className="text-lg font-bold tabular-nums text-gray-900">{cost > 0 ? fmtMoney(cost * item.currentStock) : "—"}</p>
+                <div className="bg-white px-3 py-2.5">
+                  <p className="text-xs text-ink-500">{t("inventory.stockValue")}</p>
+                  <p className="text-base font-semibold tabular-nums text-ink-900">{cost > 0 ? fmtMoney(cost * item.currentStock) : "—"}</p>
                 </div>
               </div>
 
@@ -834,7 +802,7 @@ export default function InventoryManagement() {
 
               {/* Supplier / notes */}
               <div>
-                <p className="text-[10px] uppercase tracking-wide text-gray-400">{t("inventory.supplierNotes")}</p>
+                <p className="text-xs text-ink-500">{t("inventory.supplierNotes")}</p>
                 <p className="mt-1 text-sm text-gray-700">{item.supplier || <span className="text-gray-300">—</span>}</p>
               </div>
 
@@ -863,7 +831,7 @@ export default function InventoryManagement() {
               </div>
 
               {/* Movement history */}
-              <div className="rounded-2xl border border-gray-100">
+              <div className="rounded-lg border border-gray-100">
                 <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
                   <h4 className="flex items-center gap-2 text-sm font-semibold text-gray-900"><FaHistory className="text-gray-400" /> {t("inventory.movementHistory")}</h4>
                   <span className="text-xs text-gray-400 tabular-nums">{movements.length}</span>

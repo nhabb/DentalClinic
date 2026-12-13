@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { FaKey } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
 import { InviteLinkCard } from "@/components/console/InviteLinkCard";
@@ -53,7 +52,7 @@ export function ResetAdminPassword({ org }: { org: OrganizationDetail }) {
         disabled={admins.length === 0}
         title={admins.length === 0 ? "This clinic has no admin with an email address" : "Email an admin a link to choose a new password"}
       >
-        <FaKey /> Reset admin password
+        Reset admin password
       </Button>
       <Modal
         isOpen={open}
@@ -79,12 +78,12 @@ export function ResetAdminPassword({ org }: { org: OrganizationDetail }) {
           <div className="space-y-3">
             {admins.length > 1 ? (
               <fieldset className="space-y-2">
-                <legend className="mb-1 text-sm font-medium text-ink-700">Which admin?</legend>
+                <legend className="mb-1 text-[13px] font-medium text-ink-700">Which admin?</legend>
                 {admins.map((a) => (
-                  <label key={a.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-ink-200 px-3 py-2 text-sm hover:bg-ink-50">
+                  <label key={a.id} className="flex cursor-pointer items-center gap-3 rounded-md border border-ink-200 px-3 py-2 text-sm hover:bg-ink-50">
                     <input type="radio" name="admin" checked={target?.id === a.id} onChange={() => setChosen(a.id)} />
                     <span className="min-w-0">
-                      <span className="block font-semibold text-ink-900">
+                      <span className="block font-medium text-ink-900">
                         {a.first_name} {a.last_name}
                       </span>
                       <span className="block truncate text-xs text-ink-500">{a.email}</span>
@@ -95,12 +94,12 @@ export function ResetAdminPassword({ org }: { org: OrganizationDetail }) {
             ) : (
               target && (
                 <p className="text-sm text-ink-700">
-                  Send to <span className="font-semibold text-ink-900">{target.first_name} {target.last_name}</span> ({target.email}).
+                  Send to <span className="font-medium text-ink-900">{target.first_name} {target.last_name}</span> ({target.email}).
                 </p>
               )
             )}
             {!org.is_active && (
-              <p className="rounded-xl bg-honey-50 px-3 py-2 text-xs text-honey-800">
+              <p className="rounded-md bg-honey-50 px-3 py-2 text-[13px] text-honey-800">
                 This clinic is suspended: they can choose a password but cannot sign in until you reactivate it.
               </p>
             )}

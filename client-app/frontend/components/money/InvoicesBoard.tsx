@@ -158,20 +158,15 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
             <LoadingSpinner />
           ) : (
             <>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
+              <p className="mb-2 text-xs font-medium text-ink-500">
                 {MONEY_WORD.acrossTheClinic}
               </p>
-              <div className="mb-3 grid grid-cols-2 gap-3 sm:gap-4">
+              <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <StatsCard icon={FaFileInvoiceDollar} iconBgClass="bg-blue-100" iconColorClass="text-blue-600" value={clinicMoney(clinicFigures?.billed)} label={MONEY_WORD.billed} />
                 <StatsCard icon={FaCheckCircle} iconBgClass="bg-green-100" iconColorClass="text-green-600" value={clinicMoney(clinicFigures?.paid)} label={MONEY_WORD.paid} />
                 <StatsCard icon={FaClock} iconBgClass="bg-yellow-100" iconColorClass="text-yellow-600" value={clinicMoney(clinicFigures?.unpaid)} label={MONEY_WORD.unpaid} />
                 <StatsCard icon={FaHashtag} iconBgClass="bg-purple-100" iconColorClass="text-purple-600" value={clinicFigures ? String(clinicFigures.bills) : "—"} label={MONEY_WORD.bills} />
               </div>
-              <p className="mb-8 text-xs text-ink-500">
-                {clinicFigures && clinicFigures.creditHeld > 0
-                  ? `Of what came in, $${clinicFigures.creditHeld.toFixed(2)} is ${MONEY_WORD.prepaid.toLowerCase()} — money no invoice has claimed yet. Prepaid lists who holds it.`
-                  : `${MONEY_WORD.billed} less ${MONEY_WORD.paid.toLowerCase()} is what is ${MONEY_WORD.unpaid.toLowerCase()}; nobody has ${MONEY_WORD.prepaid.toLowerCase()} money.`}
-              </p>
 
               <ListToolbar
                 search={{ value: searchQuery, onChange: setSearchQuery, placeholder: t("billing.searchPlaceholder") }}
@@ -189,35 +184,45 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
                     onChange: setSelectedStatus,
                     options: [
                       { value: "All", label: t("billing.statusAll"), count: invoiceStatusCounts.All },
-                      { value: "Open", label: t("billing.statusOpen"), count: invoiceStatusCounts.Open, dot: "bg-amber-500" },
-                      { value: "Partial", label: t("billing.statusPartial"), count: invoiceStatusCounts.Partial, dot: "bg-blue-500" },
-                      { value: "Paid", label: t("billing.statusPaid"), count: invoiceStatusCounts.Paid, dot: "bg-emerald-500" },
-                      { value: "Cancelled", label: "Cancelled", count: invoiceStatusCounts.Cancelled, dot: "bg-gray-400" },
+                      { value: "Open", label: t("billing.statusOpen"), count: invoiceStatusCounts.Open },
+                      { value: "Partial", label: t("billing.statusPartial"), count: invoiceStatusCounts.Partial },
+                      { value: "Paid", label: t("billing.statusPaid"), count: invoiceStatusCounts.Paid },
+                      { value: "Cancelled", label: "Cancelled", count: invoiceStatusCounts.Cancelled },
                     ],
                   },
                 ]}
               />
 
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="overflow-hidden rounded-lg border border-ink-200 bg-card">
                 {list.loading && invoices.length === 0 ? (
-                  <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-gray-100" />)}</div>
+                  <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-ink-100" />)}</div>
                 ) : invoices.length === 0 ? (
                   <ListGap list={list} what="the invoices">
-                    <EmptyState icon={FaFileInvoiceDollar} title={t("billing.noInvoices")} description={t("billing.noInvoicesDesc")} />
+                    <EmptyState
+                      icon={FaFileInvoiceDollar}
+                      title={hasInvoiceFilters ? t("billing.noInvoicesDesc") : t("billing.noInvoices")}
+                      action={
+                        hasInvoiceFilters ? (
+                          <Button variant="outline" onClick={clearInvoiceFilters}>{t("common.clearFilters")}</Button>
+                        ) : can("billing:create") ? (
+                          <Button onClick={() => setShowBuilder(true)}>New invoice</Button>
+                        ) : undefined
+                      }
+                    />
                   </ListGap>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="table-cards w-full text-sm">
-                      <thead className="bg-gray-50/80 border-b border-gray-200">
+                      <thead className="border-b border-ink-200 bg-ink-50/80">
                         <tr>
                           {["Invoice", t("billing.colPatient"), t("billing.colDate"), "Due", t("billing.colProcedures"), MONEY_WORD.billTotal, MONEY_WORD.paid, MONEY_WORD.unpaid, t("billing.colStatus")].map((h) => (
-                            <th key={h} className="px-5 py-3 text-start text-[11px] font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                            <th key={h} className="px-5 py-3 text-start text-xs font-medium text-ink-500 whitespace-nowrap">
                               {h}
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-100 stagger">
+                      <tbody className="divide-y divide-ink-100">
                         {invoices.map((inv) => (
                           <tr
                             key={inv.id}
@@ -232,30 +237,30 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
                             }}
                             className="cursor-pointer transition-colors hover:bg-brand-50/60 focus-visible:bg-brand-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-400"
                           >
-                            <td className="px-4 py-3 text-gray-700 font-mono text-xs whitespace-nowrap">{inv.invoice_number}</td>
+                            <td className="px-4 py-3 text-ink-700 font-mono text-xs whitespace-nowrap">{inv.invoice_number}</td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
                                 <Avatar name={`${inv.patient.users.first_name} ${inv.patient.users.last_name}`} size="sm" />
-                                <span className="font-medium text-gray-900">
+                                <span className="font-medium text-ink-900">
                                   {inv.patient.users.first_name} {inv.patient.users.last_name}
                                 </span>
                               </div>
                             </td>
-                            <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{formatDateBeirut(inv.procedure_date)}</td>
-                            <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
+                            <td className="px-4 py-3 text-ink-600 whitespace-nowrap">{formatDateBeirut(inv.procedure_date)}</td>
+                            <td className="px-4 py-3 text-ink-600 whitespace-nowrap">
                               {formatDateBeirut(inv.due_date)}
                               {daysOverdue(inv) > 0 && (
-                                <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                                <span className="ms-2 text-xs font-medium text-brick-700">
                                   {daysOverdue(inv)}d overdue
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-gray-600">
+                            <td className="px-4 py-3 text-ink-600">
                               {inv.line_items.length} {inv.line_items.length !== 1 ? t("billing.items") : t("billing.item")}
                             </td>
-                            <td className="px-4 py-3 font-semibold text-gray-900">${inv.total_amount.toFixed(2)}</td>
-                            <td className="px-4 py-3 font-medium text-green-700">${inv.amount_paid.toFixed(2)}</td>
-                            <td className="px-4 py-3 font-medium text-red-600">${inv.remaining_amount.toFixed(2)}</td>
+                            <td className="px-4 py-3 font-medium tabular-nums text-ink-900">${inv.total_amount.toFixed(2)}</td>
+                            <td className="px-4 py-3 tabular-nums text-ink-700">${inv.amount_paid.toFixed(2)}</td>
+                            <td className={`px-4 py-3 tabular-nums ${inv.remaining_amount > 0 && inv.status !== "cancelled" ? "font-medium text-brick-700" : "text-ink-500"}`}>${inv.remaining_amount.toFixed(2)}</td>
                             <td className="px-4 py-3">
                               <StatusBadge status={inv.status} />
                               {inv.replaced_by && (

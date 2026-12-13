@@ -14,10 +14,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+// Languages are named in their own words; a flag names a country, not a language.
 const LANGUAGES = [
-  { value: "en", label: "English", flag: "🇺🇸" },
-  { value: "fr", label: "Français", flag: "🇫🇷" },
-  { value: "ar", label: "العربية", flag: "🇱🇧" },
+  { value: "en", label: "English" },
+  { value: "fr", label: "Français" },
+  { value: "ar", label: "العربية" },
 ] as const;
 
 type Props = {
@@ -25,7 +26,7 @@ type Props = {
 };
 
 export default function LanguageSwitcher({ variant = "outline" }: Props) {
-  const { language, setLanguage } = useTranslation();
+  const { t, language, setLanguage } = useTranslation();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -44,11 +45,11 @@ export default function LanguageSwitcher({ variant = "outline" }: Props) {
       <DropdownMenuTrigger asChild>
         <Button variant={variant}>
           <Languages className="h-4 w-4" />
-          {current?.flag} {current?.label}
+          {current?.label}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-48">
-        <DropdownMenuLabel>Select Language</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("common.language")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuRadioGroup
           value={language}
@@ -56,12 +57,9 @@ export default function LanguageSwitcher({ variant = "outline" }: Props) {
             setLanguage(val as "en" | "fr" | "ar")
           }
         >
-          {LANGUAGES.map(({ value, label, flag }) => (
+          {LANGUAGES.map(({ value, label }) => (
             <DropdownMenuRadioItem key={value} value={value}>
-              <span className="flex items-center gap-2">
-                <span>{flag}</span>
-                <span>{label}</span>
-              </span>
+              <span lang={value}>{label}</span>
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

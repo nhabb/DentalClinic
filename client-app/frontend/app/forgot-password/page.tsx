@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { ApiError } from "@/lib/api/request";
 import { forgotPassword } from "@/lib/api/password";
-import { AUTH_INPUT, AUTH_LABEL, AuthError, AuthShell, AuthSubmit, BrandPanel } from "@/components/auth/AuthShell";
+import { AUTH_INPUT, AUTH_LABEL, AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthShell, AuthSubmit } from "@/components/auth/AuthShell";
 import { CodeStep } from "@/components/auth/CodeStep";
 
 /**
@@ -42,15 +42,15 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <AuthShell photo="/marketing/implant.avif" panel={<BrandPanel />}>
+    <AuthShell>
       {sentTo ? (
         <CodeStep email={sentTo} purpose="reset" onResend={() => forgotPassword(sentTo)} onBack={() => setSentTo(null)} />
       ) : (
         <>
-          <h1 className="font-display text-4xl font-medium tracking-tight text-ink-950 sm:text-[2.75rem]">{t("auth.forgotTitle")}</h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-ink-500">{t("auth.forgotSubtitle")}</p>
+          <h1 className={AUTH_TITLE}>{t("auth.forgotTitle")}</h1>
+          <p className={AUTH_SUBTITLE}>{t("auth.forgotSubtitle")}</p>
           {error && <AuthError>{error}</AuthError>}
-          <form className="mt-10 space-y-5" onSubmit={submit}>
+          <form className="mt-8 space-y-5" onSubmit={submit}>
             <div>
               <label htmlFor="email" className={AUTH_LABEL}>
                 {t("login.emailAddress")}
@@ -71,8 +71,8 @@ export default function ForgotPasswordPage() {
               {t("auth.sendCode")}
             </AuthSubmit>
           </form>
-          <p className="mt-10 text-center text-sm">
-            <Link href="/login" className="font-semibold text-ink-950 underline-offset-4 hover:underline">
+          <p className="mt-8 border-t border-ink-200 pt-6 text-center text-sm">
+            <Link href="/login" className="font-semibold text-brand-700 underline-offset-4 hover:underline">
               {t("auth.backToLogin")}
             </Link>
           </p>

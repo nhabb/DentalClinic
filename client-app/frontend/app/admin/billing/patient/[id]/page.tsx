@@ -116,16 +116,12 @@ export default function PatientMoneyPage() {
         <AdminPageHeader
           eyebrow={
             refreshing ? (
-              <span className="inline-flex items-center gap-1.5 text-brand-700">
-                <span className="size-1.5 animate-pulse rounded-full bg-brand-500" aria-hidden />
-                Money file · updating
-              </span>
+              <span className="text-brand-700">Money file · updating</span>
             ) : (
               "Money file"
             )
           }
           title={file?.patient.label ?? (loading ? "…" : "Patient")}
-          subtitle="Quote, invoices, payments and history, in one place"
           actions={[
             { key: "chart", label: "Open the dental plan", icon: <FaTooth />, href: `/admin/patients?patient=${patientId}&tab=chart` },
             { key: "money", label: "Money", icon: <FaFileInvoiceDollar />, href: "/admin/money" },
@@ -136,18 +132,15 @@ export default function PatientMoneyPage() {
           {loading && !file ? (
             <LoadingSpinner label="Loading the money file" />
           ) : missing || !file ? (
-            <div className="space-y-4">
-              <EmptyState
-                icon={FaFileInvoiceDollar}
-                title="That patient could not be opened"
-                description="They may not be in this clinic. Go back to the list and pick them again."
-              />
-              <div className="text-center">
+            <EmptyState
+              icon={FaFileInvoiceDollar}
+              title="That patient could not be opened. They may not be in this clinic."
+              action={
                 <Button variant="outline" onClick={() => router.push("/admin/money")}>
                   Back to Money
                 </Button>
-              </div>
-            </div>
+              }
+            />
           ) : (
             <div className="mx-auto max-w-6xl space-y-6">
               <div className="flex items-center gap-3">

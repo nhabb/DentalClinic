@@ -13,19 +13,19 @@ import { FaChevronDown } from "react-icons/fa";
 
 function Expander({ title, children, defaultOpen = false }: { title: string; children: ReactNode; defaultOpen?: boolean }) {
   return (
-    <details className="group rounded-xl border border-ink-200 bg-ink-50/50 open:bg-white" open={defaultOpen}>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink-900 [&::-webkit-details-marker]:hidden">
+    <details className="group border-b border-ink-200 first:border-t" open={defaultOpen}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-medium text-ink-800 hover:text-ink-950 [&::-webkit-details-marker]:hidden">
         {title}
-        <FaChevronDown className="size-3 shrink-0 text-ink-400 transition-transform group-open:rotate-180" aria-hidden />
+        <FaChevronDown className="size-3 shrink-0 text-ink-400 group-open:rotate-180" aria-hidden />
       </summary>
-      <div className="space-y-2 border-t border-ink-100 px-4 py-3 text-sm text-ink-700">{children}</div>
+      <div className="space-y-2 pb-4 text-sm text-ink-700">{children}</div>
     </details>
   );
 }
 
 const Step = ({ n, children }: { n: number; children: ReactNode }) => (
   <p className="flex gap-3">
-    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-100 text-[11px] font-bold text-brand-800">{n}</span>
+    <span className="w-4 shrink-0 text-end tabular-nums text-ink-400">{n}.</span>
     <span>{children}</span>
   </p>
 );

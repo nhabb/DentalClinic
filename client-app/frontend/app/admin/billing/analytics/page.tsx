@@ -15,6 +15,7 @@
 // GET /billing/payments-analytics would let this page fetch pre-aggregated
 // data instead.
 
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -182,26 +183,27 @@ export default function BillingAnalyticsPage() {
 
       <div className="flex-1 flex flex-col min-w-0">
         <AdminPageHeader
-          title="Billing Analytics"
-          subtitle="Collections, outstanding balances, and payment trends"
+          back={{ href: "/admin" }}
+          title="Billing analytics"
           actions={[{ key: "back", label: "Back to Billing", icon: <FaFileInvoiceDollar />, href: "/admin/billing" }]}
         />
 
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+          <DashboardTabs className="mb-6" />
           {loading && !kpis ? (
             <LoadingSpinner label="Loading billing analytics" />
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Kpi icon={<FaFileInvoiceDollar />} label="Total invoiced" value={money(kpiAll?.total_billed ?? 0)} sub={`${kpiAll?.total_invoices ?? 0} invoices`} />
-                <Kpi icon={<FaWallet />} label="Collected" value={money(kpiAll?.total_collected ?? 0)} tone="good" />
+                <Kpi label="Total invoiced" value={money(kpiAll?.total_billed ?? 0)} sub={`${kpiAll?.total_invoices ?? 0} invoices`} />
+                <Kpi label="Collected" value={money(kpiAll?.total_collected ?? 0)} tone="good" />
                 <Kpi
                   icon={<FaChartPie />}
                   label="Outstanding"
                   value={money(kpiAll?.total_outstanding ?? 0)}
                   tone={kpiAll && kpiAll.total_outstanding > 0 ? "warn" : "neutral"}
                 />
-                <Kpi icon={<FaPercentage />} label="Collection rate" value={`${kpiAll?.collection_rate_pct ?? 0}%`} />
+                <Kpi label="Collection rate" value={`${kpiAll?.collection_rate_pct ?? 0}%`} />
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">

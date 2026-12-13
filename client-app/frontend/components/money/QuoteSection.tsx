@@ -360,7 +360,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
     <>
       <SectionCard id="quote" title="Quote" icon={<FaClipboardList />} meta={meta} acts={acts}>
         {!plan || lines.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
+          <div className="rounded-lg border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
             Nothing is planned for this patient yet. Plan the work on their chart; it appears
             here to be priced.
             <div className="mt-3">
@@ -375,12 +375,12 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-3 rounded-2xl border border-ink-200/70 bg-ink-50/60 px-4 py-3 text-center">
+            <div className="grid grid-cols-3 divide-x divide-ink-200 rounded-lg border border-ink-200 py-3 [&>div]:px-4">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+                <div className="text-xs font-medium text-ink-500">
                   {MONEY_WORD.quoteTotal}
                 </div>
-                <div className="mt-0.5 text-xl font-bold tabular-nums text-ink-900">
+                <div className="mt-0.5 text-lg font-semibold tabular-nums text-ink-900">
                   ${money(plan.totals.plan)}
                 </div>
                 {plan.totals.unpriced_count > 0 && (
@@ -388,18 +388,18 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
                 )}
               </div>
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+                <div className="text-xs font-medium text-ink-500">
                   {MONEY_WORD.billed}
                 </div>
-                <div className="mt-0.5 text-xl font-bold tabular-nums text-brand-800">
+                <div className="mt-0.5 text-lg font-semibold tabular-nums text-ink-900">
                   ${money(plan.totals.billed_value)}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+                <div className="text-xs font-medium text-ink-500">
                   {MONEY_WORD.notYetBilled}
                 </div>
-                <div className="mt-0.5 text-xl font-bold tabular-nums text-clay-800">
+                <div className="mt-0.5 text-lg font-semibold tabular-nums text-ink-900">
                   ${money(plan.totals.unbilled_value)}
                 </div>
               </div>
@@ -419,7 +419,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
               </p>
             )}
 
-            <ul ref={listRef} className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-200">
+            <ul ref={listRef} className="divide-y divide-ink-100 overflow-hidden rounded-lg border border-ink-200">
               {lines.map((l) => {
                 const key = String(l.record_id);
                 const changed = changedKeys.has(key);
@@ -504,7 +504,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
             </ul>
 
             {editing && (
-              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50/60 px-4 py-3">
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-brand-200 bg-brand-50/60 px-4 py-3">
                 <div className="min-w-0 flex-1 text-sm">
                   {changes.list.length === 0 ? (
                     <span className="text-ink-600">No price changed yet.</span>

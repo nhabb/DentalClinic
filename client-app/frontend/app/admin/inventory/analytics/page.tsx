@@ -10,6 +10,7 @@
 // Monthly spend per item = every "in" movement × its recorded unit_cost
 // (falling back to the item's current cost_price), bucketed by month.
 
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -302,12 +303,13 @@ export default function InventoryAnalyticsPage() {
 
       <div className="flex-1 flex flex-col min-w-0">
         <AdminPageHeader
-          title="Inventory Analytics"
-          subtitle="Stock health, category breakdown and monthly spend"
+          back={{ href: "/admin" }}
+          title="Inventory analytics"
           actions={[{ key: "back", label: "Back to Inventory", icon: <FaBoxes />, href: "/admin/inventory" }]}
         />
 
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+          <DashboardTabs className="mb-6" />
           {loading && items.length === 0 ? (
             <LoadingSpinner label="Loading inventory analytics" />
           ) : (
@@ -322,7 +324,7 @@ export default function InventoryAnalyticsPage() {
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-medium text-gray-600 animate-fade-in hover:bg-gray-100 hover:text-gray-900 lg:w-auto"
+                    className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 lg:w-auto"
                   >
                     <FaTimes className="text-[10px]" /> Reset filters
                   </button>
@@ -330,10 +332,10 @@ export default function InventoryAnalyticsPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-                <Kpi icon={<FaBoxes />} label={itemFilter !== ALL ? "Items" : categoryFilter === ALL ? "Total items" : categoryFilter} value={scopedItems.length.toLocaleString()} sub="Current stock" />
-                <Kpi icon={<FaExclamationTriangle />} label="Low stock" value={lowCount.toLocaleString()} tone={lowCount > 0 ? "warn" : "neutral"} sub="Current stock" />
-                <Kpi icon={<FaTimesCircle />} label="Out of stock" value={outCount.toLocaleString()} tone={outCount > 0 ? "bad" : "neutral"} sub="Current stock" />
-                <Kpi icon={<FaDollarSign />} label="Estimated value" value={money(totalValue)} sub="Quantity × unit cost" />
+                <Kpi label={itemFilter !== ALL ? "Items" : categoryFilter === ALL ? "Total items" : categoryFilter} value={scopedItems.length.toLocaleString()} sub="Current stock" />
+                <Kpi label="Low stock" value={lowCount.toLocaleString()} tone={lowCount > 0 ? "warn" : "neutral"} sub="Current stock" />
+                <Kpi label="Out of stock" value={outCount.toLocaleString()} tone={outCount > 0 ? "bad" : "neutral"} sub="Current stock" />
+                <Kpi label="Estimated value" value={money(totalValue)} sub="Quantity × unit cost" />
                 <Kpi
                   icon={<FaShoppingCart />}
                   label={`Spend · ${periodLabel}`}
@@ -345,14 +347,14 @@ export default function InventoryAnalyticsPage() {
 
               <Card
                 title={`Monthly spend${itemFilter !== ALL ? ` · ${scopedItems[0]?.name ?? ""}` : categoryFilter !== ALL ? ` · ${categoryFilter}` : " by item"}`}
-                subtitle={`Stock-in quantity × unit cost paid.${itemFilter === ALL ? " Click an item to filter the page to it." : ""}`}
+                subtitle="Stock-in quantity × unit cost paid"
                 className="mb-5"
               >
                 {purchasesLoading ? (
                   <p className="flex h-[200px] items-center justify-center text-sm text-gray-400">Loading purchase history…</p>
                 ) : (
                   <>
-                    <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-gray-400">Last 12 months · click a bar to inspect that month</p>
+                    <p className="mb-2 text-xs font-medium text-ink-500">Last 12 months</p>
                     <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height={180}>
                       <BarChart data={spendChart} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} barCategoryGap="25%">
                         <CartesianGrid vertical={false} stroke={INK.grid} />
@@ -377,7 +379,7 @@ export default function InventoryAnalyticsPage() {
                       </BarChart>
                     </ResponsiveContainer>
 
-                    <p className="mt-5 mb-2 text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                    <p className="mt-5 mb-2 text-xs font-medium text-ink-500">
                       By item · {focusMonth ? monthLabel(focusMonth) : year}
                     </p>
                     {spendByItem.length === 0 ? (
@@ -385,7 +387,7 @@ export default function InventoryAnalyticsPage() {
                         No stock-in purchases{itemFilter !== ALL ? " for this item" : categoryFilter !== ALL ? ` in ${categoryFilter.toLowerCase()}` : ""} in {year}.
                       </p>
                     ) : (
-                    <div className="max-h-[360px] overflow-auto rounded-xl border border-gray-100">
+                    <div className="max-h-[360px] overflow-auto rounded-lg border border-ink-200">
                       <table className="w-full text-xs">
                         <thead className="sticky top-0 z-10 bg-white">
                           <tr className="border-b border-gray-100 text-gray-500">
@@ -543,7 +545,7 @@ export default function InventoryAnalyticsPage() {
                       <li
                         key={item.id}
                         className={cn(
-                          "flex items-center gap-3 rounded-xl border p-2.5",
+                          "flex items-center gap-3 rounded-lg border p-2.5",
                           item.status === "out" ? "border-red-100 bg-red-50/60" : "border-amber-100 bg-amber-50/60",
                         )}
                       >

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Bell, BellOff, Check } from "lucide-react";
+import { Bell } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { apiFetch } from "@/lib/api/client";
 import { safeStorage } from "@/lib/browser-compat";
+import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 // Shape of backend/src/shared/notifications (Prisma `notifications` table) —
@@ -22,22 +23,11 @@ interface Notification {
   created_at: string;
 }
 
-const TYPE_BAR: Record<string, string> = {
-  appointment_booked: "bg-accent-blue-500",
-  appointment_confirmed: "bg-accent-blue-500",
-  appointment_completed: "bg-accent-blue-500",
-  appointment_cancelled: "bg-brick-500",
-  appointment_no_show: "bg-honey-500",
-  whatsapp_failed: "bg-brick-500",
-  whatsapp_connection_error: "bg-brick-500",
-};
-
 const POLL_MS = 60_000;
 
 /**
  * Bell trigger + alerts feed, mounted in AdminPageHeader so it's present on
- * every admin page. Mirrors Shopify's "alerts feed" pattern: a small, fast
- * popover rather than a dedicated page.
+ * every admin page: a small, fast popover rather than a dedicated page.
  *
  * The notifications endpoints (backend/src/shared/notifications) take
  * `user_id` as a required query param rather than reading it from the JWT,
@@ -46,6 +36,7 @@ const POLL_MS = 60_000;
  * lib/api/endpoints.ts / lib/api/types.ts.
  */
 export function NotificationsBell() {
+  const { t } = useTranslation();
   const [userId, setUserId] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [items, setItems] = useState<Notification[] | null>(null);
@@ -124,19 +115,22 @@ export function NotificationsBell() {
 
   if (!userId) return null;
 
+  const title = t("notifications.notifications");
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-          className="press relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-600 ring-1 ring-ink-200 transition-colors hover:bg-ink-100 hover:text-ink-900"
+          aria-label={unreadCount > 0 ? `${title}, ${unreadCount} ${t("notifications.unread").toLowerCase()}` : title}
+          title={title}
+          className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900"
         >
-          <Bell className="h-[18px] w-[18px]" />
+          <Bell aria-hidden className="size-[18px]" />
           {unreadCount > 0 && (
             <span
               aria-hidden
-              className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-blue-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-card"
+              className="absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-semibold leading-none text-white tabular-nums"
             >
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
@@ -144,55 +138,47 @@ export function NotificationsBell() {
         </button>
       </PopoverTrigger>
 
-      <PopoverContent
-        align="end"
-        sideOffset={10}
-        className="w-[360px] max-w-[90vw] rounded-2xl border border-ink-200/70 bg-card p-0 shadow-2xl"
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-ink-200/70 px-4 py-3">
-          <h3 className="text-sm font-bold text-ink-900">Notifications</h3>
+      <PopoverContent align="end" sideOffset={8} className="w-[360px] max-w-[90vw] p-0">
+        <div className="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-2.5">
+          <h3 className="text-sm font-semibold text-ink-900">{title}</h3>
           {unreadCount > 0 && (
             <button
               type="button"
               onClick={markAllRead}
-              className="press inline-flex items-center gap-1 text-xs font-semibold text-accent-blue-600 hover:text-accent-blue-700"
+              className="text-xs font-medium text-brand-700 hover:text-brand-800 hover:underline"
             >
-              <Check className="h-3 w-3" /> Mark all read
+              {t("notifications.markAllAsRead")}
             </button>
           )}
         </div>
 
         <div className="max-h-[70vh] overflow-y-auto">
-          {loading && !items && <LoadingSpinner label="Loading notifications" className="h-40" />}
+          {loading && !items && <LoadingSpinner label={title} className="h-40" />}
 
           {items && items.length === 0 && (
-            <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-              <BellOff className="h-6 w-6 text-ink-300" />
-              <p className="text-sm font-medium text-ink-600">You&apos;re all caught up</p>
-              <p className="text-xs text-ink-400">New alerts will show up here.</p>
-            </div>
+            <p className="px-4 py-8 text-center text-sm text-ink-500">{t("notifications.noNotifications")}</p>
           )}
 
           {items && items.length > 0 && (
-            <ul>
+            <ul className="divide-y divide-ink-100">
               {items.map((n) => (
                 <li key={n.id}>
                   <button
                     type="button"
                     onClick={() => !n.is_read && markRead(n.id)}
-                    className={cn(
-                      "flex w-full items-start gap-3 border-b border-ink-100 px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-ink-50",
-                      !n.is_read && "bg-accent-blue-50/50",
-                    )}
+                    className="flex w-full items-start gap-2.5 px-4 py-3 text-start transition-colors hover:bg-ink-50"
                   >
-                    <span className={cn("mt-1 h-2 w-2 shrink-0 rounded-full", TYPE_BAR[n.type] ?? "bg-ink-300")} />
+                    {/* Unread is the one state worth marking. */}
+                    <span
+                      aria-hidden
+                      className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", n.is_read ? "bg-transparent" : "bg-brand-600")}
+                    />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="truncate text-sm font-semibold text-ink-900">{n.title}</span>
-                        {!n.is_read && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-blue-500" />}
+                      <span className={cn("block truncate text-sm", n.is_read ? "text-ink-700" : "font-medium text-ink-900")}>
+                        {n.title}
                       </span>
-                      <span className="mt-0.5 block line-clamp-2 text-xs text-ink-500">{n.message}</span>
-                      <span className="mt-1 block text-[11px] text-ink-400">
+                      <span className="mt-0.5 block line-clamp-2 text-[13px] text-ink-500">{n.message}</span>
+                      <span className="mt-1 block text-xs text-ink-400">
                         {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
                       </span>
                     </span>

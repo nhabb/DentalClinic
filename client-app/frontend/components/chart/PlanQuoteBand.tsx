@@ -31,13 +31,12 @@ export function PlanQuoteBand({ patientId, plan }: PlanQuoteBandProps) {
   const { counts, totals } = plan;
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-ink-200 bg-white px-4 py-3">
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gray-900">
-          <FaClipboardList className="text-brand" />
+        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink-900">
           Treatment plan
           {plan.quote_number && (
-            <span className="font-mono text-xs text-gray-500">{plan.quote_number}</span>
+            <span className="font-mono text-xs text-ink-500">{plan.quote_number}</span>
           )}
           {plan.accepted_at &&
             (plan.agreement_stale ? (
@@ -50,11 +49,11 @@ export function PlanQuoteBand({ patientId, plan }: PlanQuoteBandProps) {
               </span>
             ))}
         </p>
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-1 text-xs text-ink-500">
           {counts.planned} planned · {counts.done} done · {counts.billed} on a bill
           {counts.paid > 0 && <span className="text-leaf-700"> · {counts.paid} paid</span>}
           {totals.unpriced_count > 0 && (
-            <span className="ml-1 text-honey-700">
+            <span className="ms-1 text-honey-700">
               · {totals.unpriced_count} not priced yet
             </span>
           )}

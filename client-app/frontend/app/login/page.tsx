@@ -11,7 +11,7 @@ import { useTranslation } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
 import { apiFetch } from "@/lib/api/client";
 import { homeFor, rememberUser } from "@/lib/auth/session";
-import { AUTH_INPUT, AuthError, AuthShell, AuthSubmit, BrandPanel } from "@/components/auth/AuthShell";
+import { AUTH_INPUT, AUTH_LABEL, AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthShell, AuthSubmit } from "@/components/auth/AuthShell";
 
 const DEMO_ACCOUNTS = [
   { role: "Patient",   email: "patient@demo.com",   password: "demo123", icon: FaUser,   color: "text-brand-500" },
@@ -98,17 +98,15 @@ export default function LoginPage() {
   const forgotHref = email ? `/forgot-password?email=${encodeURIComponent(email)}` : "/forgot-password";
 
   return (
-    <AuthShell photo="/marketing/implant.avif" panel={<BrandPanel />}>
-      <h1 className="font-display text-4xl font-medium tracking-tight text-ink-950 sm:text-[2.75rem]">
-        {t("login.welcomeBack")}
-      </h1>
-      <p className="mt-3 text-[15px] text-ink-500">{t("login.signInSubtitle")}</p>
+    <AuthShell>
+      <h1 className={AUTH_TITLE}>{t("login.title")}</h1>
+      <p className={AUTH_SUBTITLE}>{t("login.signInSubtitle")}</p>
 
       {error && <AuthError>{error}</AuthError>}
 
-      <form className="mt-10 space-y-5" onSubmit={onLogin}>
+      <form className="mt-8 space-y-5" onSubmit={onLogin}>
         <div>
-          <label htmlFor="email" className="mb-2 block text-sm font-medium text-ink-700">
+          <label htmlFor="email" className={AUTH_LABEL}>
             {t("login.emailAddress")}
           </label>
           <input
@@ -117,19 +115,20 @@ export default function LoginPage() {
             id="email"
             name="email"
             type="email"
+            dir="ltr"
             autoComplete="email"
             required
-            className={AUTH_INPUT}
+            className={`${AUTH_INPUT} rtl:text-right`}
             placeholder={t("login.emailPlaceholder")}
           />
         </div>
 
         <div>
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <label htmlFor="password" className="text-sm font-medium text-ink-700">
+          <div className="mb-1.5 flex items-center justify-between gap-3">
+            <label htmlFor="password" className="text-sm font-medium text-ink-800">
               {t("login.password")}
             </label>
-            <Link href={forgotHref} className="text-sm font-medium text-ink-500 underline-offset-4 hover:text-ink-950 hover:underline">
+            <Link href={forgotHref} className="text-sm font-medium text-brand-700 underline-offset-4 hover:underline">
               {t("login.forgotPassword")}
             </Link>
           </div>
@@ -142,7 +141,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
               required
-              className={`${AUTH_INPUT} pe-12`}
+              className={`${AUTH_INPUT} pe-11`}
               placeholder={t("login.passwordPlaceholder")}
             />
             <button
@@ -150,7 +149,7 @@ export default function LoginPage() {
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
               aria-pressed={showPassword}
-              className="absolute inset-y-0 end-0 flex w-12 items-center justify-center rounded-e-xl text-ink-400 transition-colors hover:text-ink-800"
+              className="absolute inset-y-0 end-0 flex w-11 items-center justify-center rounded-e-lg text-ink-400 transition-colors hover:text-ink-800"
             >
               {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
             </button>
@@ -162,7 +161,7 @@ export default function LoginPage() {
         </AuthSubmit>
       </form>
 
-      <div className="my-8 flex items-center gap-4 text-xs text-ink-400">
+      <div className="my-6 flex items-center gap-4 text-xs text-ink-500">
         <span className="h-px flex-1 bg-ink-200" />
         {t("login.orContinueWith")}
         <span className="h-px flex-1 bg-ink-200" />
@@ -172,7 +171,7 @@ export default function LoginPage() {
         type="button"
         onClick={handleGoogleLogin}
         disabled={isLoading}
-        className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-ink-200 bg-white text-[15px] font-semibold text-ink-800 transition-colors hover:border-ink-300 hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-ink-300 bg-white text-[15px] font-semibold text-ink-800 transition-colors hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <FcGoogle className="text-xl" />
         {t("login.continueWithGoogle")}
@@ -181,33 +180,33 @@ export default function LoginPage() {
       {/* Demo credentials: local development only. A deployed site must never
           advertise working logins (the demo doctor is a clinic admin). */}
       {process.env.NODE_ENV === "development" && (
-        <div className="mt-8 space-y-3 rounded-xl border border-dashed border-ink-200 p-4">
-          <p className="text-xs font-medium text-ink-500">{t("login.demoAccounts")}</p>
+        <div className="mt-6 space-y-3 rounded-lg border border-dashed border-ink-300 p-4">
+          <p className="text-xs font-medium text-ink-600">{t("login.demoAccounts")}</p>
           <div className="grid grid-cols-2 gap-2">
             {DEMO_ACCOUNTS.map((acc) => (
               <button
                 key={acc.role}
                 type="button"
                 onClick={() => fillDemo(acc)}
-                className="flex items-center gap-2 rounded-lg border border-ink-200 bg-white px-3 py-2 text-start transition hover:border-brand-300"
+                className="flex items-center gap-2 rounded-md border border-ink-200 bg-white px-3 py-2 text-start transition hover:border-brand-300"
               >
                 <acc.icon className={`shrink-0 text-sm ${acc.color}`} />
                 <span className="min-w-0">
                   <span className="block text-xs font-semibold text-ink-700">{acc.role}</span>
-                  <span className="block truncate text-[10px] text-ink-400">{acc.email}</span>
+                  <span className="block truncate text-[10px] text-ink-500">{acc.email}</span>
                 </span>
               </button>
             ))}
           </div>
-          <p className="text-center text-[10px] text-ink-400">
+          <p className="text-center text-[10px] text-ink-500">
             {t("login.passwordForAll")} <span className="font-mono font-semibold">demo123</span>
           </p>
         </div>
       )}
 
-      <p className="mt-10 text-center text-sm text-ink-500">
+      <p className="mt-8 border-t border-ink-200 pt-6 text-center text-sm text-ink-600">
         {t("login.noAccount")}{" "}
-        <Link href="/signup" className="font-semibold text-ink-950 underline-offset-4 hover:underline">
+        <Link href="/signup" className="font-semibold text-brand-700 underline-offset-4 hover:underline">
           {t("login.startTrial")}
         </Link>
       </p>

@@ -32,11 +32,11 @@ export default function ImportExportMenu({ data, filename, onImport }: ImportExp
           <DropdownMenuLabel>Export as</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={io.exportExcel}>
-            <FileSpreadsheet className="h-4 w-4 text-green-600" />
+            <FileSpreadsheet className="h-4 w-4 text-ink-500" />
             Excel (.xlsx)
           </DropdownMenuItem>
           <DropdownMenuItem onClick={io.exportJson}>
-            <FileJson className="h-4 w-4 text-blue-600" />
+            <FileJson className="h-4 w-4 text-ink-500" />
             JSON (.json)
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -55,11 +55,11 @@ export default function ImportExportMenu({ data, filename, onImport }: ImportExp
           <DropdownMenuLabel>Import from</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={io.importExcel}>
-            <FileSpreadsheet className="h-4 w-4 text-green-600" />
+            <FileSpreadsheet className="h-4 w-4 text-ink-500" />
             Excel (.xlsx)
           </DropdownMenuItem>
           <DropdownMenuItem onClick={io.importJson}>
-            <FileJson className="h-4 w-4 text-blue-600" />
+            <FileJson className="h-4 w-4 text-ink-500" />
             JSON (.json)
           </DropdownMenuItem>
         </DropdownMenuContent>

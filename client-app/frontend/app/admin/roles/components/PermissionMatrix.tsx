@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { FaLock, FaPen, FaTrash } from "react-icons/fa";
+import { FaLock } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -64,14 +64,13 @@ export function PermissionMatrix({
     <section aria-labelledby="role-heading" className="flex h-full flex-col">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-ink-200 px-5 py-4">
         <div className="min-w-0">
-          <h2 id="role-heading" className="font-display text-lg font-bold text-ink-900">
+          <h2 id="role-heading" className="text-base font-semibold text-ink-900">
             {role.name}
-            <span className="ms-2 font-mono text-xs font-normal text-ink-400">{role.key}</span>
           </h2>
           <p className="mt-0.5 text-sm text-ink-500">{role.description || t("roles.noDescription")}</p>
           {role.locked && (
-            <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-honey-50 px-2.5 py-1 text-xs font-medium text-honey-800">
-              <FaLock className="text-[10px]" /> {t("roles.lockedHint")}
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-500">
+              <FaLock className="shrink-0 text-[10px]" aria-hidden /> {t("roles.lockedHint")}
             </p>
           )}
         </div>
@@ -79,26 +78,26 @@ export function PermissionMatrix({
           <div className="flex shrink-0 gap-2">
             {canEdit && !role.is_system && (
               <Button variant="outline" size="sm" onClick={onEditDetails}>
-                <FaPen /> {t("roles.editDetails")}
+                {t("roles.editDetails")}
               </Button>
             )}
             {deletable && (
-              <Button variant="outline" size="sm" className="text-brick-700" onClick={onDelete}>
-                <FaTrash /> {t("common.delete")}
+              <Button variant="ghost" size="sm" className="text-brick-700" onClick={onDelete}>
+                {t("common.delete")}
               </Button>
             )}
           </div>
         )}
       </header>
 
-      <div className="flex-1 space-y-5 overflow-auto px-5 py-4">
+      <div className="flex-1 divide-y divide-ink-100 overflow-auto px-5">
         {catalog.map((group) => {
           const keys = group.permissions.map((p) => p.key);
           const checked = keys.filter((k) => selected.includes(k)).length;
           return (
-            <fieldset key={group.key} disabled={!editable} className="min-w-0">
+            <fieldset key={group.key} disabled={!editable} className="min-w-0 py-4">
               <legend className="flex w-full items-center justify-between gap-3 pb-2">
-                <span className="text-sm font-semibold text-ink-800">{group.label}</span>
+                <span className="text-sm font-semibold text-ink-900">{group.label}</span>
                 {editable && (
                   <button
                     type="button"
@@ -109,28 +108,26 @@ export function PermissionMatrix({
                   </button>
                 )}
               </legend>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-x-6 sm:grid-cols-2">
                 {group.permissions.map((permission) => {
                   const on = selected.includes(permission.key);
                   return (
+                    // The API's code name (appointments:read) stays out of sight, as a tooltip for whoever needs it.
                     <label
                       key={permission.key}
+                      title={permission.key}
                       className={cn(
-                        "flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors",
-                        on ? "border-brand-200 bg-brand-50/60" : "border-ink-200 bg-card",
-                        !editable && "cursor-default opacity-80",
+                        "-mx-2 flex items-start gap-3 rounded-md px-2 py-1.5 text-sm",
+                        editable ? "cursor-pointer hover:bg-ink-50" : "cursor-default",
                       )}
                     >
                       <input
                         type="checkbox"
-                        className="mt-0.5 size-4 accent-brand-600"
+                        className="mt-0.5 size-4 shrink-0 accent-brand-600"
                         checked={on}
                         onChange={() => toggle(permission.key)}
                       />
-                      <span className="min-w-0">
-                        <span className="block font-medium text-ink-900">{permission.label}</span>
-                        <span className="block font-mono text-[11px] text-ink-400">{permission.key}</span>
-                      </span>
+                      <span className={cn("min-w-0", on ? "text-ink-900" : "text-ink-600")}>{permission.label}</span>
                     </label>
                   );
                 })}

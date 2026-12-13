@@ -7,7 +7,7 @@ export interface TabItem<T extends string = string> {
   id: T;
   label: string;
   icon?: ReactNode;
-  /** Live count rendered as a pill after the label. */
+  /** Live count shown, muted, after the label. */
   count?: number;
   /** Draws attention without a number, e.g. unsaved changes on that tab. */
   dot?: boolean;
@@ -105,8 +105,8 @@ export function Tabs<T extends string>({
       className={cn(
         "no-scrollbar flex items-center overflow-x-auto",
         isPill
-          ? "gap-1 rounded-2xl bg-ink-100/80 p-1"
-          : "gap-1 border-b border-ink-200 px-1",
+          ? "gap-0.5 rounded-lg bg-ink-100 p-0.5"
+          : "gap-1 border-b border-ink-200",
         className,
       )}
     >
@@ -125,18 +125,18 @@ export function Tabs<T extends string>({
             disabled={item.disabled}
             onClick={() => onChange(item.id)}
             className={cn(
-              "press relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold",
+              "relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-medium transition-colors",
               "disabled:pointer-events-none disabled:opacity-40",
               isPill
                 ? cn(
-                    "h-9 rounded-xl px-3.5",
+                    "h-8 rounded-md px-3",
                     active
-                      ? "bg-card text-brand-800 shadow-sm"
-                      : "text-ink-600 hover:bg-card/60 hover:text-ink-900",
+                      ? "bg-card text-ink-900 ring-1 ring-ink-200"
+                      : "text-ink-600 hover:text-ink-900",
                   )
                 : cn(
-                    "h-12 rounded-t-lg px-4",
-                    active ? "text-brand-700" : "text-ink-500 hover:bg-ink-50 hover:text-ink-900",
+                    "h-11 px-3",
+                    active ? "text-ink-900" : "text-ink-500 hover:text-ink-900",
                   ),
             )}
           >
@@ -148,27 +148,16 @@ export function Tabs<T extends string>({
             {item.label}
 
             {item.count !== undefined && (
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-px text-[11px] font-bold leading-4 tabular-nums",
-                  active ? "bg-brand-100 text-brand-800" : "bg-ink-200/70 text-ink-600",
-                )}
-              >
-                {item.count}
-              </span>
+              <span className="text-xs font-normal tabular-nums text-ink-500">{item.count}</span>
             )}
 
             {item.dot && !active && (
-              <span aria-hidden className="size-1.5 rounded-full bg-clay-500" />
+              <span aria-hidden className="size-1.5 rounded-full bg-honey-500" />
             )}
 
-            {/* Active marker for the underline variant. Animating the scale
-             * rather than the width keeps it off the layout path. */}
+            {/* The selected tab of the underline variant: a 2px brand line. */}
             {!isPill && active && (
-              <span
-                aria-hidden
-                className="absolute inset-x-2 -bottom-px h-[3px] origin-left animate-draw-in rounded-full bg-brand-600"
-              />
+              <span aria-hidden className="absolute inset-x-3 -bottom-px h-0.5 bg-brand-600" />
             )}
           </button>
         );

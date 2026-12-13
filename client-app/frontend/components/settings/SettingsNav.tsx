@@ -10,6 +10,7 @@ import {
   FaCodeBranch,
   FaCreditCard,
   FaEnvelope,
+  FaLanguage,
   FaListUl,
   FaMapMarkerAlt,
   FaPalette,
@@ -106,7 +107,10 @@ export function useSettingsSections(): NavGroup[] {
     },
     {
       label: t("settings.nav.personal"),
-      items: [{ href: "/admin/settings/appearance", label: t("settings.appearance"), icon: FaPalette, show: true }],
+      items: [
+        { href: "/admin/settings/appearance", label: t("settings.appearance"), icon: FaPalette, show: true },
+        { href: "/admin/settings/language", label: t("common.language"), icon: FaLanguage, show: true },
+      ],
     },
     {
       label: t("settings.nav.people"),
@@ -147,13 +151,12 @@ export function SettingsNav() {
                   href={item.href}
                   aria-current={isActive(item.href) ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
+                    "flex items-center gap-1.5 whitespace-nowrap rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
                     isActive(item.href)
                       ? "border-brand-200 bg-brand-50 text-brand-700"
-                      : "border-ink-200 bg-white text-ink-600 hover:bg-ink-50",
+                      : "border-ink-200 bg-card text-ink-600 hover:bg-ink-50",
                   )}
                 >
-                  <item.icon className="size-3.5 shrink-0" />
                   {item.label}
                   {item.leaves && <FaArrowRight className="size-2.5 opacity-60 rtl:rotate-180" />}
                 </Link>
@@ -167,7 +170,7 @@ export function SettingsNav() {
         <div className="sticky top-0 flex flex-col gap-5">
           {groups.map((g) => (
             <div key={g.label}>
-              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-400">{g.label}</p>
+              <p className="mb-1 px-3 text-xs font-medium text-ink-500">{g.label}</p>
               <ul className="flex flex-col gap-0.5">
                 {g.items.map((item) => (
                   <li key={item.href}>
@@ -175,7 +178,7 @@ export function SettingsNav() {
                       href={item.href}
                       aria-current={isActive(item.href) ? "page" : undefined}
                       className={cn(
-                        "group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+                        "group flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                         isActive(item.href)
                           ? "bg-brand-50 text-brand-700"
                           : "text-ink-600 hover:bg-ink-50 hover:text-ink-900",
@@ -189,7 +192,7 @@ export function SettingsNav() {
                       />
                       <span className="flex-1">{item.label}</span>
                       {item.leaves && (
-                        <FaArrowRight className="size-2.5 text-ink-300 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
+                        <FaArrowRight className="size-2.5 text-ink-300 rtl:rotate-180" />
                       )}
                     </Link>
                   </li>

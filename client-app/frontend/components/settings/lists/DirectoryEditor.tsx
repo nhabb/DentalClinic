@@ -105,18 +105,18 @@ export function DirectoryEditor({
   const missing = (values: Values) => fields.find((f) => f.required && !(values[f.key] ?? "").trim());
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white">
-      <header className="border-b border-gray-100 px-5 py-4">
-        <h3 className="font-semibold text-gray-900">{title}</h3>
-        <p className="mt-0.5 text-sm text-gray-500">{help}</p>
+    <section className="rounded-lg border border-ink-200 bg-card">
+      <header className="border-b border-ink-100 px-5 py-4">
+        <h3 className="text-[15px] font-semibold text-ink-900">{title}</h3>
+        <p className="mt-0.5 text-sm text-ink-500">{help}</p>
       </header>
 
       {rows === null ? (
-        <p className="px-5 py-4 text-sm text-gray-500">Loading…</p>
+        <p className="px-5 py-4 text-sm text-ink-500">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-gray-500">No {item}s yet.</p>
+        <p className="px-5 py-4 text-sm text-ink-500">No {item}s yet.</p>
       ) : (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-ink-100">
           {rows.map((row) =>
             editing === row.id ? (
               <li key={row.id} className="px-5 py-3">
@@ -156,7 +156,7 @@ export function DirectoryEditor({
       )}
 
       {can.create && rows !== null && (
-        <div className="border-t border-gray-100 bg-gray-50/50 px-5 py-3">
+        <div className="border-t border-ink-100 bg-ink-50/50 px-5 py-3">
           <RowForm
             key={rows.length}
             fields={fields}
@@ -205,13 +205,13 @@ function DirectoryItem({
     )
     .filter(Boolean);
   return (
-    <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5", !active && "bg-gray-50/70")}>
+    <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5", !active && "bg-ink-50/70")}>
       <span className="min-w-[200px] flex-1">
         <span className="flex items-center gap-2">
-          <span className={cn("text-sm font-medium", active ? "text-gray-900" : "text-gray-500")}>{row.name}</span>
+          <span className={cn("text-sm font-medium", active ? "text-ink-900" : "text-ink-500")}>{row.name}</span>
           {!active && <Badge tone="neutral">{HIDDEN_WORD}</Badge>}
         </span>
-        {details.length > 0 && <span className="block text-xs text-gray-500">{details.join(" · ")}</span>}
+        {details.length > 0 && <span className="block text-xs text-ink-500">{details.join(" · ")}</span>}
       </span>
       <span className="ms-auto flex items-center gap-3">
         {can.edit && (
@@ -227,7 +227,7 @@ function DirectoryItem({
               type="button"
               aria-label={`Edit ${row.name}`}
               onClick={onEdit}
-              className="inline-flex size-7 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+              className="inline-flex size-7 items-center justify-center rounded text-ink-400 hover:bg-ink-100 hover:text-ink-700"
             >
               <FaPen className="text-xs" />
             </button>
@@ -236,10 +236,10 @@ function DirectoryItem({
         {can.delete &&
           (asking ? (
             <span className="inline-flex items-center gap-1.5 text-xs">
-              <span className="text-gray-600">Delete?</span>
+              <span className="text-ink-600">Delete?</span>
               <button
                 type="button"
-                className="rounded px-1.5 py-0.5 font-semibold text-red-600 hover:bg-red-50"
+                className="rounded px-1.5 py-0.5 font-semibold text-brick-600 hover:bg-brick-50"
                 onClick={async () => {
                   await onDelete();
                   setAsking(false);
@@ -249,7 +249,7 @@ function DirectoryItem({
               </button>
               <button
                 type="button"
-                className="rounded px-1.5 py-0.5 text-gray-500 hover:bg-gray-100"
+                className="rounded px-1.5 py-0.5 text-ink-500 hover:bg-ink-100"
                 onClick={() => setAsking(false)}
               >
                 No
@@ -261,7 +261,7 @@ function DirectoryItem({
               aria-label={`Delete ${row.name}`}
               title="Delete (only when nothing refers to it; otherwise hide it)"
               onClick={() => setAsking(true)}
-              className="inline-flex size-7 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-red-500"
+              className="inline-flex size-7 items-center justify-center rounded text-ink-400 hover:bg-ink-100 hover:text-brick-500"
             >
               <FaTrash className="text-xs" />
             </button>
@@ -296,10 +296,10 @@ function RowForm({
       {fields.map((f) => (
         <label
           key={f.key}
-          className={cn("text-xs text-gray-600", f.type === "number" ? "w-28" : "min-w-[150px] flex-1")}
+          className={cn("text-xs text-ink-600", f.type === "number" ? "w-28" : "min-w-[150px] flex-1")}
         >
           {f.label}
-          {f.required && <span className="text-red-500"> *</span>}
+          {f.required && <span className="text-brick-500"> *</span>}
           <input
             className={field}
             type={f.type === "number" ? "number" : "text"}

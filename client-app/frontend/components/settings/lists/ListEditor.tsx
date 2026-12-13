@@ -78,17 +78,17 @@ export function ListEditor({ list, canEdit }: { list: ClinicListPath; canEdit: b
   };
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white">
-      <header className="border-b border-gray-100 px-5 py-4">
-        <h3 className="font-semibold text-gray-900">{words.title}</h3>
-        <p className="mt-0.5 text-sm text-gray-500">{words.help}</p>
-        {withEffect && <p className="mt-1 text-xs text-gray-400">{TOOTH_EFFECT_HELP}</p>}
+    <section className="rounded-lg border border-ink-200 bg-card">
+      <header className="border-b border-ink-100 px-5 py-4">
+        <h3 className="text-[15px] font-semibold text-ink-900">{words.title}</h3>
+        <p className="mt-0.5 text-sm text-ink-500">{words.help}</p>
+        {withEffect && <p className="mt-1 text-xs text-ink-400">{TOOTH_EFFECT_HELP}</p>}
       </header>
 
       {items === null ? (
-        <p className="px-5 py-4 text-sm text-gray-500">Loading…</p>
+        <p className="px-5 py-4 text-sm text-ink-500">Loading…</p>
       ) : (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-ink-100">
           {items.map((item, index) => (
             <ItemRow
               key={item.id}
@@ -122,7 +122,7 @@ export function ListEditor({ list, canEdit }: { list: ClinicListPath; canEdit: b
           onAdd={(label, tooth_effect) => save(() => addListItem(list, { label, tooth_effect }), `"${label}" added.`)}
         />
       )}
-      {items !== null && <p className="border-t border-gray-100 px-5 py-2.5 text-xs text-gray-400">{HIDE_HELP}</p>}
+      {items !== null && <p className="border-t border-ink-100 px-5 py-2.5 text-xs text-ink-400">{HIDE_HELP}</p>}
     </section>
   );
 }
@@ -168,7 +168,7 @@ function ItemRow({
   };
 
   return (
-    <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5", !item.is_active && "bg-gray-50/70")}>
+    <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5", !item.is_active && "bg-ink-50/70")}>
       {canEdit && (
         <span className="flex flex-col">
           <button
@@ -176,7 +176,7 @@ function ItemRow({
             aria-label={`Move ${item.label} up`}
             disabled={first || busy}
             onClick={() => onMove(-1)}
-            className="rounded p-0.5 text-gray-400 hover:text-gray-700 disabled:opacity-25"
+            className="rounded p-0.5 text-ink-400 hover:text-ink-700 disabled:opacity-25"
           >
             <FaArrowUp className="text-[10px]" />
           </button>
@@ -185,7 +185,7 @@ function ItemRow({
             aria-label={`Move ${item.label} down`}
             disabled={last || busy}
             onClick={() => onMove(1)}
-            className="rounded p-0.5 text-gray-400 hover:text-gray-700 disabled:opacity-25"
+            className="rounded p-0.5 text-ink-400 hover:text-ink-700 disabled:opacity-25"
           >
             <FaArrowDown className="text-[10px]" />
           </button>
@@ -226,14 +226,14 @@ function ItemRow({
         </form>
       ) : (
         <span className="flex min-w-[160px] flex-1 items-center gap-2">
-          <span className={cn("text-sm", item.is_active ? "text-gray-900" : "text-gray-500")}>{item.label}</span>
+          <span className={cn("text-sm", item.is_active ? "text-ink-900" : "text-ink-500")}>{item.label}</span>
           {!item.is_active && <Badge tone="neutral">{HIDDEN_WORD}</Badge>}
           {canEdit && (
             <button
               type="button"
               aria-label={`Rename ${item.label}`}
               onClick={() => setEditing(true)}
-              className="rounded p-1 text-gray-300 hover:bg-gray-100 hover:text-gray-600"
+              className="rounded p-1 text-ink-300 hover:bg-ink-100 hover:text-ink-600"
             >
               <FaPen className="text-[10px]" />
             </button>
@@ -257,7 +257,7 @@ function ItemRow({
             ))}
           </select>
         ) : (
-          item.tooth_effect && <span className="text-xs text-gray-500">{TOOTH_EFFECT_WORD[item.tooth_effect]}</span>
+          item.tooth_effect && <span className="text-xs text-ink-500">{TOOTH_EFFECT_WORD[item.tooth_effect]}</span>
         ))}
 
       {canEdit && (
@@ -271,10 +271,10 @@ function ItemRow({
           />
           {asking ? (
             <span className="inline-flex items-center gap-1.5 text-xs">
-              <span className="text-gray-600">Delete?</span>
+              <span className="text-ink-600">Delete?</span>
               <button
                 type="button"
-                className="rounded px-1.5 py-0.5 font-semibold text-red-600 hover:bg-red-50"
+                className="rounded px-1.5 py-0.5 font-semibold text-brick-600 hover:bg-brick-50"
                 onClick={async () => {
                   await onDelete();
                   setAsking(false);
@@ -284,7 +284,7 @@ function ItemRow({
               </button>
               <button
                 type="button"
-                className="rounded px-1.5 py-0.5 text-gray-500 hover:bg-gray-100"
+                className="rounded px-1.5 py-0.5 text-ink-500 hover:bg-ink-100"
                 onClick={() => setAsking(false)}
               >
                 No
@@ -296,7 +296,7 @@ function ItemRow({
               aria-label={`Delete ${item.label}`}
               title="Delete (only when nothing uses it; otherwise hide it)"
               onClick={() => setAsking(true)}
-              className="inline-flex size-7 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-red-500"
+              className="inline-flex size-7 items-center justify-center rounded text-ink-400 hover:bg-ink-100 hover:text-brick-500"
             >
               <FaTrash className="text-xs" />
             </button>
@@ -336,7 +336,7 @@ function AddRow({
   return (
     <form
       onSubmit={submit}
-      className="flex flex-wrap items-center gap-2 border-t border-gray-100 bg-gray-50/50 px-5 py-3"
+      className="flex flex-wrap items-center gap-2 border-t border-ink-100 bg-ink-50/50 px-5 py-3"
     >
       <input
         className={cn(field, "min-w-[200px] flex-1")}

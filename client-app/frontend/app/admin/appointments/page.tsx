@@ -9,29 +9,27 @@ import { safeStorage } from "@/lib/browser-compat";
 import { useTranslation } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
 import AdminSidebar from "@/components/ui/AdminSidebar";
-import { StatsCard } from "@/components/ui/StatsCard";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { AdminPageHeader } from "@/components/ui/AdminPageHeader";
-import { ListToolbar } from "@/components/ui/ListToolbar";
+import { ListToolbar, toolbarSelectClass } from "@/components/ui/ListToolbar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import {
   FaCalendarAlt,
-  FaCheckCircle,
   FaClock,
-  FaTimes,
   FaChevronLeft,
   FaChevronRight,
   FaPhone,
   FaEllipsisV,
   FaCalendarCheck,
-  FaCalendarTimes,
   FaUserMd,
   FaCalendarPlus,
   FaBan,
+  FaTimes,
 } from "react-icons/fa";
+import { FigureLine } from "@/components/appointments/FigureLine";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,6 +43,7 @@ import { reschedule } from "@/lib/appointments/reschedule";
 import { AppointmentsViewSwitch } from "@/components/appointments/AppointmentsViewSwitch";
 import { AddAppointmentModal, type AppointmentPreset } from "@/components/patients/AddAppointmentModal";
 import { dayKey } from "@/lib/appointments/calendar";
+import { loadBookableDoctors, type DoctorOption } from "@/lib/api/appointments";
 
 
 const PROCEDURE_DURATIONS: Record<string, number> = {
@@ -84,12 +83,18 @@ interface Doctor {
   color: string;
 }
 
-/** One API appointment as the screen shows it; `users` names the doctor. */
+/**
+ * One API appointment as the screen shows it. The doctor comes from the row
+ * itself (it may be an admin), else from `users` by `doctor_id`; never from
+ * `created_by`, which is whoever booked it and may be a secretary.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapAppointment(a: any, users: any[]): Appointment {
   const patientUser = a.patient_profiles?.users;
-  const doctorId = a.doctor_id || a.created_by;
-  const doctor = users.find((u) => u.id === doctorId || u.id === String(doctorId));
+  const doctorId = a.doctor_id ?? a.users_appointments_doctor_idTousers?.id ?? 0;
+  const doctor =
+    a.users_appointments_doctor_idTousers ??
+    (doctorId ? users.find((u) => u.id === doctorId || u.id === String(doctorId)) : undefined);
   const time = a.start_time ? new Date(a.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : "";
   return {
     id: Number(a.id),
@@ -196,14 +201,14 @@ export default function AppointmentsManagement() {
   useEffect(() => {
     (async () => {
       try {
-        const [usersRes, doctorsRes] = await Promise.all([apiFetch(`/api/users`), apiFetch(`/api/users/doctors`)]);
+        // Bookable doctors include the admin who treats patients; /users/doctors lists role doctor only.
+        const [usersRes, doctorsList] = await Promise.all([apiFetch(`/api/users`), loadBookableDoctors().catch((): DoctorOption[] => [])]);
         const users: any[] = usersRes.ok ? await usersRes.json() : [];
-        const doctorsList: any[] = doctorsRes.ok ? await doctorsRes.json() : [];
         setStaffUsers(users);
         setDoctors(
-          doctorsList.map((u, i) => ({
-            id: Number(u.id),
-            name: `${u.first_name} ${u.last_name}`,
+          doctorsList.map((d, i) => ({
+            id: Number(d.id),
+            name: d.name,
             specialty: "Dentist",
             color: ["bg-blue-500", "bg-teal-500", "bg-purple-500"][i % 3],
           })),
@@ -218,7 +223,7 @@ export default function AppointmentsManagement() {
   const handleLogout = useSignOut();
 
   const formatDate = (date: Date) => {
-    return date.toLocaleDateString("en-US", {
+    return date.toLocaleDateString(language === "en" ? "en-US" : language, {
       weekday: "long",
       year: "numeric",
       month: "long",
@@ -226,46 +231,18 @@ export default function AppointmentsManagement() {
     });
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "completed":
-        return (
-          <Badge icon={FaCheckCircle} bgClass="bg-green-100" textClass="text-green-700">
-            Completed
-          </Badge>
-        );
-      case "confirmed":
-        return (
-          <Badge icon={FaCheckCircle} bgClass="bg-blue-100" textClass="text-blue-700">
-            Confirmed
-          </Badge>
-        );
-      case "scheduled":
-        return (
-          <Badge icon={FaClock} bgClass="bg-yellow-100" textClass="text-yellow-700">
-            Scheduled
-          </Badge>
-        );
-      case "no_show":
-        return (
-          <Badge icon={FaTimes} bgClass="bg-orange-100" textClass="text-orange-700">
-            No Show
-          </Badge>
-        );
-      case "cancelled":
-        return (
-          <Badge icon={FaTimes} bgClass="bg-red-100" textClass="text-red-700">
-            {t("appointments.cancelled")}
-          </Badge>
-        );
-      default:
-        return null;
-    }
+  /** Status in the theme's status colours: honey waits, brand is booked, leaf is done, brick missed. */
+  const STATUS_BADGE: Record<string, { tone: BadgeTone; label: string }> = {
+    completed: { tone: "leaf", label: t("appointments.completed") },
+    confirmed: { tone: "brand", label: t("appointments.statusConfirmed") },
+    scheduled: { tone: "honey", label: t("appointments.statusToConfirm") },
+    no_show: { tone: "brick", label: t("appointments.noShow") },
+    cancelled: { tone: "neutral", label: t("appointments.cancelled") },
   };
 
-  const getDoctorColor = (doctorName: string) => {
-    const doctor = doctors.find((d) => d.name === doctorName);
-    return doctor?.color || "bg-gray-500";
+  const getStatusBadge = (status: string) => {
+    const badge = STATUS_BADGE[status];
+    return badge ? <Badge tone={badge.tone}>{badge.label}</Badge> : null;
   };
 
   const selectedDateStr = (() => {
@@ -570,7 +547,6 @@ export default function AppointmentsManagement() {
       <div className="flex-1 flex flex-col min-w-0">
         <AdminPageHeader
           title={t("appointments.appointments")}
-          subtitle={`${currentUser ? `${currentUser.firstName} ${currentUser.lastName}'s` : t("common.manage")} ${t("appointments.manageAppointments")}`}
           data={async () => {
             // Every appointment, not just the day on screen.
             const res = await apiFetch(`/api/appointments?limit=5000`);
@@ -608,7 +584,7 @@ export default function AppointmentsManagement() {
                 setShowSlotCalendar(true);
               },
             },
-            { key: "analytics", label: "View analytics", icon: <FaCalendarCheck />, href: "/admin/appointments/analytics" },
+            { key: "analytics", label: t("appointments.viewAnalytics"), icon: <FaCalendarCheck />, href: "/admin/appointments/analytics" },
           ]}
         />
 
@@ -619,62 +595,30 @@ export default function AppointmentsManagement() {
             <LoadingSpinner />
           ) : (
             <>
-              {/* Stats Cards */}
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 md:gap-6 mb-6 md:mb-8">
-                <StatsCard
-                  icon={FaCalendarAlt}
-                  iconBgClass="bg-blue-100"
-                  iconColorClass="text-blue-600"
-                  value={todayStats.total}
-                  label={selectedDateStr === new Date().toISOString().split("T")[0] ? t("appointments.todaysTotal") : t("billing.colTotal")}
-                />
-                <StatsCard
-                  icon={FaCalendarCheck}
-                  iconBgClass="bg-green-100"
-                  iconColorClass="text-green-600"
-                  value={todayStats.completed}
-                  label={t("appointments.completed")}
-                />
-                <StatsCard
-                  icon={FaClock}
-                  iconBgClass="bg-yellow-100"
-                  iconColorClass="text-yellow-600"
-                  value={todayStats.upcoming}
-                  label={t("appointments.upcoming")}
-                />
-                <StatsCard
-                  icon={FaCalendarTimes}
-                  iconBgClass="bg-red-100"
-                  iconColorClass="text-red-600"
-                  value={todayStats.cancelled}
-                  label={t("appointments.cancelledOrMoved")}
-                />
-              </div>
-
               <ListToolbar
                 leading={
-                  <div className="flex items-center gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-sm">
+                  <div className="flex items-center gap-0.5 rounded-lg border border-ink-200 bg-card p-0.5">
                     <button
                       type="button"
                       onClick={() => navigateDate("prev")}
-                      aria-label="Previous day"
-                      className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+                      aria-label={t("appointments.previousDay")}
+                      className="rounded-md p-2 text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900"
                     >
                       <FaChevronLeft className="text-xs rtl:rotate-180" />
                     </button>
-                    <span className="min-w-[200px] px-2 text-center text-sm font-semibold text-gray-900">{formatDate(selectedDate)}</span>
+                    <span className="min-w-[200px] px-2 text-center text-sm font-semibold text-ink-900">{formatDate(selectedDate)}</span>
                     <button
                       type="button"
                       onClick={() => navigateDate("next")}
-                      aria-label="Next day"
-                      className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+                      aria-label={t("appointments.nextDay")}
+                      className="rounded-md p-2 text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900"
                     >
                       <FaChevronRight className="text-xs rtl:rotate-180" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedDate(new Date())}
-                      className="ms-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand/10"
+                      className="ms-1 rounded-md px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50"
                     >
                       {t("common.today")}
                     </button>
@@ -687,86 +631,90 @@ export default function AppointmentsManagement() {
                 hasActiveFilters={!!searchQuery || selectedDoctor !== "all"}
                 onClear={() => { setSearchQuery(""); setSelectedDoctor("all"); }}
                 clearLabel={t("common.clearFilters")}
-                groups={
-                  visibleDoctors.length > 1
-                    ? [
-                        {
-                          key: "doctor",
-                          label: t("appointments.doctorsLabel"),
-                          variant: "chips",
-                          value: selectedDoctor,
-                          onChange: setSelectedDoctor,
-                          options: [
-                            { value: "all", label: t("appointments.allDoctors"), count: dayTotal },
-                            ...visibleDoctors.map((doctor) => ({
-                              value: String(doctor.id),
-                              label: doctor.name,
-                              dot: doctor.color || "bg-brand",
-                              count: list.counts?.doctor[String(doctor.id)] ?? 0,
-                            })),
-                          ],
-                        },
-                      ]
-                    : []
+                trailing={
+                  visibleDoctors.length > 1 ? (
+                    <select
+                      value={selectedDoctor}
+                      onChange={(e) => setSelectedDoctor(e.target.value)}
+                      aria-label={t("appointments.doctor")}
+                      className={toolbarSelectClass}
+                    >
+                      <option value="all">{t("appointments.allDoctors")}</option>
+                      {visibleDoctors.map((doctor) => (
+                        <option key={doctor.id} value={String(doctor.id)}>
+                          {doctor.name} ({list.counts?.doctor[String(doctor.id)] ?? 0})
+                        </option>
+                      ))}
+                    </select>
+                  ) : undefined
                 }
               />
 
+              {/* The day in figures, once it is too long to read at a glance. */}
+              {dayTotal > 5 && (
+                <FigureLine
+                  className="mb-3"
+                  items={[
+                    { label: t("appointments.upcoming"), value: todayStats.upcoming },
+                    { label: t("appointments.completed"), value: todayStats.completed },
+                    ...(todayStats.cancelled > 0
+                      ? [{ label: t("appointments.cancelledOrMoved"), value: todayStats.cancelled }]
+                      : []),
+                  ]}
+                />
+              )}
+
               {/* Appointments List */}
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="overflow-hidden rounded-lg border border-ink-200 bg-card">
                 {filteredAppointments.length > 0 ? (
-                  <div className="divide-y divide-gray-100">
-                    {filteredAppointments.map((apt) => (
-                      <div
-                        key={apt.id}
-                        className={`p-4 sm:p-6 transition-colors ${
-                          apt.status === "cancelled" && !apt.notes.includes("Postponed")
-                            ? "bg-red-50 border-l-4 border-red-400"
-                            : "hover:bg-gray-50"
-                        }`}
-                      >
+                  <div className="divide-y divide-ink-100">
+                    {filteredAppointments.map((apt) => {
+                      const struck = apt.status === "cancelled" && !apt.notes.includes("Postponed");
+                      const isPostponed = apt.status === "postponed" || (apt.status === "cancelled" && apt.notes.includes("Postponed"));
+                      return (
+                      <div key={apt.id} className="p-4 transition-colors hover:bg-ink-50 sm:px-5">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-6">
+                          <div className="flex min-w-0 items-start gap-3 sm:gap-5">
                             {/* Time */}
-                            <div className="shrink-0 text-center min-w-[64px] sm:min-w-[80px]">
-                              <p className="whitespace-nowrap text-base font-bold text-gray-900 sm:text-xl">
+                            <div className="min-w-[64px] shrink-0 sm:min-w-[72px]">
+                              <p className={`whitespace-nowrap text-sm font-semibold tabular-nums sm:text-base ${struck ? "text-ink-400" : "text-ink-900"}`}>
                                 {apt.time}
                               </p>
-                              <p className="text-xs text-gray-500">
+                              <p className="text-xs tabular-nums text-ink-500">
                                 {apt.duration} min
                               </p>
                             </div>
 
-                            {/* Doctor Color Bar */}
-                            <div
-                              className={`w-1 shrink-0 self-stretch rounded-full sm:h-16 sm:self-auto ${getDoctorColor(apt.doctor)}`}
-                            ></div>
-
                             {/* Patient Info */}
                             <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1">
-                                <p className={`font-bold text-base sm:text-lg ${apt.status === "cancelled" && !apt.notes.includes("Postponed") ? "line-through text-red-400" : apt.status === "postponed" ? "text-gray-500" : "text-gray-900"}`}>
+                              <div className="mb-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                <p className={`text-sm font-semibold sm:text-base ${struck ? "line-through text-ink-400" : apt.status === "postponed" ? "text-ink-500" : "text-ink-900"}`}>
                                   {apt.patient}
                                 </p>
-                                {apt.status === "postponed" || (apt.status === "cancelled" && apt.notes.includes("Postponed"))
-                                  ? <Badge icon={FaCalendarPlus} bgClass="bg-orange-100" textClass="text-orange-700">{t("appointments.postponed")}</Badge>
+                                {isPostponed
+                                  ? <Badge tone="clay">{t("appointments.postponed")}</Badge>
                                   : apt.isRescheduled
-                                  ? <Badge icon={FaCalendarCheck} bgClass="bg-teal-100" textClass="text-teal-700">Rescheduled</Badge>
+                                  ? <Badge tone="neutral">{t("appointments.rescheduled")}</Badge>
                                   : getStatusBadge(apt.status)
                                 }
                               </div>
-                              <p className="text-gray-600">{apt.type}</p>
-                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm text-gray-500">
-                                <span className="flex items-center gap-1" dir="ltr">
-                                  <FaPhone className="text-xs" />
-                                  {apt.phone}
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <FaUserMd className="text-xs" />
-                                  {apt.doctor}
-                                </span>
+                              <p className="text-sm text-ink-700">{apt.type}</p>
+                              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-500">
+                                {apt.phone && (
+                                  <span className="flex items-center gap-1.5" dir="ltr">
+                                    <FaPhone className="text-[11px] text-ink-400" />
+                                    {apt.phone}
+                                  </span>
+                                )}
+                                {apt.doctor && (
+                                  <span className="flex items-center gap-1.5">
+                                    <FaUserMd className="text-[11px] text-ink-400" />
+                                    {apt.doctor}
+                                  </span>
+                                )}
                               </div>
                               {apt.notes && (
-                                <p className="text-sm text-gray-400 mt-2 italic">
+                                <p className="mt-1.5 text-[13px] text-ink-500">
                                   {t("appointments.notePrefix")} {apt.notes.replace(/^Cancelled: /, "")}
                                 </p>
                               )}
@@ -776,43 +724,32 @@ export default function AppointmentsManagement() {
                           {/* Actions: under the details on a phone, beside them from a tablet up */}
                           <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
                             {can("appointments:edit") && apt.status === "scheduled" && (
-                              <Button
-                                size="sm"
-                                className="bg-blue-600 hover:bg-blue-700"
-                                onClick={() => handleConfirmAppointment(apt.id)}
-                              >
-                                <FaCheckCircle className="mr-1 rtl:mr-0 rtl:ml-1" /> {t("appointments.confirmAppt")}
+                              <Button size="sm" onClick={() => handleConfirmAppointment(apt.id)}>
+                                {t("appointments.confirmAppt")}
                               </Button>
                             )}
                             {can("appointments:edit") && (apt.status === "confirmed" || apt.status === "scheduled") && (
                               <Button
                                 size="sm"
-                                className="bg-green-600 hover:bg-green-700"
+                                variant={apt.status === "confirmed" ? "default" : "outline"}
                                 onClick={() => handleCompleteAppointment(apt.id)}
                                 disabled={completingId === apt.id}
                               >
-                                {completingId === apt.id ? (
-                                  <span className="w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin mr-1" />
-                                ) : (
-                                  <FaCheckCircle className="mr-1 rtl:mr-0 rtl:ml-1" />
+                                {completingId === apt.id && (
+                                  <span className="h-3 w-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
                                 )}
                                 {t("appointments.complete")}
                               </Button>
                             )}
                             {can("appointments:edit") && (apt.status === "scheduled" || apt.status === "confirmed") && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="text-orange-600 border-orange-200 hover:bg-orange-50"
-                                onClick={() => handleNoShowAppointment(apt.id)}
-                              >
-                                <FaTimes className="mr-1 rtl:mr-0 rtl:ml-1" /> {t("appointments.noShow")}
+                              <Button size="sm" variant="ghost" onClick={() => handleNoShowAppointment(apt.id)}>
+                                {t("appointments.noShow")}
                               </Button>
                             )}
                             {!["completed", "cancelled", "no_show", "postponed"].includes(apt.status) && (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-700">
+                                  <Button variant="ghost" size="icon" aria-label={t("appointments.moreActions")} className="h-8 w-8 text-ink-400 hover:text-ink-700">
                                     <FaEllipsisV className="text-sm" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -825,15 +762,15 @@ export default function AppointmentsManagement() {
                                       setPostponeTime(apt.time);
                                     }}
                                   >
-                                    <FaCalendarPlus className="text-brand" /> {t("appointments.postpone")}
+                                    <FaCalendarPlus className="text-ink-500" /> {t("appointments.postpone")}
                                   </DropdownMenuItem>
                                   )}
                                   {can("appointments:delete") && (
                                   <DropdownMenuItem
                                     onClick={() => handleCancelAppointment(apt.id)}
-                                    className="text-red-600 focus:text-red-600"
+                                    className="text-brick-700 focus:text-brick-700"
                                   >
-                                    <FaBan className="text-red-500" /> {t("appointments.cancelAppt")}
+                                    <FaBan className="text-brick-600" /> {t("appointments.cancelAppt")}
                                   </DropdownMenuItem>
                                   )}
                                 </DropdownMenuContent>
@@ -842,13 +779,18 @@ export default function AppointmentsManagement() {
                           </div>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <EmptyState
                     icon={FaCalendarAlt}
-                    title={t("appointments.noAppointments")}
-                    description={t("appointments.noAppointmentsDesc")}
+                    title={searchQuery || selectedDoctor !== "all" ? t("appointments.noMatches") : t("appointments.noAppointments")}
+                    action={
+                      can("appointments:create") && !searchQuery && selectedDoctor === "all" ? (
+                        <Button onClick={openAddModal}>{t("appointments.newAppointment")}</Button>
+                      ) : undefined
+                    }
                   />
                 )}
                 <ShowMore shown={appointments.length} total={list.total} loading={list.loadingMore} onClick={list.loadMore} />
@@ -1008,7 +950,7 @@ export default function AppointmentsManagement() {
       {/* Slot Calendar — full-screen Outlook-style week view */}
       {showSlotCalendar && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[95vh] flex flex-col overflow-hidden">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl max-h-[95vh] flex flex-col overflow-hidden">
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 flex-shrink-0">
               <div className="flex items-center gap-4">
@@ -1134,7 +1076,7 @@ export default function AppointmentsManagement() {
       {/* Postpone Modal */}
       {postponeApptId !== null && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6">
             <h3 className="text-lg font-bold text-gray-900 mb-4">{t("appointments.postponeAppointment")}</h3>
             <div className="space-y-4">
               <div>

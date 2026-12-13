@@ -61,7 +61,7 @@ export function Chips<T extends string | number>({ options, value, onChange, lab
             key={String(v)}
             type="button"
             onClick={() => onChange(on ? value.filter((x) => x !== v) : [...value, v])}
-            className={cn("press rounded-full border px-2 py-0.5 text-xs", on ? "border-brand-500 bg-brand-50 text-brand-800" : "border-ink-200 bg-card text-ink-600")}
+            className={cn("press rounded-md border px-2 py-0.5 text-xs", on ? "border-brand-300 bg-brand-50 text-brand-800" : "border-ink-200 bg-card text-ink-600")}
             aria-pressed={on}
           >
             {label(v)}
@@ -122,7 +122,7 @@ function ConditionRow({ condition, onChange, onRemove, vocabulary }: { condition
   const numInput = (v: number, onNum: (n: number) => void) => <input type="number" min={0} step="any" value={v} onChange={(e) => onNum(Number(e.target.value))} className={cn(inputClass, "w-24")} />;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-ink-50 px-3 py-2 text-sm text-ink-700">
+    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-700">
       <select value={condition.field} onChange={(e) => setField(e.target.value as FieldKey)} className={cn(inputClass, "w-56")} aria-label="What about the patient">
         {FIELD_GROUPS.map((g) => (
           <optgroup key={g} label={g}>
@@ -244,8 +244,8 @@ export function ConditionBuilder({
       )}
       {value.map((item, i) =>
         isGroup(item) ? (
-          <div key={i} className="space-y-2 rounded-xl border border-dashed border-brand-300 p-2">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-700">
+          <div key={i} className="space-y-2 rounded-lg border border-ink-200 p-2">
+            <div className="flex items-center gap-2 text-xs font-medium text-ink-600">
               <span>{groupMatch(item) === "any" ? "Any of these" : "All of these together"}</span>
               <button type="button" onClick={() => replace(i, null)} className="ms-auto press rounded-lg p-1 text-ink-400 hover:bg-brick-50 hover:text-brick-700" aria-label="Remove the group">
                 <FaTimes className="text-xs" />
@@ -273,7 +273,7 @@ export function ConditionBuilder({
         </button>
       </div>
       {value.length === 0 ? (
-        <p className="text-xs text-ink-500">Every patient the trigger concerns. Patients who asked for no WhatsApp are always skipped.</p>
+        <p className="text-xs text-ink-500">Every patient the trigger concerns. Patients who turned WhatsApp off are always skipped.</p>
       ) : (
         <p className="text-xs text-ink-500">
           {match === "all" ? "Every row must hold; inside an \"any of\" box, one is enough." : "One row is enough; inside an \"all of\" box, every row must hold."}

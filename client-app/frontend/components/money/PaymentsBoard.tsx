@@ -272,10 +272,10 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
             <LoadingSpinner />
           ) : (
             <>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
+              <p className="mb-2 text-xs font-medium text-ink-500">
                 {MONEY_WORD.acrossTheClinic}
               </p>
-              <div className="mb-3 grid grid-cols-2 gap-3 sm:gap-4">
+              <div className="mb-3 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <StatsCard
                   icon={FaCashRegister}
                   iconBgClass="bg-green-100"
@@ -381,13 +381,12 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                     <EmptyState
                       icon={FaCashRegister}
                       title={q ? `No ${MONEY_WORD.unpaid.toLowerCase()} invoice matches “${q}”` : `Nothing is ${MONEY_WORD.unpaid.toLowerCase()}`}
-                      description={q ? "Try the patient's name, phone or the invoice number." : "Every invoice the clinic has issued has been paid."}
                     />
                   </ListGap>
                 ) : (
-                  <div className="overflow-hidden rounded-2xl border border-ink-200 bg-card">
+                  <div className="overflow-hidden rounded-lg border border-ink-200 bg-card">
                     <table className="table-cards w-full text-sm">
-                      <thead className="bg-ink-50/80 text-xs uppercase tracking-wide text-ink-500">
+                      <thead className="bg-ink-50/80 text-xs text-ink-500">
                         <tr>
                           <th className="px-4 py-3 text-start">Patient</th>
                           <th className="px-4 py-3 text-start">Invoice</th>
@@ -425,7 +424,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                             <td className="px-4 py-3 text-ink-600">
                               {formatDateBeirut(r.due_date)}
                               {r.days_overdue > 0 && (
-                                <Badge tone="brick" className="ms-2" icon={FaRegClock}>
+                                <Badge tone="brick" className="ms-2">
                                   {r.days_overdue}d overdue
                                 </Badge>
                               )}
@@ -470,11 +469,10 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                     <EmptyState
                       icon={FaReceipt}
                       title={q ? `No receipt matches “${q}”` : `Nothing received ${WINDOWS[window_].toLowerCase()}`}
-                      description="Receipts and refunds appear here on the day the money moved."
                     />
                   </ListGap>
                 ) : (
-                  <ul className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-200 bg-card">
+                  <ul className="divide-y divide-ink-100 overflow-hidden rounded-lg border border-ink-200 bg-card">
                     {taken.map((r) => {
                       const held = r.figures?.held ?? 0;
                       const open = () => openFile(r.patient_id);
@@ -493,7 +491,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                           className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-brand-50/60 focus-visible:bg-brand-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-400"
                         >
                           <span
-                            className={`w-24 shrink-0 text-sm font-bold tabular-nums ${
+                            className={`w-24 shrink-0 text-sm font-semibold tabular-nums ${
                               r.kind === "refund" ? "text-brick-700" : "text-leaf-700"
                             }`}
                           >
@@ -509,7 +507,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                                 {methodLabel(r.payment_method)}
                               </Badge>
                               {r.kind === "refund" ? (
-                                <Badge tone="brick" icon={FaUndo}>
+                                <Badge tone="brick">
                                   {r.source ? `out of ${r.source.document_number}` : "refund"}
                                 </Badge>
                               ) : (
@@ -570,13 +568,12 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                     <EmptyState
                       icon={FaPiggyBank}
                       title={q ? `Nobody matches “${q}”` : `Nobody has ${MONEY_WORD.prepaid.toLowerCase()} money`}
-                      description="A payment that no invoice has used yet shows here, until the next invoice takes it or it is refunded."
                     />
                   </ListGap>
                 ) : (
-                  <div className="overflow-hidden rounded-2xl border border-ink-200 bg-card">
+                  <div className="overflow-hidden rounded-lg border border-ink-200 bg-card">
                     <table className="table-cards w-full text-sm">
-                      <thead className="bg-ink-50/80 text-xs uppercase tracking-wide text-ink-500">
+                      <thead className="bg-ink-50/80 text-xs text-ink-500">
                         <tr>
                           <th className="px-4 py-3 text-start">Patient</th>
                           <th className="px-4 py-3 text-start">Since</th>

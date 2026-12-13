@@ -16,10 +16,10 @@ interface FormFieldProps {
 export function FormField({ label, children, required, hint, error, className }: FormFieldProps) {
   return (
     <div className={cn("min-w-0", className)}>
-      <label className="mb-1.5 block text-[13px] font-semibold text-ink-700">
+      <label className="mb-1.5 block text-[13px] font-medium text-ink-700">
         {label}
         {required && (
-          <span className="ms-1 text-clay-600" aria-hidden>
+          <span className="ms-1 text-ink-400" aria-hidden>
             *
           </span>
         )}
@@ -37,7 +37,7 @@ export function FormField({ label, children, required, hint, error, className }:
 /* The canonical field look, shared with <Input>. Pages import this when
  * they render a bare <input>/<select> instead of the component. */
 export const inputClass =
-  "h-11 w-full rounded-xl border border-ink-200 bg-ink-50/70 px-3.5 text-sm text-ink-900 " +
-  "transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-ink-400 " +
-  "hover:border-ink-300 focus:border-brand-400 focus:bg-card focus:outline-none focus:ring-4 focus:ring-brand-500/12 " +
+  "h-11 w-full rounded-lg border border-ink-200 bg-card px-3.5 text-sm text-ink-900 " +
+  "transition-[border-color,box-shadow] duration-150 placeholder:text-ink-400 " +
+  "hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15 " +
   "disabled:cursor-not-allowed disabled:opacity-55";

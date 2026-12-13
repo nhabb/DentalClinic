@@ -277,7 +277,7 @@ function DentitionViewer({
 
   return (
     <div
-      className={`relative rounded-xl overflow-hidden bg-gradient-to-b from-slate-100 to-slate-200 ${className}`}
+      className={`relative rounded-lg overflow-hidden bg-ink-100 ${className}`}
       style={{ height }}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -322,7 +322,7 @@ function DentitionViewer({
       </Canvas>
 
       {/* View presets */}
-      <div className="absolute top-3 left-3 flex gap-1 rounded-lg bg-white/90 backdrop-blur p-1 shadow-sm">
+      <div className="absolute top-3 start-3 flex gap-1 rounded-lg border border-ink-200 bg-white p-1">
         {presets.map((p) => (
           <button
             key={p}
@@ -338,7 +338,7 @@ function DentitionViewer({
       </div>
 
       {/* Hover badge */}
-      <div className="absolute top-3 right-3 min-w-[120px] max-w-[260px] rounded-lg bg-white/90 backdrop-blur px-3 py-2 shadow-sm text-xs">
+      <div className="absolute top-3 end-3 min-w-[120px] max-w-[260px] rounded-lg border border-ink-200 bg-white px-3 py-2 text-xs">
         {hovered ? (
           <>
             <p className="font-bold text-gray-900 text-sm">

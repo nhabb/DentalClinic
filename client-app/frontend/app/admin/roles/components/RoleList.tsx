@@ -1,7 +1,6 @@
 "use client";
 
-import { FaLock, FaUserShield, FaUsers } from "react-icons/fa";
-import { Badge } from "@/components/ui/Badge";
+import { FaLock } from "react-icons/fa";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/lib/api/roles";
@@ -14,10 +13,20 @@ type Props = {
 
 /** The clinic's roles as a selectable list; the matrix beside it edits the selected one. */
 export function RoleList({ roles, selectedKey, onSelect }: Props) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+
+  /**
+   * "1 user", "3 users": the plural form the language asks for (Arabic has
+   * six), falling back to `other` when a language does not spell one out.
+   */
+  const counted = (base: "userCount" | "permissionCount", n: number) => {
+    const exact = `roles.${base}.${new Intl.PluralRules(language).select(n)}`;
+    const text = t(exact);
+    return (text === exact ? t(`roles.${base}.other`) : text).replace("{n}", String(n));
+  };
 
   return (
-    <ul className="space-y-1.5" aria-label={t("roles.tabRoles")}>
+    <ul className="space-y-0.5" aria-label={t("roles.tabRoles")}>
       {roles.map((role) => {
         const selected = role.key === selectedKey;
         return (
@@ -27,35 +36,17 @@ export function RoleList({ roles, selectedKey, onSelect }: Props) {
               onClick={() => onSelect(role.key)}
               aria-current={selected ? "true" : undefined}
               className={cn(
-                "flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-start transition-colors",
-                selected
-                  ? "border-brand-300 bg-brand-50"
-                  : "border-transparent hover:border-ink-200 hover:bg-ink-50",
+                "flex w-full flex-col rounded-md px-3 py-2.5 text-start transition-colors",
+                selected ? "bg-brand-50" : "hover:bg-ink-50",
               )}
             >
-              <span
-                className={cn(
-                  "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg",
-                  selected ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-500",
-                )}
-              >
-                {role.locked ? <FaLock className="text-xs" /> : <FaUserShield className="text-sm" />}
+              <span className="flex items-center gap-2">
+                <span className={cn("truncate text-sm font-medium", selected ? "text-brand-800" : "text-ink-900")}>{role.name}</span>
+                {role.locked && <FaLock className="shrink-0 text-[10px] text-ink-400" aria-label={t("roles.lockedHint")} />}
+                {role.is_system && <span className="ms-auto shrink-0 text-xs text-ink-500">{t("roles.system")}</span>}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2">
-                  <span className="truncate font-semibold text-ink-900">{role.name}</span>
-                  <Badge tone={role.is_system ? "neutral" : "brand"}>
-                    {role.is_system ? t("roles.system") : t("roles.custom")}
-                  </Badge>
-                </span>
-                <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-500">
-                  <FaUsers className="text-[10px]" />
-                  <span className="tabular-nums">{role.users_count}</span>
-                  <span>{t("roles.usersLabel")}</span>
-                  <span aria-hidden>·</span>
-                  <span className="tabular-nums">{role.permissions.length}</span>
-                  <span>{t("roles.permissionsLabel")}</span>
-                </span>
+              <span className="mt-0.5 text-xs tabular-nums text-ink-500">
+                {counted("userCount", role.users_count)} · {counted("permissionCount", role.permissions.length)}
               </span>
             </button>
           </li>

@@ -136,7 +136,7 @@ export function MoneyTimeline({
       meta={events.length === 0 ? "Nothing has happened yet" : `${events.length} events, newest first`}
     >
       {events.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
+        <div className="rounded-lg border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
           Nothing has happened on this patient yet.
         </div>
       ) : (
@@ -160,7 +160,7 @@ export function MoneyTimeline({
                     <div className="text-xs text-ink-500">{e.detail}</div>
                   </div>
                   <div className="flex items-baseline gap-3">
-                    <span className={cn("text-sm font-bold tabular-nums", style.amount)}>{e.amount}</span>
+                    <span className={cn("text-sm font-semibold tabular-nums", style.amount)}>{e.amount}</span>
                     <span className="w-[86px] shrink-0 text-end text-xs tabular-nums text-ink-500">
                       {e.at ? formatDateBeirut(e.at) : "No date"}
                     </span>

@@ -2,11 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { FaCheckCircle, FaEnvelope, FaExclamationTriangle, FaEye, FaEyeSlash, FaPaperPlane } from "react-icons/fa";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/Badge";
 import { Switch } from "@/components/ui/Switch";
 import { Modal } from "@/components/ui/Modal";
 import { cn, formatDateBeirut } from "@/lib/utils";
@@ -97,33 +95,31 @@ function EmailForm({ email, canEdit, onSaved, onCancel }: { email: EmailSettings
   };
 
   return (
-    <Card>
-      <CardHeader title="Email" subtitle="Reminders can also go by email, to the address on the patient file." />
-      <CardBody className="space-y-4">
+    <div className="space-y-6">
         {!email.uses_platform_mail && !email.configured && (
-          <p className="rounded-lg bg-honey-50 px-3 py-2 text-xs text-honey-800 ring-1 ring-inset ring-honey-200">
-            This server has no mail server of its own, so emails can only go through your own (below).
+          <p className="rounded-lg border border-honey-200 bg-honey-50 px-3 py-2 text-[13px] text-honey-800">
+            This server has no mail server of its own, so emails can only go through yours.
           </p>
         )}
         <fieldset disabled={!canEdit || saving} className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Sender name" required hint="What patients see in their inbox as the sender, for example your clinic name. No address needed here.">
+          <FormField label="Sender name" required hint="What patients see as the sender, e.g. your clinic name.">
             <input value={fromName} onChange={(e) => setFromName(e.target.value)} className={inputClass} maxLength={80} />
           </FormField>
-          <FormField label="Replies go to" hint="Optional. When a patient hits Reply, the answer lands in this mailbox. Use the address your desk reads.">
+          <FormField label="Replies go to" hint="Optional. The mailbox your desk reads.">
             <input type="email" value={replyTo} onChange={(e) => setReplyTo(e.target.value)} className={inputClass} dir="ltr" placeholder="desk@yourclinic.com" />
           </FormField>
           <div className="sm:col-span-2">
-            <Switch checked={own} onChange={setOwn} label="Send from our own mail server" description="Off: emails go through the platform's mail server with your name as the sender. On: through your Google Workspace, Outlook or hosting mail server, from your own address." />
+            <Switch checked={own} onChange={setOwn} label="Send from our own mail server" description="Off: through the platform's mail server, with your name as the sender. On: through your Google Workspace, Outlook or hosting mail server." />
           </div>
           {own && (
             <>
-              <FormField label="Sender address" required hint="The address the emails are sent from, on your provider. Patients see it next to the sender name.">
+              <FormField label="Sender address" required hint="The address emails are sent from.">
                 <input type="email" value={fromEmail} onChange={(e) => setFromEmail(e.target.value)} className={inputClass} dir="ltr" placeholder="reminders@yourclinic.com" />
               </FormField>
-              <FormField label="Mail server (SMTP host)" required hint="Your provider calls it the outgoing server or SMTP server. Gmail: smtp.gmail.com · Microsoft 365: smtp.office365.com · others: see the help below.">
+              <FormField label="Mail server (SMTP host)" required hint="Gmail: smtp.gmail.com · Microsoft 365: smtp.office365.com · others: see Help.">
                 <input value={host} onChange={(e) => setHost(e.target.value)} className={inputClass} dir="ltr" />
               </FormField>
-              <FormField label="Port" hint="The door on the server. 587 works almost everywhere; use 465 only if your provider's page says so (then switch TLS on).">
+              <FormField label="Port" hint="587 works almost everywhere. Use 465 only if your provider says so, with TLS on.">
                 <input type="number" min={1} max={65535} value={port} onChange={(e) => setPort(e.target.value)} className={cn(inputClass, "w-32")} />
               </FormField>
               <div className="flex items-end pb-1">
@@ -132,7 +128,7 @@ function EmailForm({ email, canEdit, onSaved, onCancel }: { email: EmailSettings
               <FormField label="Login" hint="Almost always your full email address.">
                 <input value={user} onChange={(e) => setUser(e.target.value)} className={inputClass} dir="ltr" autoComplete="off" />
               </FormField>
-              <FormField label="Password" hint={email.has_smtp_password ? "Saved and hidden. Leave empty to keep it." : "Gmail, Yahoo and Zoho want an app password made in your account's security page, not your sign-in password. Outlook and most hosting providers take the mailbox password."}>
+              <FormField label="Password" hint={email.has_smtp_password ? "Saved and hidden. Leave empty to keep it." : "Gmail, Yahoo and Zoho need an app password, not your sign-in password. Outlook and most hosts take the mailbox password."}>
                 <div className="relative">
                   <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} className={cn(inputClass, "pe-10")} dir="ltr" autoComplete="new-password" />
                   <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute inset-y-0 end-2 text-ink-400 hover:text-ink-700" aria-label={showPassword ? "Hide" : "Show"}>
@@ -144,14 +140,7 @@ function EmailForm({ email, canEdit, onSaved, onCancel }: { email: EmailSettings
           )}
         </fieldset>
         {error && <p className="rounded-lg border border-brick-200 bg-brick-50 px-3 py-2 text-sm text-brick-800">{error}</p>}
-        <div className="space-y-2">
-          <WhichOption platformAvailable={email.uses_platform_mail} />
-          <GmailSteps />
-          <OutlookSteps />
-          <HostingSteps />
-          <EmailTroubles />
-        </div>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-ink-200 pt-4">
           {onCancel && (
             <Button variant="outline" onClick={onCancel} disabled={saving}>
               Cancel
@@ -161,8 +150,15 @@ function EmailForm({ email, canEdit, onSaved, onCancel }: { email: EmailSettings
             {saving ? "Saving…" : "Save email sender"}
           </Button>
         </div>
-      </CardBody>
-    </Card>
+        <div>
+          <h3 className="mb-1 text-sm font-semibold text-ink-900">Help</h3>
+          <WhichOption platformAvailable={email.uses_platform_mail} />
+          <GmailSteps />
+          <OutlookSteps />
+          <HostingSteps />
+          <EmailTroubles />
+        </div>
+    </div>
   );
 }
 
@@ -208,24 +204,15 @@ function EmailPanel({ email, onChange, canEdit, canSend, onEdit }: { email: Emai
   };
 
   return (
-    <Card>
-      <CardHeader
-        title={
-          <span className="inline-flex items-center gap-2">
-            <FaEnvelope className="text-brand-700" aria-hidden /> Email
-          </span>
-        }
-        subtitle={email.uses_platform_mail ? "Through the platform's mail server, with your name as the sender." : `From ${email.from_email} through ${email.smtp_host}.`}
-      />
-      <CardBody className="space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <Badge tone={email.enabled ? "leaf" : "neutral"} dot>
-            {email.enabled ? "Email reminders on" : "Paused"}
-          </Badge>
-          {email.dry_run && <Badge tone="honey">Test mode: nothing really leaves this server</Badge>}
-          <Switch checked={email.enabled} onChange={(v) => void toggle(v)} disabled={!canEdit} label="On" size="sm" />
+    <div className="space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm text-ink-700">{email.uses_platform_mail ? "Sent through the platform's mail server, with your name as the sender." : `Sent from ${email.from_email} through ${email.smtp_host}.`}</p>
+            {email.dry_run && <p className="mt-1 text-[13px] text-honey-800">Test mode: no email leaves this server.</p>}
+          </div>
+          <Switch checked={email.enabled} onChange={(v) => void toggle(v)} disabled={!canEdit} label="Send reminder emails" size="sm" />
         </div>
-        <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+        <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[11rem_minmax(0,1fr)]">
           <dt className="text-ink-500">Sender name</dt>
           <dd className="text-ink-900">{email.from_name}</dd>
           <dt className="text-ink-500">Replies go to</dt>
@@ -233,30 +220,34 @@ function EmailPanel({ email, onChange, canEdit, canSend, onEdit }: { email: Emai
             {email.reply_to ?? "the platform default"}
           </dd>
           <dt className="text-ink-500">Last test</dt>
-          <dd className="text-ink-900">
-            {email.last_test_at ? (
-              <span className="inline-flex items-center gap-1">
-                {email.last_test_ok ? <FaCheckCircle className="text-leaf-600" aria-hidden /> : <FaExclamationTriangle className="text-brick-600" aria-hidden />}
-                {formatDateBeirut(email.last_test_at)}
-                {!email.last_test_ok && email.last_error ? ` · ${email.last_error}` : ""}
-              </span>
-            ) : (
-              "never"
-            )}
+          <dd className={cn(email.last_test_at && !email.last_test_ok ? "text-brick-800" : "text-ink-900")}>
+            {email.last_test_at
+              ? `${formatDateBeirut(email.last_test_at)} · ${email.last_test_ok ? "passed" : "failed"}${!email.last_test_ok && email.last_error ? `: ${email.last_error}` : ""}`
+              : "Never tested"}
           </dd>
         </dl>
-        <div className="rounded-xl border border-ink-200 bg-ink-50/40 p-3">
-          <p className="mb-2 text-sm font-medium text-ink-900">Send a test email</p>
+        {canEdit && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={onEdit}>
+              Edit
+            </Button>
+            <Button variant="ghost" size="sm" className="text-brick-700" onClick={() => setConfirmRemove(true)}>
+              Remove
+            </Button>
+          </div>
+        )}
+        <section className="space-y-3 border-t border-ink-200 pt-5">
+          <h3 className="text-sm font-semibold text-ink-900">Send a test email</h3>
           <div className="flex flex-wrap items-center gap-2">
-            <input type="email" value={to} onChange={(e) => setTo(e.target.value)} className={cn(inputClass, "max-w-xs")} dir="ltr" placeholder="you@yourclinic.com" disabled={!canSend || testing} />
-            <Button size="sm" onClick={() => void runTest()} disabled={!canSend || testing || !to.trim()}>
-              <FaPaperPlane className="me-2" />
+            <input type="email" value={to} onChange={(e) => setTo(e.target.value)} className={cn(inputClass, "max-w-xs")} dir="ltr" placeholder="you@yourclinic.com" disabled={!canSend || testing} aria-label="Send the test to" />
+            <Button onClick={() => void runTest()} disabled={!canSend || testing || !to.trim()}>
               {testing ? "Sending…" : "Send test"}
             </Button>
           </div>
-          {result && <p className={cn("mt-2 text-sm", result.ok ? "text-leaf-800" : "text-brick-800")}>{result.text}</p>}
-        </div>
-        <div className="space-y-2">
+          {result && <p className={cn("text-sm", result.ok ? "text-leaf-800" : "text-brick-800")}>{result.text}</p>}
+        </section>
+        <div>
+          <h3 className="mb-1 text-sm font-semibold text-ink-900">Help</h3>
           <EmailGoodToKnow />
           <EmailTroubles />
           {!email.uses_platform_mail && (
@@ -267,17 +258,6 @@ function EmailPanel({ email, onChange, canEdit, canSend, onEdit }: { email: Emai
             </>
           )}
         </div>
-        {canEdit && (
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={() => setConfirmRemove(true)}>
-              Remove
-            </Button>
-            <Button variant="outline" size="sm" onClick={onEdit}>
-              Edit
-            </Button>
-          </div>
-        )}
-      </CardBody>
       {confirmRemove && (
         <Modal isOpen onClose={() => !removing && setConfirmRemove(false)} title="Remove the email sender?" description="No more reminder emails go out. The reminders keep their channel choice and send by email again once a sender is saved." maxWidth="max-w-md"
           footer={
@@ -294,6 +274,6 @@ function EmailPanel({ email, onChange, canEdit, canSend, onEdit }: { email: Emai
           <p className="text-sm text-ink-700">The saved mail password is deleted with it.</p>
         </Modal>
       )}
-    </Card>
+    </div>
   );
 }

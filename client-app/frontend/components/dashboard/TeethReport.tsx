@@ -1,17 +1,18 @@
 "use client";
 
-import { useMemo, useState, useCallback, useRef } from "react";
+import { useMemo, useState, useCallback, useRef, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { FaTooth, FaTimes, FaUserFriends, FaCalendarAlt } from "react-icons/fa";
+import { FaTimes } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
 import type { ToothState } from "@/components/dental/ToothChart";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { OTHER, SERIES } from "@/components/dashboard/chart-kit";
 
 const ToothModel3D = dynamic(() => import("@/components/dental/ToothModel3D"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[380px] items-center justify-center rounded-xl bg-slate-100">
+    <div className="flex h-[380px] items-center justify-center rounded-md bg-ink-50">
       <LoadingSpinner />
     </div>
   ),
@@ -42,8 +43,6 @@ interface ToothAgg {
   lastDate: string;
 }
 
-const SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948"] as const;
-
 function toothName(fdi: string, t: (k: string) => string) {
   const q = Number(fdi[0]);
   const pos = Number(fdi[1]);
@@ -55,6 +54,9 @@ function toothName(fdi: string, t: (k: string) => string) {
     : pos === 7 ? t("adminDashboard.toothSecondMolar") : t("adminDashboard.toothThirdMolar");
   return `${quadrant} · ${name}`;
 }
+
+/** A small heading inside the report panel. */
+const PanelLabel = ({ children }: { children: ReactNode }) => <p className="mb-1.5 text-[13px] font-medium text-ink-700">{children}</p>;
 
 export default function TeethReport({ records }: { records: RecordRow[] }) {
   const { t, language } = useTranslation();
@@ -81,13 +83,13 @@ export default function TeethReport({ records }: { records: RecordRow[] }) {
   // mouse-leave never fires; reset the transient hover whenever the pin changes.
   const pin = useCallback((fdi: string | null) => { setPinned(fdi); clearHover(); }, [clearHover]);
 
-  /* Easy filters: what kind of work to show, and which procedure */
+  /* Filters: what kind of work to show, and which procedure */
   const [statusFilter, setStatusFilter] = useState<"all" | "treated" | "planned" | "missing">("all");
   const [procFilter, setProcFilter] = useState<string | null>(null);
   const procedureOptions = useMemo(() => {
     const c: Record<string, number> = {};
     records.forEach((r) => { if (r.tooth && r.status !== "missing") c[r.procedure] = (c[r.procedure] || 0) + 1; });
-    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([p, n]) => ({ name: p, count: n }));
+    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([p]) => p);
   }, [records]);
   const visible = useMemo(
     () =>
@@ -143,41 +145,44 @@ export default function TeethReport({ records }: { records: RecordRow[] }) {
     <ul className="space-y-1.5">
       {rows.map(([name, n]) => (
         <li key={name}>
-          <div className="mb-0.5 flex items-center justify-between gap-2 text-xs">
-            <span className="truncate text-gray-700">{name}</span>
-            <span className="tabular-nums font-medium text-gray-900">{n}</span>
+          <div className="mb-0.5 flex items-center justify-between gap-2 text-[13px]">
+            <span className="truncate text-ink-700">{name}</span>
+            <span className="tabular-nums text-ink-900">{n}</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
-            <div className="h-full rounded-full" style={{ width: `${(n / maxProc) * 100}%`, background: agg.procColor[name] ?? "#b5b4ae" }} />
+          <div className="h-1.5 w-full overflow-hidden rounded-sm bg-ink-100">
+            <div className="h-full rounded-sm" style={{ width: `${(n / maxProc) * 100}%`, background: agg.procColor[name] ?? OTHER }} />
           </div>
         </li>
       ))}
     </ul>
   );
 
+  const selectClass = "h-9 rounded-lg border border-ink-200 bg-white px-2 text-[13px] text-ink-800 focus:border-brand-500 focus:outline-none";
+
   return (
-    <section className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm">
-      <header className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold text-gray-900">{t("adminDashboard.teethReport")}</h3>
-          <p className="text-xs text-gray-500">{t("adminDashboard.teethHint")}</p>
+    <section className="min-w-0 rounded-lg border border-ink-200 bg-white p-4 sm:p-5">
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <h3 className="font-sans text-sm font-semibold tracking-normal text-ink-900">{t("adminDashboard.teethReport")}</h3>
+          <p className="mt-0.5 text-[13px] text-ink-500">{t("adminDashboard.teethHint")}</p>
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-gray-500">
-          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: "#60a5fa" }} />{t("dentalChart.treated")}</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: "#fbbf24" }} />{t("dentalChart.planned")}</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: "#cbd5e1" }} />{t("dentalChart.missing")}</span>
+        {/* Close to the model's fixed colours (three.js cannot read the theme). */}
+        <div className="flex items-center gap-3 text-xs text-ink-500">
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-brand-400" />{t("dentalChart.treated")}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-honey-400" />{t("dentalChart.planned")}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-ink-300" />{t("dentalChart.missing")}</span>
         </div>
       </header>
 
-      {/* Filter bar */}
+      {/* One row of filters: the kind of work, the procedure, a tooth */}
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="inline-flex items-center gap-0.5 rounded-xl bg-gray-100/80 p-1" role="group" aria-label={t("adminDashboard.show")}>
+        <div className="inline-flex rounded-lg border border-ink-200 bg-ink-50 p-0.5" role="group" aria-label={t("adminDashboard.show")}>
           {(
             [
               { v: "all", label: t("adminDashboard.allWork") },
-              { v: "treated", label: t("dentalChart.treated"), dot: "#60a5fa" },
-              { v: "planned", label: t("dentalChart.planned"), dot: "#fbbf24" },
-              { v: "missing", label: t("dentalChart.missing"), dot: "#cbd5e1" },
+              { v: "treated", label: t("dentalChart.treated") },
+              { v: "planned", label: t("dentalChart.planned") },
+              { v: "missing", label: t("dentalChart.missing") },
             ] as const
           ).map((o) => {
             const active = statusFilter === o.v;
@@ -188,57 +193,34 @@ export default function TeethReport({ records }: { records: RecordRow[] }) {
                 onClick={() => setStatusFilter(o.v)}
                 aria-pressed={active}
                 className={cn(
-                  "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-all",
-                  active ? "bg-white text-gray-900 shadow-sm ring-1 ring-black/5" : "text-gray-500 hover:text-gray-900",
+                  "h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium",
+                  active ? "bg-white text-ink-900 ring-1 ring-ink-200" : "text-ink-600 hover:text-ink-900",
                 )}
               >
-                {"dot" in o && <span className="h-2 w-2 rounded-full" style={{ background: o.dot }} />}
                 {o.label}
               </button>
             );
           })}
         </div>
         {procedureOptions.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t("adminDashboard.procedure")}</span>
-            {[{ name: null as string | null, count: 0 }, ...procedureOptions].map((p) => {
-              const active = procFilter === p.name;
-              return (
-                <button
-                  key={p.name ?? "__all"}
-                  type="button"
-                  onClick={() => setProcFilter(p.name)}
-                  aria-pressed={active}
-                  className={cn(
-                    "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium transition-all",
-                    active ? "border-brand/30 bg-brand/10 text-brand" : "border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900",
-                  )}
-                >
-                  {p.name === null ? t("adminDashboard.allProcedures") : p.name}
-                  {p.name !== null && <span className={cn("rounded-full px-1.5 py-px text-[11px] leading-4 tabular-nums", active ? "bg-brand/15 text-brand" : "bg-gray-100 text-gray-500")}>{p.count}</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <label className="ms-auto flex items-center gap-2 text-xs text-gray-500">
-          <FaTooth className="text-gray-300" />
-          <select
-            value={pinned ?? ""}
-            onChange={(e) => pin(e.target.value || null)}
-            className="h-8 rounded-xl border border-gray-200 bg-white px-2 text-sm text-gray-700 shadow-sm focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10"
-          >
-            <option value="">{t("adminDashboard.allTeeth")}</option>
-            {agg.ranked.map((a) => (
-              <option key={a.fdi} value={a.fdi}>{a.fdi} · {toothName(a.fdi, t)} ({a.total})</option>
+          <select value={procFilter ?? ""} onChange={(e) => setProcFilter(e.target.value || null)} aria-label={t("adminDashboard.procedure")} className={selectClass}>
+            <option value="">{t("adminDashboard.home.allProcedures")}</option>
+            {procedureOptions.map((p) => (
+              <option key={p} value={p}>{p}</option>
             ))}
           </select>
-        </label>
+        )}
+        <select value={pinned ?? ""} onChange={(e) => pin(e.target.value || null)} aria-label={t("adminDashboard.jumpToTooth")} className={cn(selectClass, "sm:ms-auto")}>
+          <option value="">{t("adminDashboard.allTeeth")}</option>
+          {agg.ranked.map((a) => (
+            <option key={a.fdi} value={a.fdi}>{a.fdi} · {toothName(a.fdi, t)} ({a.total})</option>
+          ))}
+        </select>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div
-          className="rounded-xl bg-slate-50 p-2"
+          className="rounded-md bg-ink-50 p-2"
           onPointerDown={() => { dragging.current = true; clearHover(); }}
           onPointerUp={() => { dragging.current = false; }}
           onPointerCancel={() => { dragging.current = false; }}
@@ -265,72 +247,75 @@ export default function TeethReport({ records }: { records: RecordRow[] }) {
           />
         </div>
 
-        {/* Report panel */}
-        {/* Fixed height = viewer height, so hovering never reflows the page */}
-        <aside className="flex h-[396px] flex-col overflow-y-auto rounded-xl border border-gray-100 p-4">
+        {/* Report panel. Fixed height = viewer height, so hovering never reflows the page */}
+        <aside className="flex h-[396px] flex-col overflow-y-auto rounded-md border border-ink-200 p-4">
           {current ? (
             <>
-              <div className="mb-3 flex items-start justify-between gap-2">
+              <div className="mb-4 flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-gray-400">
+                  <p className="text-[13px] text-ink-500">
                     {t("dentalChart.toothCol")} {current.fdi}
-                    <span className={cn("rounded-full px-1.5 py-px text-[10px] normal-case tracking-normal", pinned === current.fdi ? "bg-brand/10 text-brand" : "bg-gray-100 text-gray-500")}>
+                    {" · "}
+                    <span className={pinned === current.fdi ? "text-brand-700" : undefined}>
                       {pinned === current.fdi ? t("adminDashboard.pinned") : t("adminDashboard.previewClickToPin")}
                     </span>
                   </p>
-                  <p className="truncate text-sm font-semibold text-gray-900">{toothName(current.fdi, t)}</p>
+                  <p className="truncate text-sm font-semibold text-ink-900">{toothName(current.fdi, t)}</p>
                 </div>
                 {pinned === current.fdi && (
-                  <button type="button" onClick={() => pin(null)} aria-label={t("common.close")} className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700">
+                  <button type="button" onClick={() => pin(null)} aria-label={t("common.close")} className="rounded-md p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700">
                     <FaTimes className="text-xs" />
                   </button>
                 )}
               </div>
-              <div className="mb-4 grid grid-cols-3 gap-2">
-                <div className="rounded-lg bg-blue-50 px-2.5 py-2">
-                  <p className="text-[10px] uppercase tracking-wide text-blue-700/70">{t("appointments.completed")}</p>
-                  <p className="text-lg font-bold tabular-nums text-blue-700">{current.completed}</p>
-                </div>
-                <div className="rounded-lg bg-amber-50 px-2.5 py-2">
-                  <p className="text-[10px] uppercase tracking-wide text-amber-700/70">{t("dentalChart.planned")}</p>
-                  <p className="text-lg font-bold tabular-nums text-amber-700">{current.planned}</p>
-                </div>
-                <div className="rounded-lg bg-gray-50 px-2.5 py-2">
-                  <p className="text-[10px] uppercase tracking-wide text-gray-400">{t("adminDashboard.patientsWord")}</p>
-                  <p className="text-lg font-bold tabular-nums text-gray-900">{current.patients.size}</p>
-                </div>
-              </div>
+              <dl className="mb-4 grid grid-cols-3">
+                {(
+                  [
+                    [t("appointments.completed"), current.completed],
+                    [t("dentalChart.planned"), current.planned],
+                    [t("adminDashboard.home.patientsLabel"), current.patients.size],
+                  ] as const
+                ).map(([label, value], i) => (
+                  <div key={label} className={cn("min-w-0", i > 0 && "border-s border-ink-200 ps-3")}>
+                    <dt className="truncate text-xs text-ink-500">{label}</dt>
+                    <dd className="text-lg font-semibold tabular-nums text-ink-900">{value}</dd>
+                  </div>
+                ))}
+              </dl>
               {Object.keys(current.procedures).length > 0 && (
                 <div className="mb-4">
-                  <p className="mb-1.5 text-[11px] uppercase tracking-wide text-gray-400">{t("adminDashboard.procedures")}</p>
+                  <PanelLabel>{t("adminDashboard.procedures")}</PanelLabel>
                   <Bars rows={Object.entries(current.procedures).sort((x, y) => y[1] - x[1]).slice(0, 6)} />
                 </div>
               )}
-              {current.missing > 0 && <p className="mb-3 text-xs text-gray-500">{t("adminDashboard.markedMissing")}: {current.missing}</p>}
-              <div className="mt-auto space-y-1.5 text-xs text-gray-500">
-                <p className="flex items-center gap-2"><FaCalendarAlt className="text-gray-300" /> {t("adminDashboard.lastTreated")}: <span className="text-gray-900">{fmtDate(current.lastDate)}</span></p>
-                <p className="flex items-start gap-2">
-                  <FaUserFriends className="mt-0.5 text-gray-300" />
-                  <span className="min-w-0 truncate text-gray-700">{Array.from(current.patients.values()).slice(0, 4).join(", ")}{current.patients.size > 4 ? ` +${current.patients.size - 4}` : ""}</span>
-                </p>
-              </div>
+              {current.missing > 0 && <p className="mb-3 text-[13px] text-ink-500">{t("adminDashboard.markedMissing")}: {current.missing}</p>}
+              <dl className="mt-auto space-y-1 text-[13px]">
+                <div className="flex gap-2">
+                  <dt className="shrink-0 text-ink-500">{t("adminDashboard.lastTreated")}</dt>
+                  <dd className="text-ink-900">{fmtDate(current.lastDate)}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="shrink-0 text-ink-500">{t("adminDashboard.home.patientsLabel")}</dt>
+                  <dd className="min-w-0 truncate text-ink-700">
+                    {Array.from(current.patients.values()).slice(0, 4).join(", ")}
+                    {current.patients.size > 4 ? ` +${current.patients.size - 4}` : ""}
+                  </dd>
+                </div>
+              </dl>
             </>
           ) : agg.ranked.length === 0 ? (
-            <div className="m-auto text-center text-sm text-gray-400">
-              <FaTooth className="mx-auto mb-2 text-2xl text-gray-300" />
-              {t("adminDashboard.noToothData")}
-            </div>
+            <p className="m-auto text-center text-sm text-ink-500">{t("adminDashboard.noToothData")}</p>
           ) : (
             <>
-              <p className="text-[11px] uppercase tracking-wide text-gray-400">{t("adminDashboard.allTeeth")}</p>
-              <p className="text-2xl font-bold tabular-nums text-gray-900">{agg.totalTreatments}</p>
-              <p className="mb-4 text-xs text-gray-500">{t("adminDashboard.treatmentsWord")} · {agg.ranked.length} {t("adminDashboard.teethTouched")}</p>
-              <p className="mb-1.5 text-[11px] uppercase tracking-wide text-gray-400">{t("adminDashboard.procedures")}</p>
+              <p className="text-[13px] text-ink-500">{t("adminDashboard.allTeeth")}</p>
+              <p className="text-2xl font-semibold tabular-nums text-ink-900">{agg.totalTreatments}</p>
+              <p className="mb-4 text-[13px] text-ink-500">{t("adminDashboard.treatmentsWord")} · {agg.ranked.length} {t("adminDashboard.teethTouched")}</p>
+              <PanelLabel>{t("adminDashboard.procedures")}</PanelLabel>
               <div className="mb-4">
                 <Bars rows={Object.entries(agg.procedures).sort((x, y) => y[1] - x[1]).slice(0, 5)} />
               </div>
-              <p className="mb-1.5 text-[11px] uppercase tracking-wide text-gray-400">{t("adminDashboard.teethReport")} · {agg.ranked.length}</p>
-              <ul className="space-y-1">
+              <PanelLabel>{t("adminDashboard.topTeeth")}</PanelLabel>
+              <ul>
                 {agg.ranked.map((a) => (
                   <li key={a.fdi}>
                     <button
@@ -338,15 +323,11 @@ export default function TeethReport({ records }: { records: RecordRow[] }) {
                       onClick={() => pin(a.fdi)}
                       onMouseEnter={() => setHovered(a.fdi)}
                       onMouseLeave={() => setHovered(null)}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs transition hover:bg-gray-50 rtl:text-right"
+                      className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-start text-[13px] hover:bg-ink-50"
                     >
-                      <span className="w-7 shrink-0 font-bold text-brand">{a.fdi}</span>
-                      <span className="min-w-0 flex-1 truncate text-gray-700">{toothName(a.fdi, t)}</span>
-                      <span className="flex shrink-0 items-center gap-1.5">
-                        {a.completed > 0 && <span className="rounded-full bg-blue-50 px-1.5 text-[10px] font-medium tabular-nums text-blue-700">{a.completed}</span>}
-                        {a.planned > 0 && <span className="rounded-full bg-amber-50 px-1.5 text-[10px] font-medium tabular-nums text-amber-700">{a.planned}</span>}
-                        {a.missing > 0 && <span className="rounded-full bg-gray-100 px-1.5 text-[10px] font-medium tabular-nums text-gray-500">{a.missing}</span>}
-                      </span>
+                      <span className="w-7 shrink-0 font-medium tabular-nums text-ink-900">{a.fdi}</span>
+                      <span className="min-w-0 flex-1 truncate text-ink-700">{toothName(a.fdi, t)}</span>
+                      <span className="shrink-0 tabular-nums text-ink-500">{a.total > 0 ? a.total : "—"}</span>
                     </button>
                   </li>
                 ))}

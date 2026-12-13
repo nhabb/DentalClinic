@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { FaCheck, FaDesktop, FaKey, FaMoon, FaPalette, FaSun } from "react-icons/fa";
+import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { ChangePasswordModal } from "@/components/console/ChangePasswordModal";
 import { PageHeader } from "@/components/console/PageHeader";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Section } from "@/components/console/Section";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ import {
   type Theme,
 } from "@/lib/preferences";
 
-const THEME_ICON = { light: FaSun, dark: FaMoon, system: FaDesktop } as const;
+const THEME_ICON = { light: Sun, dark: Moon, system: Monitor } as const;
 const THEME_LABEL: Record<Theme, string> = { light: "Light", dark: "Dark", system: "Same as this computer" };
 const ACCENT_LABEL: Record<Accent, string> = { blue: "Blue", indigo: "Indigo", violet: "Violet", rose: "Rose", graphite: "Graphite" };
 
@@ -56,14 +56,10 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Settings"
-        subtitle="Your look of the console, light or dark with the colour you like, and your password. Only for you, on every computer you sign in on."
-      />
-      <main className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
-        <Card>
-          <CardHeader title="Mode" icon={<FaMoon />} />
-          <CardBody>
+      <PageHeader title="Settings" subtitle="Your own look of the console and your password, on every computer you sign in on." />
+      <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <div className="max-w-3xl space-y-10">
+          <Section title="Mode">
             <div role="radiogroup" aria-label="Mode" className="grid gap-3 sm:grid-cols-3">
               {THEMES.map((theme) => (
                 <ThemeOption
@@ -75,13 +71,10 @@ export default function SettingsPage() {
                 />
               ))}
             </div>
-          </CardBody>
-        </Card>
+          </Section>
 
-        <Card>
-          <CardHeader title="Accent colour" icon={<FaPalette />} />
-          <CardBody>
-            <div role="radiogroup" aria-label="Accent colour" className="flex flex-wrap gap-3">
+          <Section title="Accent colour" description="Used for the main button, links and the current page.">
+            <div role="radiogroup" aria-label="Accent colour" className="flex flex-wrap gap-2">
               {ACCENTS.map((accent) => (
                 <AccentOption
                   key={accent}
@@ -92,29 +85,26 @@ export default function SettingsPage() {
                 />
               ))}
             </div>
-            <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-ink-50 px-4 py-3">
-              <span className="text-xs text-ink-500">This is how buttons and highlights look</span>
+            <div aria-hidden className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+              <span className="text-[13px] text-ink-500">Preview</span>
               <Button size="sm" tabIndex={-1}>
                 Save changes
               </Button>
-              <Badge tone="brand">Active</Badge>
-              <span className="text-sm font-medium text-brand-700 underline-offset-2 hover:underline">Open clinic</span>
+              <Badge tone="brand">Selected</Badge>
+              <span className="font-medium text-brand-700">Open clinic</span>
             </div>
-          </CardBody>
-        </Card>
+          </Section>
 
-        <Card>
-          <CardHeader
+          <Section
             title="Password"
-            subtitle="Changing it signs you out everywhere else."
-            icon={<FaKey />}
+            description="Changing it signs you out everywhere else."
             action={
               <Button size="sm" variant="outline" onClick={() => setChangingPassword(true)}>
                 Change password
               </Button>
             }
           />
-        </Card>
+        </div>
       </main>
       <ChangePasswordModal isOpen={changingPassword} onClose={() => setChangingPassword(false)} />
     </>
@@ -141,11 +131,11 @@ function ThemeOption({
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        "group rounded-2xl border p-2 text-start transition-all",
-        selected ? "border-brand-500 ring-2 ring-brand-500/30" : "border-ink-200 hover:border-ink-300",
+        "rounded-lg border bg-card p-2 text-start transition-colors",
+        selected ? "border-brand-500 ring-1 ring-brand-500" : "border-ink-200 hover:border-ink-300",
       )}
     >
-      <span className="flex h-20 overflow-hidden rounded-xl border border-ink-200">
+      <span className="flex h-20 overflow-hidden rounded-md border border-ink-200">
         {theme === "system" ? (
           <>
             <Mock dark={false} className="w-1/2" />
@@ -155,10 +145,10 @@ function ThemeOption({
           <Mock dark={theme === "dark"} className="w-full" />
         )}
       </span>
-      <span className="mt-2 flex items-center gap-2 px-1 pb-0.5 text-sm font-medium text-ink-800">
-        <Icon className={cn("size-3.5", selected ? "text-brand-600" : "text-ink-400")} />
+      <span className="mt-2 flex items-center gap-2 px-1 pb-0.5 text-sm text-ink-800">
+        <Icon aria-hidden className="size-3.5 text-ink-400" />
         <span className="flex-1">{label}</span>
-        {selected && <FaCheck className="size-3 text-brand-600" />}
+        {selected && <Check aria-hidden className="size-3.5 text-brand-600" />}
       </span>
     </button>
   );
@@ -202,12 +192,12 @@ function AccentOption({
       aria-label={label}
       onClick={onSelect}
       className={cn(
-        "flex items-center gap-2.5 rounded-full border py-1.5 pe-3.5 ps-1.5 text-sm font-medium transition-all",
-        selected ? "border-ink-400 bg-ink-50 text-ink-900" : "border-ink-200 text-ink-600 hover:border-ink-300",
+        "flex h-9 items-center gap-2 rounded-md border bg-card pe-3 ps-2 text-sm transition-colors",
+        selected ? "border-ink-400 text-ink-900" : "border-ink-200 text-ink-600 hover:border-ink-300",
       )}
     >
-      <span className="flex size-6 items-center justify-center rounded-full text-white" style={{ background: ACCENT_SWATCH[accent] }}>
-        {selected && <FaCheck className="size-2.5" />}
+      <span className="flex size-5 items-center justify-center rounded-full text-white" style={{ background: ACCENT_SWATCH[accent] }}>
+        {selected && <Check aria-hidden className="size-3" />}
       </span>
       {label}
     </button>

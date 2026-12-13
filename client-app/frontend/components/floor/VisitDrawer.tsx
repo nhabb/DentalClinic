@@ -154,7 +154,7 @@ export function VisitDrawer({
         </ol>
 
         {open && canEdit && (
-          <div className="rounded-xl border border-ink-100 p-3">
+          <div className="rounded-lg border border-ink-100 p-3">
             {leaving ? (
               <div className="space-y-2">
                 <input

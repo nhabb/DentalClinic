@@ -81,8 +81,8 @@ export const STATUS_LABEL: Record<SubscriptionStatus, string> = {
 
 export const STATUS_TONE: Record<SubscriptionStatus, BadgeTone> = {
   free: "leaf",
-  trial: "brand",
-  trial_ended: "clay",
+  trial: "neutral",
+  trial_ended: "honey",
   active: "leaf",
   due_soon: "honey",
   overdue: "brick",

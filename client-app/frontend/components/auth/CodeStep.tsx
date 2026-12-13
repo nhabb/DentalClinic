@@ -7,7 +7,7 @@ import { useTranslation } from "@/lib/i18n";
 import { ApiError } from "@/lib/api/request";
 import { setPasswordWithCode } from "@/lib/api/password";
 import { homeFor, rememberUser } from "@/lib/auth/session";
-import { AUTH_LABEL, AuthError, AuthSubmit } from "./AuthShell";
+import { AUTH_LABEL, AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthSubmit } from "./AuthShell";
 import { PasswordFields, passwordProblem } from "./PasswordFields";
 
 const RESEND_WAIT_SECONDS = 60;
@@ -80,20 +80,18 @@ export function CodeStep({
 
   return (
     <>
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-leaf-50 ring-1 ring-leaf-200">
-        <MailCheck className="h-7 w-7 text-leaf-600" aria-hidden />
-      </span>
-      <h1 className="mt-6 font-display text-4xl font-medium tracking-tight text-ink-950">{t("auth.codeTitle")}</h1>
-      <p className="mt-3 text-[15px] leading-relaxed text-ink-600">
+      <MailCheck className="h-6 w-6 text-brand-700" aria-hidden />
+      <h1 className={`mt-4 ${AUTH_TITLE}`}>{t("auth.codeTitle")}</h1>
+      <p className={AUTH_SUBTITLE}>
         {t("auth.codeSentTo")}{" "}
         <span className="font-semibold text-ink-950" dir="ltr">
           {email}
         </span>
       </p>
-      <p className="mt-2 text-sm text-ink-400">{t("auth.checkSpam")}</p>
+      <p className="mt-2 text-sm text-ink-500">{t("auth.checkSpam")}</p>
 
       {note && (
-        <p role="status" className="mt-6 rounded-xl bg-ink-50 px-4 py-3 text-sm text-ink-700">
+        <p role="status" className="mt-6 rounded-lg bg-ink-50 px-3.5 py-3 text-sm text-ink-700">
           {note}
         </p>
       )}
@@ -114,7 +112,7 @@ export function CodeStep({
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
             placeholder="000000"
-            className="block h-14 w-full rounded-xl border border-ink-200 bg-white text-center font-mono text-2xl tracking-[0.5em] text-ink-950 placeholder:text-ink-300 transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
+            className="block h-14 w-full rounded-lg border border-ink-300 bg-white text-center font-mono text-2xl tracking-[0.5em] text-ink-950 placeholder:text-ink-300 transition-colors hover:border-ink-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
           />
         </div>
 
@@ -130,11 +128,11 @@ export function CodeStep({
           type="button"
           onClick={resend}
           disabled={wait > 0}
-          className="font-semibold text-ink-800 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-ink-400 disabled:no-underline"
+          className="font-semibold text-brand-700 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-ink-400 disabled:no-underline"
         >
           {wait > 0 ? t("auth.resendIn").replace("{n}", String(wait)) : t("auth.resend")}
         </button>
-        <button type="button" onClick={onBack} className="text-ink-500 underline-offset-4 hover:text-ink-900 hover:underline">
+        <button type="button" onClick={onBack} className="text-ink-600 underline-offset-4 hover:text-ink-900 hover:underline">
           {t("auth.otherEmail")}
         </button>
       </div>

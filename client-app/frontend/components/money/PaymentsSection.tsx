@@ -67,19 +67,19 @@ export function PaymentsSection({ receipts, prepaid, onReceive, onRefund }: Prop
       }
     >
       {receipts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
+        <div className="rounded-lg border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
           Nothing received yet. A payment pays their unpaid invoices oldest first; anything beyond
           that stays {MONEY_WORD.prepaid.toLowerCase()} for the next invoice.
         </div>
       ) : (
-        <ul className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-200">
+        <ul className="divide-y divide-ink-100 overflow-hidden rounded-lg border border-ink-200">
           {receipts.map((r) => {
             const held = r.figures?.held ?? 0;
             return (
               <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
                 <span
                   className={cn(
-                    "w-24 shrink-0 text-sm font-bold tabular-nums",
+                    "w-24 shrink-0 text-sm font-semibold tabular-nums",
                     r.kind === "refund" ? "text-brick-700" : "text-leaf-700",
                   )}
                 >

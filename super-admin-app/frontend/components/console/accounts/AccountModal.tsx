@@ -156,11 +156,11 @@ export function AccountModal({
                 checked={canRestrict && form.restrict_to_branch}
                 disabled={!canRestrict}
                 onChange={(e) => set("restrict_to_branch", e.target.checked)}
-                className="h-4 w-4 rounded border-ink-300"
+                className="size-4"
               />
               <span>
                 Restrict to the home branch
-                <span className="block text-xs text-ink-400">
+                <span className="block text-xs text-ink-500">
                   They only see that branch&apos;s appointments, stock and invoices. Not available for administrators.
                 </span>
               </span>
@@ -173,11 +173,11 @@ export function AccountModal({
             type="checkbox"
             checked={form.is_active}
             onChange={(e) => set("is_active", e.target.checked)}
-            className="h-4 w-4 rounded border-ink-300"
+            className="size-4"
           />
           <span>
             Account enabled
-            <span className="block text-xs text-ink-400">A disabled account cannot sign in; its data stays.</span>
+            <span className="block text-xs text-ink-500">A disabled account cannot sign in; its data stays.</span>
           </span>
         </label>
       </form>

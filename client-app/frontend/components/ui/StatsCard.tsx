@@ -1,87 +1,69 @@
-import { ComponentType } from "react";
+import { ComponentType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Semantic tones. Prefer these over passing raw classes. */
+/** Semantic tones. Still accepted; a figure is drawn in neutrals whatever the tone. */
 export type StatTone = "brand" | "clay" | "honey" | "leaf" | "brick" | "neutral";
 
-const TONES: Record<StatTone, { chip: string; icon: string; rail: string }> = {
-  brand:   { chip: "bg-brand-100", icon: "text-brand-700",  rail: "bg-brand-500"  },
-  clay:    { chip: "bg-clay-100",  icon: "text-clay-700",   rail: "bg-clay-500"   },
-  honey:   { chip: "bg-honey-100", icon: "text-honey-700",  rail: "bg-honey-500"  },
-  leaf:    { chip: "bg-leaf-100",  icon: "text-leaf-700",   rail: "bg-leaf-500"   },
-  brick:   { chip: "bg-brick-100", icon: "text-brick-700",  rail: "bg-brick-500"  },
-  neutral: { chip: "bg-ink-100",   icon: "text-ink-600",    rail: "bg-ink-400"    },
-};
-
 interface StatsCardProps {
-  icon: ComponentType<{ className?: string }>;
-  value: React.ReactNode;
+  /** Accepted for compatibility. A figure is a label and a number; it shows no icon. */
+  icon?: ComponentType<{ className?: string }>;
+  value: ReactNode;
   label: string;
-  /** Preferred: picks the chip, icon and accent rail colours together. */
+  /** Accepted for compatibility; colour is kept for status, not for figures. */
   tone?: StatTone;
   /** Short qualifier under the value, e.g. "vs. last month". */
   hint?: string;
   onClick?: () => void;
-  /** Legacy escape hatches — `tone` wins when both are given. */
+  /** Legacy colour hooks, accepted and ignored. */
   iconBgClass?: string;
   iconColorClass?: string;
   accentClass?: string;
+  /** Layout classes for this figure. */
+  className?: string;
 }
 
 /**
- * A single metric. The left accent rail is what makes a row of these
- * scannable: the eye picks up the colour before it reads the number.
+ * One figure of a strip: a muted label over a tabular number, with a hairline
+ * on its leading edge. A grid of them reads as one plain row of figures, and
+ * still lines up when the grid wraps to two per row on a phone, because every
+ * figure carries its own divider.
  */
-export function StatsCard({
-  icon: Icon,
-  value,
-  label,
-  tone,
-  hint,
-  onClick,
-  iconBgClass,
-  iconColorClass,
-  accentClass,
-}: StatsCardProps) {
-  const palette = tone ? TONES[tone] : undefined;
-  const chip = palette?.chip ?? iconBgClass ?? "bg-ink-100";
-  const iconColor = palette?.icon ?? iconColorClass ?? "text-ink-600";
-  const rail = palette?.rail ?? chip.replace(/-100\b/, "-400");
+export function StatsCard({ value, label, hint, onClick, className }: StatsCardProps) {
+  const body = (
+    <>
+      <span className="block text-[13px] leading-snug text-ink-500">{label}</span>
+      <span
+        className={cn(
+          "mt-1 block truncate text-xl font-semibold leading-tight tabular-nums text-ink-900 sm:text-2xl",
+          onClick && "transition-colors group-hover:text-brand-700",
+        )}
+      >
+        {value}
+      </span>
+      {hint && <span className="mt-0.5 block text-xs text-ink-500">{hint}</span>}
+    </>
+  );
 
-  const Tag = onClick ? "button" : "div";
+  const frame = cn("block w-full min-w-0 border-s border-ink-200 ps-3 text-start sm:ps-4", className);
 
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={cn("group cursor-pointer", frame)}>
+        {body}
+      </button>
+    );
+  }
+  return <div className={frame}>{body}</div>;
+}
+
+/**
+ * Figures side by side: two to a row on a phone, all in one row from a
+ * tablet up. Put StatsCards inside; each brings its own divider.
+ */
+export function FigureStrip({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <Tag
-      {...(onClick ? { type: "button" as const, onClick } : {})}
-      className={cn(
-        "group relative w-full overflow-hidden rounded-2xl bg-card p-3 text-start shadow-sm sm:p-5",
-        "border border-ink-200/80 transition-all duration-200",
-        onClick && "hover-lift cursor-pointer hover:border-brand-300",
-        accentClass,
-      )}
-    >
-      {/* Accent rail */}
-      <span aria-hidden className={cn("absolute inset-y-0 start-0 w-1", rail)} />
-
-      <div className="flex flex-col items-start gap-2 ps-1.5 sm:flex-row sm:gap-4 sm:ps-2">
-        <span
-          aria-hidden
-          className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 sm:size-11 sm:rounded-xl",
-            chip,
-            onClick && "group-hover:scale-105",
-          )}
-        >
-          <Icon className={cn("text-sm sm:text-lg", iconColor)} />
-        </span>
-        <div className="min-w-0 max-w-full">
-          <p className="truncate text-xl font-bold leading-tight tracking-tight text-ink-900 sm:text-[26px]">
-            {value}
-          </p>
-          <p className="mt-0.5 text-xs font-medium text-ink-600 sm:text-[13px]">{label}</p>
-          {hint && <p className="mt-1 text-[11px] text-ink-400">{hint}</p>}
-        </div>
-      </div>
-    </Tag>
+    <div className={cn("grid grid-cols-2 gap-x-4 gap-y-5 md:auto-cols-fr md:grid-flow-col md:grid-cols-none", className)}>
+      {children}
+    </div>
   );
 }

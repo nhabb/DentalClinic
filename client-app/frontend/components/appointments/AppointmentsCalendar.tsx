@@ -233,7 +233,7 @@ export function AppointmentsCalendar() {
           appointments: byDay.get(key) ?? [],
           label: (
             <button type="button" onClick={() => openDay(key)} className="group mx-auto block rounded-lg px-2 py-0.5 hover:bg-ink-50">
-              <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+              <span className="block text-xs font-medium text-ink-500">
                 {d.toLocaleDateString(undefined, { weekday: "short" })}
               </span>
               <span
@@ -287,7 +287,7 @@ export function AppointmentsCalendar() {
     <div className="space-y-4">
       {/* Where, when, and which. */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1 rounded-xl border border-ink-200 bg-white p-1 shadow-sm">
+        <div className="flex items-center gap-0.5 rounded-lg border border-ink-200 bg-white p-0.5">
           <button
             type="button"
             onClick={() => setAnchor((a) => stepped(view, a, -1))}
@@ -331,7 +331,7 @@ export function AppointmentsCalendar() {
               ))}
             </select>
           )}
-          <div role="tablist" aria-label="Calendar view" className="flex items-center gap-0.5 rounded-xl bg-ink-100 p-1">
+          <div role="tablist" aria-label="Calendar view" className="flex items-center gap-0.5 rounded-lg bg-ink-100 p-0.5">
             {VIEWS.map((v) => (
               <button
                 key={v.value}
@@ -340,8 +340,8 @@ export function AppointmentsCalendar() {
                 aria-selected={view === v.value}
                 onClick={() => setView(v.value)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                  view === v.value ? "bg-white text-ink-900 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                  "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                  view === v.value ? "bg-white text-ink-900 ring-1 ring-ink-200" : "text-ink-500 hover:text-ink-900",
                 )}
               >
                 {v.label}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { FaUserShield, FaPlus } from "react-icons/fa";
+import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/console/PageHeader";
 import { DataTable, type Column } from "@/components/console/DataTable";
 import { ErrorNote } from "@/components/console/ErrorNote";
@@ -41,10 +41,10 @@ export default function AdminsPage() {
       header: "Admin",
       render: (a) => (
         <span className="block min-w-0">
-          <span className="block truncate font-semibold text-ink-900">
-            {a.first_name} {a.last_name} {a.id === me?.id && <span className="text-xs font-normal text-ink-400">(you)</span>}
+          <span className="block truncate font-medium text-ink-900">
+            {a.first_name} {a.last_name} {a.id === me?.id && <span className="text-xs font-normal text-ink-500">(you)</span>}
           </span>
-          <span className="block truncate text-xs text-ink-400">{a.email}</span>
+          <span className="block truncate text-xs text-ink-500">{a.email}</span>
         </span>
       ),
     },
@@ -52,11 +52,11 @@ export default function AdminsPage() {
     { key: "since", header: "Since", render: (a) => <span className="text-ink-500">{formatDate(a.created_at)}</span> },
     {
       key: "actions",
-      header: "",
+      header: <span className="sr-only">Actions</span>,
       align: "end",
       render: (a) =>
         a.id === me?.id ? null : (
-          <Button variant={a.is_active ? "ghost" : "soft"} size="sm" onClick={() => setActive(a, !a.is_active)}>
+          <Button variant={a.is_active ? "ghost" : "outline"} size="sm" onClick={() => setActive(a, !a.is_active)}>
             {a.is_active ? "Deactivate" : "Reactivate"}
           </Button>
         ),
@@ -67,22 +67,25 @@ export default function AdminsPage() {
     <>
       <PageHeader
         title="Platform admins"
-        subtitle="People who can sign in to this console"
+        subtitle="People who can sign in to this console."
         actions={
           <Button onClick={() => setAdding(true)}>
-            <FaPlus /> Add admin
+            <Plus /> Add admin
           </Button>
         }
       />
       <main className="flex-1 space-y-4 p-4 sm:p-6 lg:p-8">
         {error && <ErrorNote message={error} />}
-        <Card>
-          {loading && !data ? (
-            <SkeletonRows rows={3} />
-          ) : (
-            <DataTable columns={columns} rows={data ?? []} rowKey={(a) => a.id} empty={<EmptyState icon={FaUserShield} title="No admins" />} />
-          )}
-        </Card>
+        {/* A failed load shows only the error, never an empty list. */}
+        {!(error && !data) && (
+          <Card>
+            {loading && !data ? (
+              <SkeletonRows rows={3} />
+            ) : (
+              <DataTable columns={columns} rows={data ?? []} rowKey={(a) => a.id} empty={<EmptyState title="No platform admins." />} />
+            )}
+          </Card>
+        )}
       </main>
       <AddAdminModal isOpen={adding} onClose={() => setAdding(false)} onCreated={reload} />
     </>
@@ -143,7 +146,7 @@ function AddAdminModal({ isOpen, onClose, onCreated }: { isOpen: boolean; onClos
         <FormField label="Email" required className="sm:col-span-2">
           <Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </FormField>
-        <FormField label="Password" required hint="At least 8 characters with upper and lower case letters and a digit" className="sm:col-span-2">
+        <FormField label="Password" required hint="At least 8 characters, with an uppercase letter, a lowercase letter and a digit." className="sm:col-span-2">
           <Input type="password" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </FormField>
       </form>

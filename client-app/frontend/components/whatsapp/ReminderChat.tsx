@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FaCheck, FaMagic, FaPaperPlane, FaUsers } from "react-icons/fa";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/FormField";
 import { errorText } from "@/lib/api/request";
@@ -18,8 +16,8 @@ import { cn } from "@/lib/utils";
  * then proposes the parts: when, who, the wording. When "who" is more than
  * the condition menu can say, it comes as a query the assistant wrote,
  * shown here as one sentence and a few plain steps with the count and the
- * first names it reaches today, never as SQL (that sits folded under
- * "technical details"). Nothing is saved by talking; the admin reads,
+ * first names it reaches today, never as SQL (the page only holds a sealed
+ * reference to the query). Nothing is saved by talking; the admin reads,
  * changes what they like, and presses Add.
  */
 
@@ -56,21 +54,20 @@ export function ReminderChat({ onProposal }: { onProposal: (draft: ChatProposal,
   };
 
   return (
-    <div className="rounded-2xl border border-brand-200 bg-brand-50/60 p-3">
-      <div className="mb-2 flex items-center gap-2">
-        <FaMagic className="text-brand-700" aria-hidden />
-        <span className="text-xs font-semibold uppercase tracking-wide text-brand-800">Tell the assistant what you want</span>
-      </div>
+    <div className="rounded-lg border border-ink-200 bg-ink-50/60 p-3">
+      <label htmlFor="reminder-wish" className="mb-2 block text-sm font-medium text-ink-900">
+        Describe the reminder
+      </label>
       {turns.length > 0 && (
         <div className="mb-2 max-h-64 space-y-2 overflow-y-auto pe-1">
           {turns.map((t, i) => (
             <div key={i} className={cn("flex", t.role === "user" ? "justify-end" : "justify-start")}>
-              <p className={cn("max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm", t.role === "user" ? "rounded-br-sm bg-brand-600 text-white" : "rounded-bl-sm bg-card text-ink-800 ring-1 ring-ink-200")}>{t.content}</p>
+              <p className={cn("max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm", t.role === "user" ? "bg-ink-200/70 text-ink-900" : "bg-card text-ink-800 ring-1 ring-ink-200")}>{t.content}</p>
             </div>
           ))}
           {busy && (
             <div className="flex justify-start">
-              <p className="rounded-2xl rounded-bl-sm bg-card px-3 py-2 text-sm text-ink-500 ring-1 ring-ink-200">Thinking…</p>
+              <p className="rounded-lg bg-card px-3 py-2 text-sm text-ink-500 ring-1 ring-ink-200">Thinking…</p>
             </div>
           )}
           <div ref={endRef} />
@@ -78,6 +75,7 @@ export function ReminderChat({ onProposal }: { onProposal: (draft: ChatProposal,
       )}
       <div className="flex items-end gap-2">
         <textarea
+          id="reminder-wish"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
@@ -88,16 +86,15 @@ export function ReminderChat({ onProposal }: { onProposal: (draft: ChatProposal,
           }}
           rows={turns.length ? 1 : 2}
           className={cn(inputClass, "resize-y")}
-          placeholder={turns.length ? "Answer, or change your mind…" : "Patients who had a root canal but no crown on that tooth, remind them on 1 December · A gift a week before their birthday, men only · Every Monday, remind the doctors to check the stock"}
+          placeholder={turns.length ? "Answer, or change your mind…" : "e.g. Patients who had a root canal but no crown on that tooth: remind them on 1 December"}
           disabled={busy}
           autoFocus
         />
         <Button size="sm" onClick={() => void send()} disabled={busy || input.trim().length < 3}>
-          <FaPaperPlane className="me-2" />
           Send
         </Button>
       </div>
-      <p className="mt-2 text-xs text-ink-500">The assistant may ask you a question first. Talking saves nothing: check the parts below, change anything, then add it.</p>
+      <p className="mt-2 text-xs text-ink-500">It may ask a question first. Nothing is saved until you press Add reminder.</p>
       {error && <p className="mt-2 rounded-lg border border-brick-200 bg-brick-50 px-3 py-2 text-xs text-brick-800">{error}</p>}
     </div>
   );
@@ -125,38 +122,32 @@ export function AudienceCard({ audience, preview, onClear }: { audience: Audienc
   }, [audience.ref, preview]);
 
   return (
-    <div className="space-y-3 rounded-2xl border border-leaf-200 bg-leaf-50/50 p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <FaUsers className="text-leaf-700" aria-hidden />
-        <span className="text-sm font-semibold text-ink-900">Who gets it</span>
-        <Badge tone="leaf">Chosen by the assistant</Badge>
+    <div className="space-y-3 rounded-lg border border-ink-200 p-3">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="text-sm font-medium text-ink-900">Chosen by the assistant</span>
         {onClear && (
-          <button type="button" onClick={onClear} className="ms-auto text-xs text-ink-500 underline-offset-2 hover:underline">
+          <button type="button" onClick={onClear} className="ms-auto text-xs font-medium text-brand-700 hover:underline">
             Use conditions instead
           </button>
         )}
       </div>
       <p className="text-sm text-ink-900">{audience.summary.charAt(0).toUpperCase() + audience.summary.slice(1)}</p>
       {audience.steps.length > 0 && (
-        <ol className="space-y-1">
+        <ol className="list-decimal space-y-1 ps-5 text-sm text-ink-700 marker:text-ink-400">
           {audience.steps.map((s, i) => (
-            <li key={i} className="flex items-start gap-2 text-sm text-ink-700">
-              <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-leaf-100 text-[11px] font-semibold text-leaf-800">{i + 1}</span>
-              <span>{s}</span>
-            </li>
+            <li key={i}>{s}</li>
           ))}
         </ol>
       )}
-      <div className="rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-ink-200">
+      <div className="border-t border-ink-100 pt-2 text-sm">
         {failed ? (
           <span className="text-brick-700">{failed}</span>
         ) : loaded ? (
           loaded.count === 0 ? (
-            <span className="text-ink-700">Matches nobody today. Patients will be reached as they start to match.</span>
+            <span className="text-ink-600">Matches nobody today; patients are reached as they start to match.</span>
           ) : (
             <span className="text-ink-800">
-              <FaCheck className="me-1 inline text-leaf-600" aria-hidden />
-              <strong>{loaded.count}</strong> patient{loaded.count === 1 ? "" : "s"} match today
+              <strong className="tabular-nums">{loaded.count}</strong> patient{loaded.count === 1 ? "" : "s"} match today
               {loaded.sample.length > 0 && (
                 <>
                   : {loaded.sample.join(", ")}

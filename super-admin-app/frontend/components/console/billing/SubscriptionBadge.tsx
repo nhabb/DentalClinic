@@ -7,7 +7,7 @@ export function SubscriptionBadge({ state, withDays = true }: { state: Subscript
   return (
     <span className="inline-flex flex-col items-start gap-0.5">
       <Badge tone={STATUS_TONE[state.status]}>{STATUS_LABEL[state.status]}</Badge>
-      {line && <span className="text-[11px] text-ink-400">{line}</span>}
+      {line && <span className="text-xs text-ink-500">{line}</span>}
     </span>
   );
 }

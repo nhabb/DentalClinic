@@ -238,29 +238,24 @@ export function RemindersPanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-600">
-          On each due day a pending expense is created and waits in <strong>To pay</strong> until it is paid.
-        </p>
-        {canCreate && (
-          <Button onClick={openNew}>
-            <FaBell /> New repeating expense
-          </Button>
-        )}
-      </div>
+      {canCreate && reminders.length > 0 && (
+        <div className="flex justify-end">
+          <Button onClick={openNew}>New repeating expense</Button>
+        </div>
+      )}
 
       {loading ? (
         <p className="text-sm text-gray-400">Loading…</p>
       ) : reminders.length === 0 ? (
         <EmptyState
           icon={FaBell}
-          title="No repeating expenses"
-          description="Add rent, salaries or subscriptions once; the system adds them to To pay on their day."
+          title="No repeating expenses yet."
+          action={canCreate ? <Button onClick={openNew}>New repeating expense</Button> : undefined}
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
+        <div className="overflow-hidden rounded-lg border border-ink-200 bg-white">
           <table className="table-cards w-full text-sm">
-            <thead className="bg-gray-50/80 text-[11px] uppercase tracking-wide text-gray-500">
+            <thead className="bg-ink-50/80 text-xs text-ink-500">
               <tr>
                 <th className="px-4 py-3 text-start">Expense</th>
                 <th className="px-4 py-3 text-start">Repeats</th>

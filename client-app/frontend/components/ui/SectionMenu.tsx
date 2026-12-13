@@ -15,8 +15,8 @@ export interface MenuItem<T extends string> {
 
 /**
  * A menu of sections drawn like the Settings menu: a column beside the
- * section on a wide screen (grouped under small headings), a scrolling row of
- * chips above it on a phone. One section shows at a time.
+ * section on a wide screen (grouped under small headings), a scrolling row
+ * above it on a phone. One section shows at a time.
  */
 export function SectionMenu<T extends string>({
   label,
@@ -41,7 +41,7 @@ export function SectionMenu<T extends string>({
     <>
       {/* Phone: one scrolling row. */}
       <nav aria-label={label} className="-mx-4 overflow-x-auto px-4 md:hidden">
-        <ul className="flex w-max gap-2 pb-1">
+        <ul className="flex w-max gap-1 pb-1">
           {items.map((item) => {
             const active = item.id === current;
             return (
@@ -51,13 +51,12 @@ export function SectionMenu<T extends string>({
                   aria-current={active ? "page" : undefined}
                   onClick={() => onChange(item.id)}
                   className={cn(
-                    "flex items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
-                    active ? "border-brand-200 bg-brand-50 text-brand-700" : "border-ink-200 bg-white text-ink-600 hover:bg-ink-50",
+                    "flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                    active ? "bg-brand-50 text-brand-700" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
                   )}
                 >
-                  <item.icon className="size-3.5 shrink-0" />
                   {item.label}
-                  {countOf(item) !== null && <span className="text-xs tabular-nums opacity-70">{countOf(item)}</span>}
+                  {countOf(item) !== null && <span className="text-xs tabular-nums text-ink-500">{countOf(item)}</span>}
                 </button>
               </li>
             );
@@ -70,10 +69,8 @@ export function SectionMenu<T extends string>({
         <div className="sticky top-0 flex flex-col gap-5">
           {groups.map((g, gi) => (
             <div key={g.name ?? gi}>
-              {g.name && (
-                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-400">{g.name}</p>
-              )}
-              <ul className="flex flex-col gap-0.5">
+              {g.name && <p className="mb-1 px-2.5 text-xs font-medium text-ink-500">{g.name}</p>}
+              <ul className="flex flex-col gap-px">
                 {g.items.map((item) => {
                   const active = item.id === current;
                   return (
@@ -83,21 +80,16 @@ export function SectionMenu<T extends string>({
                         aria-current={active ? "page" : undefined}
                         onClick={() => onChange(item.id)}
                         className={cn(
-                          "group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm font-medium transition-colors",
-                          active ? "bg-brand-50 text-brand-700" : "text-ink-600 hover:bg-ink-50 hover:text-ink-900",
+                          "group flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-start text-sm transition-colors",
+                          active ? "bg-brand-50 font-medium text-brand-700" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
                         )}
                       >
                         <item.icon
-                          className={cn("size-4 shrink-0", active ? "text-brand-600" : "text-ink-400 group-hover:text-ink-500")}
+                          className={cn("size-3.5 shrink-0", active ? "text-brand-600" : "text-ink-400 group-hover:text-ink-500")}
                         />
                         <span className="flex-1">{item.label}</span>
                         {countOf(item) !== null && (
-                          <span
-                            className={cn(
-                              "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
-                              active ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-500",
-                            )}
-                          >
+                          <span className={cn("text-xs tabular-nums", active ? "text-brand-700" : "text-ink-500")}>
                             {countOf(item)}
                           </span>
                         )}

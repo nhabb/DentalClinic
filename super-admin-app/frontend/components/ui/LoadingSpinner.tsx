@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Full-area loading state. `label` is announced to screen readers. */
+/** Full-area loading state. `label` is announced to screen readers and shown beside the spinner. */
 export function LoadingSpinner({
   label = "Loading",
   className,
@@ -12,13 +12,10 @@ export function LoadingSpinner({
     <div
       role="status"
       aria-live="polite"
-      className={cn("flex h-64 flex-col items-center justify-center gap-3", className)}
+      className={cn("flex h-40 items-center justify-center gap-2.5 text-[13px] text-ink-500", className)}
     >
-      <span className="relative flex size-10 items-center justify-center">
-        <span className="absolute inset-0 rounded-full border-[3px] border-brand-100" />
-        <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-transparent border-t-brand-600" />
-      </span>
-      <span className="text-xs font-medium text-ink-500">{label}</span>
+      <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-ink-200 border-t-ink-500" />
+      {label}
     </div>
   );
 }

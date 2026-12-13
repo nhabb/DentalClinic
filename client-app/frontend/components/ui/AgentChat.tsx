@@ -1,8 +1,10 @@
 "use client";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { apiFetch } from "@/lib/api/client";
 import { FaRobot, FaTimes, FaPaperPlane, FaTrash } from "react-icons/fa";
+import { apiFetch } from "@/lib/api/client";
+import { useTranslation } from "@/lib/i18n";
 import { useDraggableSpot } from "@/components/ui/useDraggableSpot";
+import { Spinner } from "@/components/ui/spinner";
 
 interface Message {
   role: "user" | "assistant";
@@ -14,6 +16,16 @@ interface Props {
   doctorId?: number;   // identifies whose conversation to load; the API keys it by the token
 }
 
+/** Size of the floating button, in pixels (its classes say size-10). */
+const LAUNCHER_SIZE = 48;
+
+const SUGGESTION_KEYS = [
+  "agentChat.suggestToday",
+  "agentChat.suggestLowStock",
+  "agentChat.suggestPatients",
+  "agentChat.suggestUpcoming",
+] as const;
+
 function MarkdownText({ text }: { text: string }) {
   // Minimal markdown: bold, bullet lists, line breaks
   const lines = text.split("\n");
@@ -23,7 +35,7 @@ function MarkdownText({ text }: { text: string }) {
         if (line.startsWith("- ") || line.startsWith("• ")) {
           return (
             <div key={i} className="flex gap-1.5">
-              <span className="mt-1 text-[8px]">●</span>
+              <span aria-hidden className="text-ink-400">•</span>
               <span>{renderInline(line.slice(2))}</span>
             </div>
           );
@@ -39,7 +51,7 @@ function renderInline(text: string) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((p, i) =>
     p.startsWith("**") && p.endsWith("**")
-      ? <strong key={i}>{p.slice(2, -2)}</strong>
+      ? <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>
       : <span key={i}>{p}</span>
   );
 }
@@ -51,13 +63,14 @@ function renderInline(text: string) {
  * browser, so another person signing in on the same page starts from theirs.
  */
 export default function AgentChat({ doctorName = "Doctor", doctorId }: Props) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   // The button floats where it was last dragged to, out of the way of whatever is under it.
-  const button = useDraggableSpot("bs_assistant_spot", 48, () => setOpen((v) => !v));
+  const button = useDraggableSpot("bs_assistant_spot", LAUNCHER_SIZE, () => setOpen((v) => !v));
 
   useEffect(() => {
     if (open) bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -95,9 +108,9 @@ export default function AgentChat({ doctorName = "Doctor", doctorId }: Props) {
         body: JSON.stringify({ message: text }),
       });
       const data = await res.json();
-      setMessages((prev) => [...prev, { role: "assistant", content: data.reply ?? "No response." }]);
+      setMessages((prev) => [...prev, { role: "assistant", content: data.reply ?? t("agentChat.noResponse") }]);
     } catch {
-      setMessages((prev) => [...prev, { role: "assistant", content: "Sorry, something went wrong. Please try again." }]);
+      setMessages((prev) => [...prev, { role: "assistant", content: t("agentChat.failed") }]);
     } finally {
       setLoading(false);
     }
@@ -120,66 +133,67 @@ export default function AgentChat({ doctorName = "Doctor", doctorId }: Props) {
     <>
       {/* Floating button: above a phone's bottom bar, and draggable anywhere (a tap opens the chat) */}
       <button
+        type="button"
         {...button.handlers}
         style={button.style}
         className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 w-12 h-12 touch-none select-none lg:bottom-6 lg:right-6 bg-accent-blue-600 hover:bg-accent-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-colors"
-        title="Clinic AI Assistant: tap to open, drag to move"
-        aria-label="Clinic AI Assistant"
+        title={t("agentChat.launcherHint")}
+        aria-label={t("agentChat.title")}
+        aria-expanded={open}
       >
-        {open ? <FaTimes size={18} /> : <FaRobot size={20} />}
+        {open ? <FaTimes aria-hidden size={18} /> : <FaRobot aria-hidden size={20} />}
       </button>
 
       {/* Chat panel */}
       {open && (
-        <div className="fixed inset-x-3 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 max-h-[calc(100dvh-11rem)] sm:inset-x-auto sm:right-6 sm:w-[380px] lg:bottom-24 lg:max-h-[600px] flex flex-col bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
+        <div
+          role="dialog"
+          aria-label={t("agentChat.title")}
+          className="fixed inset-x-3 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 flex max-h-[calc(100dvh-11rem)] flex-col overflow-hidden rounded-lg border border-ink-200 bg-card shadow-xl sm:inset-x-auto sm:right-6 sm:w-[380px] lg:bottom-20 lg:max-h-[600px]"
+        >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 bg-accent-blue-600 text-white">
-            <div className="flex items-center gap-2">
-              <FaRobot size={16} />
-              <div>
-                <p className="text-sm font-semibold leading-none">Clinic AI Assistant</p>
-                <p className="text-[11px] text-accent-blue-100 mt-0.5">Powered by ChatGPT</p>
-              </div>
+          <div className="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-2.5">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink-900">{t("agentChat.title")}</p>
+              <p className="text-xs text-ink-500">{t("agentChat.poweredBy")}</p>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <button
+                type="button"
                 onClick={clearConversation}
-                className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-                title="Clear conversation"
+                className="rounded-md p-2 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700"
+                title={t("agentChat.clear")}
+                aria-label={t("agentChat.clear")}
               >
-                <FaTrash size={12} />
+                <FaTrash aria-hidden size={12} />
               </button>
               {/* The floating button may sit under the panel once dragged, so the panel closes itself. */}
               <button
+                type="button"
                 onClick={() => setOpen(false)}
-                className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-                title="Close"
-                aria-label="Close the assistant"
+                className="rounded-md p-2 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700"
+                title={t("agentChat.close")}
+                aria-label={t("agentChat.close")}
               >
-                <FaTimes size={13} />
+                <FaTimes aria-hidden size={13} />
               </button>
             </div>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[300px] max-h-[450px] bg-gray-50">
+          <div className="min-h-[300px] max-h-[450px] flex-1 space-y-3 overflow-y-auto p-4">
             {messages.length === 0 && (
-              <div className="text-center py-8">
-                <FaRobot size={32} className="text-gray-300 mx-auto mb-3" />
-                <p className="text-sm text-gray-500 font-medium">How can I help you today?</p>
-                <div className="mt-4 space-y-2">
-                  {[
-                    "Show today's appointments",
-                    "Which inventory items are low on stock?",
-                    "List all patients",
-                    "Show upcoming appointments",
-                  ].map((s) => (
+              <div className="py-4">
+                <p className="text-sm text-ink-700">{t("agentChat.empty")}</p>
+                <div className="mt-3 space-y-1">
+                  {SUGGESTION_KEYS.map((key) => (
                     <button
-                      key={s}
-                      onClick={() => { setInput(s); }}
-                      className="block w-full text-left text-xs text-accent-blue-700 bg-accent-blue-50 hover:bg-accent-blue-100 px-3 py-2 rounded-lg transition-colors"
+                      key={key}
+                      type="button"
+                      onClick={() => { setInput(t(key)); }}
+                      className="block w-full rounded-md border border-ink-200 px-3 py-2 text-start text-[13px] text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-900"
                     >
-                      {s}
+                      {t(key)}
                     </button>
                   ))}
                 </div>
@@ -188,17 +202,12 @@ export default function AgentChat({ doctorName = "Doctor", doctorId }: Props) {
 
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                {m.role === "assistant" && (
-                  <div className="w-6 h-6 rounded-full bg-accent-blue-600 flex items-center justify-center mr-2 flex-shrink-0 mt-0.5">
-                    <FaRobot size={10} className="text-white" />
-                  </div>
-                )}
                 <div
-                  className={`max-w-[85%] px-3 py-2 rounded-2xl text-sm leading-relaxed
-                    ${m.role === "user"
-                      ? "bg-accent-blue-600 text-white rounded-br-sm"
-                      : "bg-white text-gray-800 border border-gray-100 shadow-sm rounded-bl-sm"
-                    }`}
+                  className={
+                    m.role === "user"
+                      ? "max-w-[85%] rounded-lg bg-ink-100 px-3 py-2 text-sm leading-relaxed text-ink-900"
+                      : "max-w-[92%] text-sm leading-relaxed text-ink-800"
+                  }
                 >
                   {m.role === "assistant" ? <MarkdownText text={m.content} /> : m.content}
                 </div>
@@ -206,44 +215,39 @@ export default function AgentChat({ doctorName = "Doctor", doctorId }: Props) {
             ))}
 
             {loading && (
-              <div className="flex justify-start">
-                <div className="w-6 h-6 rounded-full bg-accent-blue-600 flex items-center justify-center mr-2 flex-shrink-0">
-                  <FaRobot size={10} className="text-white" />
-                </div>
-                <div className="bg-white border border-gray-100 shadow-sm px-4 py-3 rounded-2xl rounded-bl-sm">
-                  <div className="flex gap-1 items-center">
-                    <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                    <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                    <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
-                  </div>
-                </div>
+              <div role="status" aria-label={t("common.loading")} className="py-1 text-ink-400">
+                <Spinner aria-hidden />
               </div>
             )}
             <div ref={bottomRef} />
           </div>
 
           {/* Input */}
-          <div className="p-3 border-t border-gray-100 bg-white">
-            <div className="flex gap-2 items-end">
+          <div className="border-t border-ink-200 p-3">
+            <div className="flex items-end gap-2">
               <textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKey}
-                placeholder="Ask anything..."
+                placeholder={t("agentChat.placeholder")}
+                aria-label={t("agentChat.placeholder")}
                 rows={1}
-                className="flex-1 resize-none text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent-blue-500/20 focus:border-accent-blue-500 max-h-28 overflow-y-auto"
+                className="max-h-28 flex-1 resize-none overflow-y-auto rounded-lg border border-ink-200 bg-card px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
                 style={{ lineHeight: "1.5" }}
               />
               <button
+                type="button"
                 onClick={sendMessage}
                 disabled={!input.trim() || loading}
-                className="p-2.5 bg-accent-blue-600 hover:bg-accent-blue-700 disabled:bg-gray-200 text-white rounded-xl transition-colors flex-shrink-0"
+                aria-label={t("agentChat.send")}
+                title={t("agentChat.send")}
+                className="flex-shrink-0 rounded-lg bg-primary p-2.5 text-primary-foreground transition-colors hover:bg-brand-700 disabled:bg-ink-200 disabled:text-ink-500"
               >
-                <FaPaperPlane size={14} />
+                <FaPaperPlane aria-hidden size={14} className="rtl:-scale-x-100" />
               </button>
             </div>
-            <p className="text-[10px] text-gray-400 mt-1.5 text-center">
-              {doctorName} · Your conversation is private to your account
+            <p className="mt-1.5 text-center text-xs text-ink-400">
+              {doctorName} · {t("agentChat.private")}
             </p>
           </div>
         </div>

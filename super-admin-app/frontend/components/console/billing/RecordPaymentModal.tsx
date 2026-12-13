@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FormField } from "@/components/ui/FormField";
+import { FormField, inputClass } from "@/components/ui/FormField";
 import { ErrorNote } from "@/components/console/ErrorNote";
 import { ApiError, post } from "@/lib/api";
 import { formatDate } from "@/lib/format";
@@ -19,9 +19,6 @@ import {
   type PaymentMethod,
   type Plan,
 } from "@/lib/billing";
-
-const SELECT =
-  "h-10 w-full rounded-xl border border-ink-300 bg-card px-3 text-sm text-ink-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20";
 
 /**
  * Money received from a clinic (bank transfer, Whish, OMT, cash). The paid-until
@@ -135,8 +132,8 @@ export function RecordPaymentModal({
       maxWidth="max-w-xl"
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-ink-600">
-            Paid until becomes <span className="font-semibold text-ink-900">{formatDate(newPaidUntil)}</span>
+          <p className="text-[13px] text-ink-600">
+            Paid until becomes <span className="font-medium tabular-nums text-ink-900">{formatDate(newPaidUntil)}</span>
           </p>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onClose}>
@@ -151,7 +148,7 @@ export function RecordPaymentModal({
     >
       <form id="payment-form" onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {subscription.is_free && (
-          <p className="rounded-xl bg-honey-50 px-3 py-2 text-xs text-honey-800 sm:col-span-2">
+          <p className="rounded-md bg-honey-50 px-3 py-2 text-[13px] text-honey-800 sm:col-span-2">
             {clinicName} is a free clinic. Recording a payment makes it a paying clinic from today.
           </p>
         )}
@@ -161,7 +158,7 @@ export function RecordPaymentModal({
           </div>
         )}
         <FormField label="Plan" className="sm:col-span-2" hint={offered.length ? undefined : "No plans yet: add one on the Billing page, or record the amount without a plan."}>
-          <select value={planId} onChange={(e) => choosePlan(e.target.value)} className={SELECT}>
+          <select value={planId} onChange={(e) => choosePlan(e.target.value)} className={inputClass}>
             <option value="">No plan</option>
             {offered.map((p) => (
               <option key={p.id} value={p.id}>
@@ -177,7 +174,7 @@ export function RecordPaymentModal({
           <Input value={currency} onChange={(e) => setCurrency(e.target.value)} maxLength={3} />
         </FormField>
         <FormField label="Paid by" required>
-          <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={SELECT}>
+          <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={inputClass}>
             {MANUAL_METHODS.map((m) => (
               <option key={m} value={m}>
                 {METHOD_LABEL[m]}

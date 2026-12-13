@@ -18,7 +18,7 @@ import { labelsByKey, useClinicList, useTreatmentNames } from "@/lib/useClinicLi
 import { PatientSourceFields } from "@/components/patients/PatientSourceFields";
 import type { Plan } from "@/components/billing/quote-doc";
 import AdminSidebar from "@/components/ui/AdminSidebar";
-import { StatsCard } from "@/components/ui/StatsCard";
+
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Avatar } from "@/components/ui/Avatar";
 import { getStoredPhoto } from "@/lib/profilePhoto";
@@ -26,7 +26,6 @@ import { cn } from "@/lib/utils";
 import { ListToolbar, toolbarSelectClass, toolbarIconButtonClass, toolbarSegmentWrapClass } from "@/components/ui/ListToolbar";
 import { AdminPageHeader } from "@/components/ui/AdminPageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Drawer } from "@/components/ui/Drawer";
 import { Modal } from "@/components/ui/Modal";
 import { BulkActionBar } from "@/components/ui/BulkActionBar";
 import { useImportExport } from "@/components/ui/useImportExport";
@@ -48,7 +47,6 @@ import {
   FaUsers,
   FaPhone,
   FaEnvelope,
-  FaMapMarkerAlt,
   FaCalendarPlus,
   FaTimes,
   FaAllergies,
@@ -113,6 +111,13 @@ interface Patient {
   whatsappOptOut: boolean;
   /** The patient asked for no reminder emails. */
   emailOptOut: boolean;
+  /** The rest of the file, shown in full on the Info tab. */
+  street?: string;
+  city?: string;
+  governate?: string;
+  gender?: string;
+  insurancePolicy?: string;
+  currentMedications?: string;
   photoUrl?: string;
   /** Account was created by staff and the patient has not chosen a password yet. */
   mustSetPassword: boolean;
@@ -174,7 +179,7 @@ function FieldGroup({
 }) {
   return (
     <div className="space-y-3 border-t border-gray-100 pt-4">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <h3 className="text-xs font-medium text-ink-500">
         {title}
       </h3>
       {children}
@@ -411,9 +416,56 @@ function mapPatientRow(
     sourceDetail: p.source_detail || "",
     whatsappOptOut: p.whatsapp_opt_out === true,
     emailOptOut: p.email_opt_out === true,
+    street: userEmbed?.address || user?.address || "",
+    city: p.city || "",
+    governate: p.governate || "",
+    gender: userEmbed?.gender || user?.gender || "",
+    insurancePolicy: p.insurance_policy || "",
+    currentMedications: p.current_medications || "",
     photoUrl: userEmbed?.avatar_url || user?.avatar_url || getStoredPhoto(userEmbed?.email || user?.email || ""),
     mustSetPassword: userEmbed?.must_set_password === true || user?.must_set_password === true,
   };
+}
+
+/** One part of the patient file: a heading over its fields. */
+function FileSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="min-w-0">
+      <h3 className="border-b border-ink-200 pb-2 text-sm font-semibold text-ink-900">{title}</h3>
+      <dl className="divide-y divide-ink-100">{children}</dl>
+    </section>
+  );
+}
+
+/**
+ * One field of the file. An empty one shows a dash, so what is missing is
+ * visible; `block` puts a long text (notes, medications) under its label.
+ */
+function FileRow({ label, value, ltr, block }: { label: string; value?: React.ReactNode; ltr?: boolean; block?: boolean }) {
+  const empty = value === undefined || value === null || value === "";
+  const shown = (
+    <dd
+      dir={ltr && !empty ? "ltr" : undefined}
+      className={cn(
+        "min-w-0 break-words font-medium",
+        block ? "mt-1 whitespace-pre-line" : "text-end",
+        empty ? "text-ink-400" : "text-ink-900",
+      )}
+    >
+      {empty ? "—" : value}
+    </dd>
+  );
+  return block ? (
+    <div className="py-2 text-sm">
+      <dt className="text-ink-500">{label}</dt>
+      {shown}
+    </div>
+  ) : (
+    <div className="flex items-baseline justify-between gap-4 py-2 text-sm">
+      <dt className="shrink-0 text-ink-500">{label}</dt>
+      {shown}
+    </div>
+  );
 }
 
 export default function PatientsPage() {
@@ -429,7 +481,8 @@ export default function PatientsPage() {
   const [statusFilter, setStatusFilter] = useState<
     "all" | "active" | "inactive"
   >("all");
-  const [patientsView, setPatientsView] = useState<"grid" | "list">("grid");
+  // A front desk scans a table fastest; the cards stay one click away.
+  const [patientsView, setPatientsView] = useState<"grid" | "list">("list");
   // A source key, "none" for patients with none recorded, "" for all.
   const [sourceFilter, setSourceFilter] = useState("");
   const patientSources = useClinicList("patient-sources", { includeHidden: true });
@@ -454,6 +507,19 @@ export default function PatientsPage() {
   });
   const patients = list.rows;
   const fetchPatients = list.reload;
+
+  // Escape closes the patient file, but only when it is on top: a dialog opened over it closes first.
+  useEffect(() => {
+    if (!showPatientModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelectorAll('[role="dialog"]').length > 1) return;
+      setShowPatientModal(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showPatientModal]);
+
   useEffect(() => {
     const v = safeStorage.getItem("patientsView");
     if (v === "list" || v === "grid") setPatientsView(v);
@@ -517,7 +583,6 @@ export default function PatientsPage() {
 
   // Add patient state
   const [showAddPatientModal, setShowAddPatientModal] = useState(false);
-  const [quickViewPatient, setQuickViewPatient] = useState<Patient | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [newPatient, setNewPatient] = useState(emptyNewPatient);
   const [addPatientSaving, setAddPatientSaving] = useState(false);
@@ -754,8 +819,6 @@ export default function PatientsPage() {
       toast.error("Failed to delete patient.");
     }
   };
-
-  const openPatientQuickView = (patient: Patient) => setQuickViewPatient(patient);
 
   const toggleSelect = (id: number) => {
     setSelectedIds((prev) => {
@@ -1349,8 +1412,8 @@ export default function PatientsPage() {
   const clearPatientFilters = () => { setSearchQuery(""); setStatusFilter("all"); setSourceFilter(""); };
   const sourceCounts = list.counts?.source ?? {};
   const statusBadgeClass = (active: boolean) =>
-    cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset",
-      active ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-gray-50 text-gray-500 ring-gray-200");
+    cn("inline-flex items-center whitespace-nowrap rounded-md px-1.5 text-xs font-medium leading-5",
+      active ? "bg-leaf-50 text-leaf-800" : "bg-ink-100 text-ink-600");
 
   const openPatientDetails = (patient: Patient) => {
     setSelectedPatient(patient);
@@ -1419,7 +1482,6 @@ export default function PatientsPage() {
       <div className="flex-1 flex flex-col min-w-0">
         <AdminPageHeader
           title={t("patients.patients")}
-          subtitle={`${currentUser ? `${currentUser.firstName} ${currentUser.lastName}'s` : t("common.manage")} ${t("patients.patientRecords")}`}
           data={exportAllPatients}
           filename="patients"
           onImport={async (rows) => {
@@ -1446,7 +1508,7 @@ export default function PatientsPage() {
           }}
           onAdd={can("patients:create") ? handleOpenAddPatient : undefined}
           addLabel={t("patients.addPatient")}
-          actions={[{ key: "analytics", label: "View analytics", icon: <FaUsers />, href: "/admin/patients/analytics" }]}
+          actions={[{ key: "analytics", label: t("patients.viewAnalytics"), icon: <FaUsers />, href: "/admin/patients/analytics" }]}
         />
 
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
@@ -1454,13 +1516,6 @@ export default function PatientsPage() {
             <LoadingSpinner />
           ) : (
             <>
-              {/* Stats */}
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 md:gap-6 mb-6 md:mb-8">
-                <StatsCard icon={FaUsers} iconBgClass="bg-blue-100" iconColorClass="text-blue-600" value={totalPatients} label={t("patients.totalPatients")} />
-                <StatsCard icon={FaCheckCircle} iconBgClass="bg-green-100" iconColorClass="text-green-600" value={activePatients} label={t("patients.activePatients")} />
-                <StatsCard icon={FaCalendarAlt} iconBgClass="bg-purple-100" iconColorClass="text-purple-600" value={totalVisits} label={t("patients.totalVisits")} />
-              </div>
-
               <ListToolbar
                 search={{ value: searchQuery, onChange: setSearchQuery, placeholder: t("patients.searchPlaceholder") }}
                 shown={list.total}
@@ -1477,15 +1532,15 @@ export default function PatientsPage() {
                     onChange: (v) => setStatusFilter(v as "all" | "active" | "inactive"),
                     options: [
                       { value: "all", label: t("patients.all"), count: statusCounts.all },
-                      { value: "active", label: t("patients.active"), count: statusCounts.active, dot: "bg-emerald-500" },
-                      { value: "inactive", label: t("patients.inactive"), count: statusCounts.inactive, dot: "bg-gray-400" },
+                      { value: "active", label: t("patients.active"), count: statusCounts.active },
+                      { value: "inactive", label: t("patients.inactive"), count: statusCounts.inactive },
                     ],
                   },
                 ]}
                 trailing={
                   <>
-                    <label className="flex items-center gap-2 text-sm text-gray-500">
-                      <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-wide text-gray-400">From</span>
+                    <label className="flex items-center gap-2 text-sm text-ink-500">
+                      <span className="hidden sm:inline text-[13px] text-ink-500">From</span>
                       <select
                         value={sourceFilter}
                         onChange={(e) => setSourceFilter(e.target.value)}
@@ -1504,8 +1559,8 @@ export default function PatientsPage() {
                         <option value="none">Not asked{sourceCounts.none ? ` (${sourceCounts.none})` : ""}</option>
                       </select>
                     </label>
-                    <label className="flex items-center gap-2 text-sm text-gray-500">
-                      <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t("patients.sortBy")}</span>
+                    <label className="flex items-center gap-2 text-sm text-ink-500">
+                      <span className="hidden sm:inline text-[13px] text-ink-500">{t("patients.sortBy")}</span>
                       <select
                         value={patientsSort}
                         onChange={(e) => setPatientsSort(e.target.value as "name" | "recent" | "visits")}
@@ -1517,11 +1572,11 @@ export default function PatientsPage() {
                       </select>
                     </label>
                     <div className={toolbarSegmentWrapClass} role="group" aria-label={t("patients.view")}>
-                      <button type="button" onClick={() => changeView("grid")} aria-pressed={patientsView === "grid"} title={t("patients.gridView")} className={toolbarIconButtonClass(patientsView === "grid")}>
-                        <FaThLarge className="text-sm" />
-                      </button>
                       <button type="button" onClick={() => changeView("list")} aria-pressed={patientsView === "list"} title={t("patients.listView")} className={toolbarIconButtonClass(patientsView === "list")}>
                         <FaList className="text-sm" />
+                      </button>
+                      <button type="button" onClick={() => changeView("grid")} aria-pressed={patientsView === "grid"} title={t("patients.gridView")} className={toolbarIconButtonClass(patientsView === "grid")}>
+                        <FaThLarge className="text-sm" />
                       </button>
                     </div>
                   </>
@@ -1529,25 +1584,24 @@ export default function PatientsPage() {
               />
 
               {filteredPatients.length === 0 ? (
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100">
+                <div className="rounded-lg border border-ink-200 bg-card">
                   <EmptyState
                     icon={FaUsers}
-                    title={t("patients.noPatientsFound")}
-                    description={t("patients.noPatientsDesc")}
+                    title={hasPatientFilters ? t("patients.noPatientsMatch") : t("patients.noPatientsYet")}
+                    action={
+                      hasPatientFilters ? (
+                        <Button variant="outline" onClick={clearPatientFilters}>{t("common.clearFilters")}</Button>
+                      ) : can("patients:create") ? (
+                        <Button onClick={handleOpenAddPatient}>{t("patients.addPatient")}</Button>
+                      ) : undefined
+                    }
                   />
-                  {hasPatientFilters && (
-                    <div className="-mt-6 pb-10 text-center">
-                      <button type="button" onClick={clearPatientFilters} className="text-sm font-medium text-brand hover:underline">
-                        {t("common.clearFilters")}
-                      </button>
-                    </div>
-                  )}
                 </div>
               ) : patientsView === "grid" ? (
                 /* Patient cards: compact, so a screen shows a dozen or more. Only
                    what is unusual stands out: an inactive file, a patient with
                    no visit yet. "Active" is the normal state and says nothing. */
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 stagger">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                   {filteredPatients.map((patient) => {
                     const age = calculateAge(patient.dateOfBirth);
                     const isActive = patient.status === "active";
@@ -1560,7 +1614,7 @@ export default function PatientsPage() {
                         onClick={() => openPatientDetails(patient)}
                         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPatientDetails(patient); } }}
                         className={cn(
-                          "group flex cursor-pointer flex-col rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
+                          "group flex cursor-pointer flex-col rounded-lg border border-ink-200 bg-white p-4 transition-colors hover:border-ink-300 hover:bg-ink-50/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
                           !isActive && "opacity-70",
                         )}
                       >
@@ -1604,7 +1658,7 @@ export default function PatientsPage() {
                               {t("patients.lastVisit")} <span className="font-medium text-gray-800">{formatDate(patient.lastVisit)}</span>
                             </span>
                           ) : (
-                            <span className="rounded-full bg-leaf-50 px-2 py-0.5 font-medium text-leaf-700">{t("patients.noVisitsYet")}</span>
+                            <span className="text-ink-500">{t("patients.noVisitsYet")}</span>
                           )}
                           <span className="flex shrink-0 items-center gap-1.5 text-gray-500">
                             {patient.totalVisits > 0 && (
@@ -1613,7 +1667,7 @@ export default function PatientsPage() {
                                 {patient.totalVisits === 1 ? t("patients.visit") : t("patients.visits").toLowerCase()}
                               </span>
                             )}
-                            <FaChevronRight className="text-[10px] text-gray-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand rtl:rotate-180" />
+                            <FaChevronRight className="text-[10px] text-ink-300 group-hover:text-ink-500 rtl:rotate-180" />
                           </span>
                         </div>
                       </div>
@@ -1622,7 +1676,7 @@ export default function PatientsPage() {
                 </div>
               ) : (
                 /* Patient list */
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="overflow-hidden rounded-lg border border-ink-200 bg-card">
                   <div className="overflow-x-auto">
                     <table className="table-cards w-full table-fixed">
                       <colgroup>
@@ -1633,9 +1687,9 @@ export default function PatientsPage() {
                         <col className="w-[8%]" />
                         <col className="w-[8%]" />
                       </colgroup>
-                      <thead className="bg-gray-50/80 border-b border-gray-200">
+                      <thead className="border-b border-ink-200 bg-ink-50/80">
                         <tr>
-                          <th className="py-3 pl-5 pr-2">
+                          <th className="py-2.5 ps-5 pe-2">
                             <input
                               type="checkbox"
                               aria-label="Select all"
@@ -1644,27 +1698,33 @@ export default function PatientsPage() {
                               className="size-4 rounded border-gray-300 accent-accent-blue-500"
                             />
                           </th>
-                          <th className="py-3 px-5 text-start text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("patients.patients")}</th>
-                          <th className="py-3 px-5 text-start text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("patients.contact")}</th>
-                          <th className="py-3 px-5 text-start text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("patients.lastVisit")}</th>
-                          <th className="py-3 px-5 text-center text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("patients.visits")}</th>
-                          <th className="py-3 px-5"><span className="sr-only">{t("patients.view")}</span></th>
+                          <th className="py-2.5 px-5 text-start text-xs font-medium text-ink-500">{t("patients.patients")}</th>
+                          <th className="py-2.5 px-5 text-start text-xs font-medium text-ink-500">{t("patients.contact")}</th>
+                          <th className="py-2.5 px-5 text-start text-xs font-medium text-ink-500">{t("patients.lastVisit")}</th>
+                          <th className="py-2.5 px-5 text-center text-xs font-medium text-ink-500">{t("patients.visits")}</th>
+                          <th className="py-2.5 px-5"><span className="sr-only">{t("patients.view")}</span></th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-100 stagger">
+                      <tbody className="divide-y divide-ink-100">
                         {filteredPatients.map((patient) => {
                           const age = calculateAge(patient.dateOfBirth);
                           const isActive = patient.status === "active";
                           return (
                             <tr
                               key={patient.id}
-                              onClick={() => openPatientQuickView(patient)}
+                              tabIndex={0}
+                              aria-label={patient.name}
+                              onClick={() => openPatientDetails(patient)}
+                              onKeyDown={(e) => {
+                                if (e.target !== e.currentTarget) return;
+                                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPatientDetails(patient); }
+                              }}
                               className={cn(
-                                "group cursor-pointer transition-colors hover:bg-gray-50/80",
-                                selectedIds.has(patient.id) && "bg-accent-blue-50/40 hover:bg-accent-blue-50/60",
+                                "group cursor-pointer transition-colors hover:bg-ink-50 focus-visible:bg-ink-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-400",
+                                selectedIds.has(patient.id) && "bg-brand-50/50 hover:bg-brand-50/70",
                               )}
                             >
-                              <td className="py-3 pl-5 pr-2" onClick={(e) => e.stopPropagation()}>
+                              <td className="py-2.5 ps-5 pe-2" onClick={(e) => e.stopPropagation()}>
                                 <input
                                   type="checkbox"
                                   aria-label={`Select ${patient.name}`}
@@ -1673,12 +1733,12 @@ export default function PatientsPage() {
                                   className="size-4 rounded border-gray-300 accent-accent-blue-500"
                                 />
                               </td>
-                              <td className="py-3 px-5">
+                              <td className="py-2.5 px-5">
                                 <div className="flex items-center gap-3 min-w-0">
-                                  <Avatar name={patient.name} size="md" src={patient.photoUrl} />
+                                  <Avatar name={patient.name} size="sm" src={patient.photoUrl} />
                                   <div className="min-w-0">
                                     <p className="flex items-center gap-1.5">
-                                      <span className={cn("truncate font-semibold", isActive ? "text-gray-900" : "text-gray-500")}>{patient.name}</span>
+                                      <span className={cn("truncate text-sm font-medium", isActive ? "text-ink-900" : "text-ink-500")}>{patient.name}</span>
                                       {patient.mustSetPassword && (
                                         <span title={t("patients.noPortalAccess")} className="shrink-0 text-gray-300">
                                           <FaUserClock className="text-[11px]" aria-label={t("patients.noPortalAccess")} />
@@ -1694,22 +1754,20 @@ export default function PatientsPage() {
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-3 px-5">
-                                <p className="text-sm text-gray-700 truncate" dir="ltr">{patient.phone || <span className="text-gray-300">—</span>}</p>
-                                <p className="text-xs text-gray-500 truncate">{patient.email}</p>
+                              <td className="py-2.5 px-5">
+                                <p className="text-sm text-ink-700 truncate" dir="ltr">{patient.phone || <span className="text-ink-300">—</span>}</p>
+                                <p className="text-xs text-ink-500 truncate">{patient.email}</p>
                               </td>
-                              <td className="py-3 px-5 text-sm">
+                              <td className="py-2.5 px-5 text-sm tabular-nums">
                                 {patient.lastVisit ? (
-                                  <span className="text-gray-700">{formatDate(patient.lastVisit)}</span>
+                                  <span className="text-ink-700">{formatDate(patient.lastVisit)}</span>
                                 ) : (
-                                  <span className="rounded-full bg-leaf-50 px-2 py-0.5 text-xs font-medium text-leaf-700">{t("patients.noVisitsYet")}</span>
+                                  <span className="text-ink-500">{t("patients.noVisitsYet")}</span>
                                 )}
                               </td>
-                              <td className="py-3 px-5 text-center text-sm font-semibold text-gray-900 tabular-nums">{patient.totalVisits}</td>
-                              <td className="py-3 px-5 text-end">
-                                <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-brand opacity-0 transition-opacity group-hover:opacity-100">
-                                  {t("patients.view")} <FaChevronRight className="text-[10px] rtl:rotate-180" />
-                                </span>
+                              <td className="py-2.5 px-5 text-center text-sm text-ink-900 tabular-nums">{patient.totalVisits}</td>
+                              <td className="py-2.5 px-5 text-end">
+                                <FaChevronRight aria-hidden className="inline text-[10px] text-ink-300 group-hover:text-ink-500 rtl:rotate-180" />
                               </td>
                             </tr>
                           );
@@ -1727,34 +1785,30 @@ export default function PatientsPage() {
 
       {/* Patient Details Modal */}
       {showPatientModal && selectedPatient && (
-        // The file fills the screen (a phone's whole screen), at one height whichever tab is open.
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 sm:p-3 animate-fade-in">
-          <div className="bg-white sm:rounded-2xl shadow-2xl w-full max-w-[1600px] h-full sm:h-[calc(100vh-1.5rem)] overflow-hidden flex flex-col animate-scale-in">
+        // The file takes the whole screen, at one height whichever tab is open.
+        <div className="fixed inset-0 z-50 flex bg-white" role="dialog" aria-modal="true" aria-label={selectedPatient.name}>
+          <div className="flex h-full w-full flex-col overflow-hidden bg-white">
             {/* Modal Header: identity row, then an actions row that wraps cleanly */}
-            <div className="border-b border-gray-100">
+            <div className="border-b border-ink-200">
               <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-5 flex items-start justify-between gap-3 sm:gap-4">
                 <div className="flex items-center gap-4 min-w-0">
                   <span className="sm:hidden"><Avatar name={selectedPatient.name} size="lg" src={selectedPatient.photoUrl} /></span>
                   <span className="hidden sm:block"><Avatar name={selectedPatient.name} size="xl" src={selectedPatient.photoUrl} /></span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-2xl font-bold text-gray-900 leading-tight truncate">
+                      <h2 className="text-xl font-semibold text-ink-900 leading-tight truncate">
                         {selectedPatient.name}
                       </h2>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          selectedPatient.status === "active" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
-                        }`}
-                      >
+                      <span className={statusBadgeClass(selectedPatient.status === "active")}>
                         {selectedPatient.status === "active" ? t("patients.active") : t("patients.inactive")}
                       </span>
                       {selectedPatient.mustSetPassword && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">
-                          <FaClock className="text-[10px]" /> {t("patients.noPortalAccess")}
+                        <span className="inline-flex items-center whitespace-nowrap rounded-md bg-honey-50 px-1.5 text-xs font-medium leading-5 text-honey-800">
+                          {t("patients.noPortalAccess")}
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-sm text-gray-500 truncate">
+                    <p className="mt-1 text-sm text-ink-500 truncate">
                       {t("patients.patientSince")} {formatDate(selectedPatient.registeredDate)}
                       {calculateAge(selectedPatient.dateOfBirth) !== null && (
                         <> · {calculateAge(selectedPatient.dateOfBirth)} {t("patients.yearsOld")}</>
@@ -1776,7 +1830,7 @@ export default function PatientsPage() {
               {(() => {
                 const missing = [
                   !selectedPatient.dateOfBirth && "date of birth",
-                  !selectedPatient.address && "address",
+                  !selectedPatient.address && !selectedPatient.street && "address",
                   !selectedPatient.emergencyName && !selectedPatient.emergencyPhone && "emergency contact",
                 ].filter(Boolean) as string[];
                 if (missing.length < 2) return null;
@@ -1860,21 +1914,21 @@ export default function PatientsPage() {
             </div>
 
             {/* Tabs */}
-            <div className="flex overflow-x-auto border-b border-gray-100 px-2 sm:px-6 [scrollbar-width:none]">
+            <div className="flex overflow-x-auto border-b border-ink-200 px-2 sm:px-6 [scrollbar-width:none]">
               {(["info", "appointments", "treatments", "chart", "documents"] as const).map((tab) => (
                 <button
                   key={tab}
                   onClick={() => handleTabChange(tab)}
-                  className={`shrink-0 whitespace-nowrap px-3 py-3 sm:px-5 sm:py-4 font-medium transition-colors relative text-sm ${
-                    activeTab === tab ? "text-brand" : "text-gray-500 hover:text-gray-700"
+                  className={`shrink-0 whitespace-nowrap px-3 py-3 sm:px-4 font-medium transition-colors relative text-sm ${
+                    activeTab === tab ? "text-ink-900" : "text-ink-500 hover:text-ink-800"
                   }`}
                 >
-                  {tab === "info" && <><FaIdCard className="inline mr-2" />{t("patients.info")}</>}
-                  {tab === "appointments" && <><FaCalendarAlt className="inline mr-2" />{t("appointments.appointments")}</>}
-                  {tab === "treatments" && <><FaNotesMedical className="inline mr-2" />{t("patients.treatmentsTab")}</>}
-                  {tab === "chart" && <><FaTooth className="inline mr-2" />{t("dentalChart.tab")}</>}
-                  {tab === "documents" && <><FaFileAlt className="inline mr-2" />Documents</>}
-                  {activeTab === tab && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand" />}
+                  {tab === "info" && t("patients.info")}
+                  {tab === "appointments" && t("appointments.appointments")}
+                  {tab === "treatments" && t("patients.treatmentsTab")}
+                  {tab === "chart" && t("dentalChart.tab")}
+                  {tab === "documents" && t("patients.documentsTab")}
+                  {activeTab === tab && <div className="absolute bottom-0 inset-x-0 h-0.5 bg-brand-600" />}
                 </button>
               ))}
             </div>
@@ -1882,188 +1936,128 @@ export default function PatientsPage() {
             {/* Modal Content */}
             <div className="flex-1 overflow-auto p-3 sm:p-6">
               {/* Info Tab */}
-              {activeTab === "info" && (
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div className="space-y-6">
-                    <div className="bg-gray-50 rounded-xl p-4">
-                      <h3 className="font-semibold text-gray-900 mb-4">
-                        {t("patients.contactInformation")}
-                      </h3>
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-3">
-                          <FaPhone className="text-brand" />
-                          <span className="text-gray-700">
-                            {selectedPatient.phone}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <FaEnvelope className="text-brand" />
-                          <span className="text-gray-700">
-                            {selectedPatient.email}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <FaMapMarkerAlt className="text-brand" />
-                          <span className="text-gray-700">
-                            {selectedPatient.address}
-                          </span>
-                        </div>
-                        {selectedPatient.workPhone && (
-                          <div className="flex items-center gap-3">
-                            <FaPhone className="text-gray-400" />
-                            <span className="text-gray-700">
-                              {selectedPatient.workPhone}
-                              <span className="ml-2 text-xs text-gray-400">work</span>
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Who to call if something happens in the chair. */}
-                    {(selectedPatient.emergencyName || selectedPatient.emergency2Name) && (
-                      <div className="rounded-xl border border-red-100 bg-red-50/60 p-4">
-                        <h3 className="mb-3 font-semibold text-gray-900">
-                          In an emergency, call
-                        </h3>
-                        <div className="space-y-2 text-sm">
-                          {[
-                            {
-                              name: selectedPatient.emergencyName,
-                              phone: selectedPatient.emergencyPhone,
-                              rel: selectedPatient.emergencyRelationship,
-                            },
-                            {
-                              name: selectedPatient.emergency2Name,
-                              phone: selectedPatient.emergency2Phone,
-                              rel: selectedPatient.emergency2Relationship,
-                            },
-                          ]
-                            .filter((c) => c.name || c.phone)
-                            .map((c, i) => (
-                              <div key={i} className="flex flex-wrap items-baseline gap-2">
-                                <span className="font-medium text-gray-900">{c.name || "—"}</span>
-                                {c.rel && <span className="text-xs text-gray-500">({c.rel})</span>}
-                                <span className="ml-auto font-mono text-gray-700">{c.phone || "—"}</span>
-                              </div>
-                            ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="bg-gray-50 rounded-xl p-4">
-                      <h3 className="font-semibold text-gray-900 mb-4">
-                        {t("patients.personalDetails")}
-                      </h3>
-                      <div className="space-y-3">
-                        <div className="flex justify-between">
-                          <span className="text-gray-500">{t("patients.dateOfBirth")}</span>
-                          <span className="font-medium text-gray-900">
-                            {formatDate(selectedPatient.dateOfBirth)}
-                            {calculateAge(selectedPatient.dateOfBirth) !== null && ` (${calculateAge(selectedPatient.dateOfBirth)} years)`}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-500">{t("patients.bloodType")}</span>
-                          <span className="font-medium text-gray-900">
-                            {selectedPatient.bloodType}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-500">{t("patients.insurance")}</span>
-                          <span className="font-medium text-gray-900">
-                            {selectedPatient.insurance}
-                          </span>
-                        </div>
-                        {/* Only what the clinic actually recorded. */}
-                        {(
-                          [
-                            ["Occupation", selectedPatient.occupation],
-                            ["Employer", selectedPatient.employer],
-                            [
-                              "Marital status",
-                              MARITAL_STATUSES.find((m) => m.value === selectedPatient.maritalStatus)?.label,
-                            ],
-                            [
-                              "Found us through",
-                              selectedPatient.source
-                                ? [sourceLabel(selectedPatient.source), selectedPatient.sourceDetail].filter(Boolean).join(" · ")
-                                : selectedPatient.sourceDetail || undefined,
-                            ],
-                            ["Nationality", selectedPatient.nationality],
-                            ["National ID", selectedPatient.nationalId],
-                            [
-                              "Speaks",
-                              PATIENT_LANGUAGES.find((l) => l.value === selectedPatient.preferredLanguage)?.label,
-                            ],
-                            ["WhatsApp", selectedPatient.whatsappOptOut ? t("patients.whatsappOff") : selectedPatient.phone ? t("patients.whatsappOn") : undefined],
-                            ["Email", selectedPatient.emailOptOut ? t("patients.emailOff") : selectedPatient.email ? t("patients.emailOn") : undefined],
-                          ] as [string, string | undefined][]
-                        )
-                          .filter(([, value]) => !!value)
-                          .map(([label, value]) => (
-                            <div key={label} className="flex justify-between">
-                              <span className="text-gray-500">{label}</span>
-                              <span className="font-medium text-gray-900">{value}</span>
-                            </div>
-                          ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-6">
-                    <div className="bg-red-50 rounded-xl p-4">
-                      <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                        <FaAllergies className="text-red-500" /> {t("patients.allergies")}
-                      </h3>
-                      {selectedPatient.allergies.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {selectedPatient.allergies.map((allergy) => (
-                            <span
-                              key={allergy}
-                              className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm font-medium"
-                            >
-                              {allergy}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-gray-500">{t("patients.noKnownAllergies")}</p>
+              {/* The whole file: every field, a dash where nothing is recorded yet. */}
+              {activeTab === "info" && (() => {
+                const p = selectedPatient;
+                const age = calculateAge(p.dateOfBirth);
+                const gender =
+                  p.gender === "male" ? t("patients.male")
+                  : p.gender === "female" ? t("patients.female")
+                  : p.gender ? t("patients.otherGender")
+                  : "";
+                const contactValue = (c: { name: string; phone: string; rel: string }) =>
+                  c.name || c.phone ? (
+                    <span>
+                      {c.name || "—"}
+                      {c.rel && <span className="font-normal text-ink-500"> · {c.rel}</span>}
+                      {c.phone && (
+                        <span className="block font-normal tabular-nums text-ink-700" dir="ltr">
+                          {c.phone}
+                        </span>
                       )}
-                    </div>
+                    </span>
+                  ) : (
+                    ""
+                  );
+                return (
+                  <div className="grid gap-x-10 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+                    <FileSection title={t("patients.contactInformation")}>
+                      <FileRow label={t("patients.phone")} value={p.phone} ltr />
+                      <FileRow label={t("patients.file.workPhone")} value={p.workPhone} ltr />
+                      <FileRow label={t("patients.email")} value={p.email} ltr />
+                      <FileRow label={t("patients.address")} value={p.street} />
+                      <FileRow label={t("patients.file.city")} value={p.city} />
+                      <FileRow label={t("patients.file.governate")} value={p.governate} />
+                    </FileSection>
 
-                    <div className="bg-blue-50 rounded-xl p-4">
-                      <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                        <FaNotesMedical className="text-blue-500" /> {t("patients.notesSection")}
-                      </h3>
-                      <p className="text-gray-700">
-                        {selectedPatient.notes || t("patients.noNotes")}
-                      </p>
-                    </div>
+                    <FileSection title={t("patients.personalDetails")}>
+                      <FileRow
+                        label={t("patients.dateOfBirth")}
+                        value={p.dateOfBirth ? `${formatDate(p.dateOfBirth)}${age !== null ? ` (${age} ${t("patients.yearsOld")})` : ""}` : ""}
+                      />
+                      <FileRow label={t("patients.gender")} value={gender} />
+                      <FileRow
+                        label={t("patients.file.maritalStatus")}
+                        value={MARITAL_STATUSES.find((m) => m.value === p.maritalStatus)?.label}
+                      />
+                      <FileRow label={t("patients.file.nationality")} value={p.nationality} />
+                      <FileRow label={t("patients.file.nationalId")} value={p.nationalId} ltr />
+                      <FileRow
+                        label={t("patients.file.speaks")}
+                        value={PATIENT_LANGUAGES.find((l) => l.value === p.preferredLanguage)?.label}
+                      />
+                      <FileRow label={t("patients.file.occupation")} value={p.occupation} />
+                      <FileRow label={t("patients.file.employer")} value={p.employer} />
+                    </FileSection>
 
-                    <div className="bg-green-50 rounded-xl p-4">
-                      <h3 className="font-semibold text-gray-900 mb-4">
-                        {t("patients.statistics")}
-                      </h3>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="text-center p-3 bg-white rounded-lg">
-                          <p className="text-2xl font-bold text-gray-900">
-                            {selectedPatient.totalVisits}
-                          </p>
-                          <p className="text-xs text-gray-500">{t("patients.totalVisits")}</p>
-                        </div>
-                      </div>
-                    </div>
+                    <FileSection title={t("patients.file.medical")}>
+                      <FileRow label={t("patients.bloodType")} value={p.bloodType} />
+                      <FileRow
+                        label={t("patients.allergies")}
+                        value={
+                          p.allergies.length > 0 ? (
+                            <span className="inline-flex flex-wrap justify-end gap-1.5">
+                              {p.allergies.map((allergy) => (
+                                <span key={allergy} className="rounded-md bg-brick-50 px-2 py-0.5 text-brick-800">
+                                  {allergy}
+                                </span>
+                              ))}
+                            </span>
+                          ) : (
+                            ""
+                          )
+                        }
+                      />
+                      <FileRow label={t("patients.file.medications")} value={p.currentMedications} block />
+                      <FileRow label={t("patients.notesSection")} value={p.notes} block />
+                    </FileSection>
+
+                    <FileSection title={t("patients.file.emergency")}>
+                      <FileRow
+                        label={t("patients.file.firstContact")}
+                        value={contactValue({ name: p.emergencyName, phone: p.emergencyPhone, rel: p.emergencyRelationship })}
+                      />
+                      <FileRow
+                        label={t("patients.file.secondContact")}
+                        value={contactValue({ name: p.emergency2Name, phone: p.emergency2Phone, rel: p.emergency2Relationship })}
+                      />
+                    </FileSection>
+
+                    <FileSection title={t("patients.insurance")}>
+                      <FileRow label={t("patients.file.insurer")} value={p.insurance} />
+                      <FileRow label={t("patients.file.policyNumber")} value={p.insurancePolicy} ltr />
+                    </FileSection>
+
+                    <FileSection title={t("patients.file.atClinic")}>
+                      <FileRow label={t("patients.patientSince")} value={p.registeredDate ? formatDate(p.registeredDate) : ""} />
+                      <FileRow
+                        label={t("patients.file.foundUs")}
+                        value={[p.source ? sourceLabel(p.source) : "", p.sourceDetail].filter(Boolean).join(" · ")}
+                      />
+                      <FileRow label={t("patients.totalVisits")} value={String(p.totalVisits)} />
+                      <FileRow label={t("patients.lastVisit")} value={p.lastVisit ? formatDate(p.lastVisit) : ""} />
+                      <FileRow
+                        label={t("patients.whatsappMessages")}
+                        value={p.whatsappOptOut ? t("patients.whatsappOff") : p.phone ? t("patients.whatsappOn") : ""}
+                      />
+                      <FileRow
+                        label={t("patients.emailReminders")}
+                        value={p.emailOptOut ? t("patients.emailOff") : p.email ? t("patients.emailOn") : ""}
+                      />
+                      <FileRow
+                        label={t("patients.file.portal")}
+                        value={p.mustSetPassword ? t("patients.noPortalAccess") : t("patients.file.passwordSet")}
+                      />
+                    </FileSection>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Appointments Tab */}
               {activeTab === "appointments" && patientHistory && (
                 <div className="space-y-3">
                   {can("appointments:create") && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-gray-200 px-4 py-3">
-                      <p className="text-sm text-gray-500">{t("patients.appointmentsHint")}</p>
+                    <div className="flex justify-end">
                       <Button size="sm" variant="outline" className="whitespace-nowrap" onClick={() => setAddingAppointment(true)}>
                         <FaCalendarPlus className="mr-2 rtl:mr-0 rtl:ml-2" /> {t("patients.addAppointment")}
                       </Button>
@@ -2071,25 +2065,22 @@ export default function PatientsPage() {
                   )}
                   {patientHistory.appointments.length > 0 ? (
                     patientHistory.appointments.map((apt, index) => (
-                      <div key={index} className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 p-4">
+                      <div key={index} className="flex items-center justify-between gap-3 border-b border-ink-100 px-1 py-3 last:border-b-0">
                         <div className="flex min-w-0 items-center gap-4">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white shadow-sm">
-                            <FaCalendarAlt className={apt.status === "completed" ? "text-leaf-600" : "text-brand"} />
-                          </div>
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-gray-900">{apt.type || t("patients.appointment")}</p>
-                            <p className="text-sm text-gray-500">
+                            <p className="truncate text-sm font-medium text-ink-900">{apt.type || t("patients.appointment")}</p>
+                            <p className="text-sm text-ink-500">
                               {[formatDate(apt.date), apt.time, apt.doctor].filter(Boolean).join(" · ")}
                             </p>
                           </div>
                         </div>
-                        <span className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-medium", APPOINTMENT_STATUS_TONE[apt.status] ?? "bg-gray-100 text-gray-600")}>
+                        <span className={cn("shrink-0 rounded-md px-1.5 text-xs font-medium leading-5", APPOINTMENT_STATUS_TONE[apt.status] ?? "bg-gray-100 text-gray-600")}>
                           {APPOINTMENT_STATUS_TONE[apt.status] ? t(`patients.appointmentStatus.${apt.status}`) : apt.status}
                         </span>
                       </div>
                     ))
                   ) : (
-                    <div className="py-8 text-center text-gray-500">{t("patients.noAppointmentsFound")}</div>
+                    <p className="py-8 text-center text-sm text-ink-500">{t("patients.noAppointmentsFound")}</p>
                   )}
                 </div>
               )}
@@ -2105,14 +2096,11 @@ export default function PatientsPage() {
                         data-treatment-row
                         onClick={() => openTreatmentInChart(treatment)}
                         title={t("patients.openInChart")}
-                        className="group w-full flex items-center justify-between gap-4 p-4 bg-gray-50 rounded-xl text-start rtl:text-right border border-transparent transition-all hover:bg-white hover:border-brand/30 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                        className="group w-full flex items-center justify-between gap-4 rounded-lg border-b border-ink-100 px-2 py-3 text-start transition-colors hover:bg-ink-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
                       >
                         <div className="flex items-center gap-4 min-w-0">
-                          <div className="w-12 h-12 shrink-0 bg-purple-100 rounded-lg flex items-center justify-center transition-colors group-hover:bg-brand/10">
-                            <FaTooth className="text-purple-600 transition-colors group-hover:text-brand" />
-                          </div>
                           <div className="min-w-0">
-                            <p className="font-semibold text-gray-900 truncate">
+                            <p className="text-sm font-medium text-ink-900 truncate">
                               {treatment.treatment}
                             </p>
                             <p className="text-sm text-gray-500 truncate">
@@ -2156,7 +2144,7 @@ export default function PatientsPage() {
                                   type="button"
                                   onClick={() => setChartView(v)}
                                   className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                                    chartView === v ? "bg-brand text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"
+                                    chartView === v ? "bg-brand text-white" : "text-gray-600 hover:bg-gray-100"
                                   }`}
                                 >
                                   {v === "3d" ? t("dentalChart.view3d") : t("dentalChart.view2d")}
@@ -2291,7 +2279,7 @@ export default function PatientsPage() {
                           </div>
 
                           {workItems.length > 0 && (
-                            <div className="border border-brand/30 bg-blue-50/40 rounded-xl p-4 space-y-3">
+                            <div className="border border-ink-200 bg-ink-50/50 rounded-lg p-4 space-y-3">
                               <h3 className="font-semibold text-gray-900">
                                 {t("dentalChart.pendingWork")} ({workItems.length})
                               </h3>
@@ -2690,12 +2678,12 @@ export default function PatientsPage() {
       {/* Back to planned: one record, signed with the user's password */}
       {reopenTarget && (
         <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4 animate-fade-in"
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4"
           onClick={(e) => { if (e.target === e.currentTarget && reopeningRecordId === null) setReopenTarget(null); }}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-scale-in">
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-md">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-900">{t("dentalChart.reopenTitle")}</h2>
+              <h2 className="text-lg font-semibold text-ink-900">{t("dentalChart.reopenTitle")}</h2>
               <button onClick={() => setReopenTarget(null)} className="p-2 hover:bg-gray-100 rounded-lg" disabled={reopeningRecordId !== null}>
                 <FaTimes className="text-gray-500" />
               </button>
@@ -2758,12 +2746,12 @@ export default function PatientsPage() {
       {/* Complete Planned Work Modal */}
       {showCompleteModal && (
         <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4 animate-fade-in"
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4"
           onClick={(e) => { if (e.target === e.currentTarget && !completing) setShowCompleteModal(false); }}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg animate-scale-in">
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-lg">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-900">
+              <h2 className="text-lg font-semibold text-ink-900">
                 {t("dentalChart.completeTitle")}
               </h2>
               <button onClick={() => setShowCompleteModal(false)} className="p-2 hover:bg-gray-100 rounded-lg" disabled={completing}>
@@ -2834,12 +2822,12 @@ export default function PatientsPage() {
       {/* Password Setup Link Modal */}
       {inviteResult && (
         <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4 animate-fade-in"
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4"
           onClick={(e) => { if (e.target === e.currentTarget) setInviteResult(null); }}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg animate-scale-in">
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-lg">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-900">{t("patients.setupLink")}</h2>
+              <h2 className="text-lg font-semibold text-ink-900">{t("patients.setupLink")}</h2>
               <button onClick={() => setInviteResult(null)} className="p-2 hover:bg-gray-100 rounded-lg">
                 <FaTimes className="text-gray-500" />
               </button>
@@ -2890,12 +2878,12 @@ export default function PatientsPage() {
       {/* Add Patient Modal */}
       {showAddPatientModal && (
         <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4 animate-fade-in"
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4"
           onClick={(e) => { if (e.target === e.currentTarget && !addPatientSaving) setShowAddPatientModal(false); }}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl animate-scale-in">
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-2xl">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-900">{t("patients.addNewPatient")}</h2>
+              <h2 className="text-lg font-semibold text-ink-900">{t("patients.addNewPatient")}</h2>
               <button
                 onClick={() => setShowAddPatientModal(false)}
                 className="p-2 hover:bg-gray-100 rounded-lg"
@@ -3183,10 +3171,10 @@ export default function PatientsPage() {
 
       {/* Edit Patient Modal */}
       {showEditPatientModal && selectedPatient && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4 animate-fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg animate-scale-in">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-lg">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-900">Edit Patient</h2>
+              <h2 className="text-lg font-semibold text-ink-900">Edit Patient</h2>
               <button
                 onClick={() => setShowEditPatientModal(false)}
                 className="p-2 hover:bg-gray-100 rounded-lg"
@@ -3417,8 +3405,8 @@ export default function PatientsPage() {
 
       {/* Document Preview Modal */}
       {previewDoc && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[70] p-4 animate-fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col animate-scale-in">
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[70] p-4">
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
             <div className="p-4 border-b border-gray-100 flex items-center justify-between">
               <p className="font-semibold text-gray-900 truncate">{previewDoc.file_name || "Document"}</p>
               <div className="flex items-center gap-2 ml-4 shrink-0">
@@ -3458,99 +3446,6 @@ export default function PatientsPage() {
         </div>
       )}
 
-      <Drawer
-        isOpen={!!quickViewPatient}
-        onClose={() => setQuickViewPatient(null)}
-        title={quickViewPatient?.name ?? "Patient"}
-        description="Quick view"
-        footer={
-          quickViewPatient && (
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => setQuickViewPatient(null)}
-              >
-                {t("common.close")}
-              </Button>
-              <Button
-                className="flex-1"
-                onClick={() => {
-                  const patient = quickViewPatient;
-                  setQuickViewPatient(null);
-                  if (patient) openPatientDetails(patient);
-                }}
-              >
-                Open full record
-              </Button>
-            </div>
-          )
-        }
-      >
-        {quickViewPatient && (
-          <div className="space-y-5">
-            <div className="flex items-center gap-3.5">
-              <Avatar name={quickViewPatient.name} size="lg" src={quickViewPatient.photoUrl} />
-              <div className="min-w-0">
-                <p className="truncate font-semibold text-ink-900">{quickViewPatient.name}</p>
-                <span className={statusBadgeClass(quickViewPatient.status === "active")}>
-                  <span className={cn("h-1.5 w-1.5 rounded-full", quickViewPatient.status === "active" ? "bg-emerald-500" : "bg-gray-400")} />
-                  {quickViewPatient.status === "active" ? t("patients.active") : t("patients.inactive")}
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              {quickViewPatient.phone && (
-                <p className="flex items-center gap-2 text-sm text-ink-700">
-                  <FaPhone className="shrink-0 text-xs text-ink-300" />
-                  <span dir="ltr">{quickViewPatient.phone}</span>
-                </p>
-              )}
-              {quickViewPatient.email && (
-                <p className="flex items-center gap-2 text-sm text-ink-700">
-                  <FaEnvelope className="shrink-0 text-xs text-ink-300" />
-                  <span className="truncate">{quickViewPatient.email}</span>
-                </p>
-              )}
-              {quickViewPatient.insurance && (
-                <p className="flex items-center gap-2 text-sm text-ink-700">
-                  <FaIdCard className="shrink-0 text-xs text-ink-300" />
-                  {quickViewPatient.insurance}
-                </p>
-              )}
-              {quickViewPatient.allergies.length > 0 && (
-                <p className="flex items-start gap-2 text-sm text-ink-700">
-                  <FaAllergies className="mt-0.5 shrink-0 text-xs text-ink-300" />
-                  {quickViewPatient.allergies.join(", ")}
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl bg-ink-50 px-3 py-2">
-                <p className="text-[11px] uppercase tracking-wide text-ink-400">{t("patients.lastVisit")}</p>
-                <p className={cn("text-sm font-semibold", quickViewPatient.lastVisit ? "text-ink-900" : "text-ink-400")}>
-                  {quickViewPatient.lastVisit ? formatDate(quickViewPatient.lastVisit) : t("patients.noVisitsYet")}
-                </p>
-              </div>
-              <div className="rounded-xl bg-ink-50 px-3 py-2">
-                <p className="text-[11px] uppercase tracking-wide text-ink-400">{t("patients.totalVisits")}</p>
-                <p className="text-sm font-semibold text-ink-900 tabular-nums">{quickViewPatient.totalVisits}</p>
-              </div>
-            </div>
-
-            {quickViewPatient.notes && (
-              <div>
-                <p className="mb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
-                  <FaNotesMedical className="text-ink-300" /> {t("common.notes")}
-                </p>
-                <p className="whitespace-pre-wrap text-sm text-ink-600">{quickViewPatient.notes}</p>
-              </div>
-            )}
-          </div>
-        )}
-      </Drawer>
 
       <BulkActionBar
         count={selectedIds.size}

@@ -19,15 +19,22 @@ interface Props<T> {
   empty?: ReactNode;
 }
 
-/** The one list table of the console: compact rows, optional row click. */
+/** The one list table of the console: compact rows, optional row click. Scrolls sideways on a phone. */
 export function DataTable<T>({ columns, rows, rowKey, onRowClick, empty }: Props<T>) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-ink-200/80 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
+          <tr className="border-b border-ink-200 text-xs text-ink-500">
             {columns.map((c) => (
-              <th key={c.key} className={cn("px-4 py-3 font-semibold", c.align === "end" ? "text-end" : "text-start", c.className)}>
+              <th
+                key={c.key}
+                className={cn(
+                  "whitespace-nowrap px-4 py-2 font-medium",
+                  c.align === "end" ? "text-end" : "text-start",
+                  c.className,
+                )}
+              >
                 {c.header}
               </th>
             ))}
@@ -45,11 +52,18 @@ export function DataTable<T>({ columns, rows, rowKey, onRowClick, empty }: Props
               onClick={onRowClick ? () => onRowClick(row) : undefined}
               className={cn(
                 "border-b border-ink-100 last:border-0",
-                onRowClick && "cursor-pointer transition-colors hover:bg-brand-50/60",
+                onRowClick && "cursor-pointer transition-colors hover:bg-ink-50",
               )}
             >
               {columns.map((c) => (
-                <td key={c.key} className={cn("px-4 py-3 text-ink-800", c.align === "end" && "text-end tabular-nums", c.className)}>
+                <td
+                  key={c.key}
+                  className={cn(
+                    "px-4 py-2.5 text-ink-800",
+                    c.align === "end" && "whitespace-nowrap text-end tabular-nums",
+                    c.className,
+                  )}
+                >
                   {c.render(row)}
                 </td>
               ))}

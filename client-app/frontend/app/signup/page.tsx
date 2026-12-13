@@ -2,14 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { ApiError } from "@/lib/api/request";
 import { resendSignupEmail, signUpClinic, type ClinicSignup } from "@/lib/api/signup";
-import { AUTH_INPUT, AUTH_LABEL, AuthError, AuthShell, AuthSubmit } from "@/components/auth/AuthShell";
+import { AUTH_INPUT, AUTH_LABEL, AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthShell, AuthSubmit } from "@/components/auth/AuthShell";
 import { CodeStep } from "@/components/auth/CodeStep";
-
-const PERKS = ["perk1", "perk2", "perk3"];
 
 const EMPTY: ClinicSignup = {
   clinic_name: "",
@@ -21,30 +18,6 @@ const EMPTY: ClinicSignup = {
   accept_terms: false,
   website: "",
 };
-
-/** The photo panel's words: what the trial gives. */
-function TrialPanel() {
-  const { t } = useTranslation();
-  return (
-    <>
-      <p className="font-display text-5xl font-medium leading-[1.04] tracking-tight text-white xl:text-6xl">
-        {t("trial.panelTitle")}
-        <br />
-        <span className="italic text-leaf-200 rtl:not-italic">{t("trial.panelAccent")}</span>
-      </p>
-      <ul className="mt-8 space-y-3">
-        {PERKS.map((p) => (
-          <li key={p} className="flex items-center gap-3 text-[15px] text-white/80">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20">
-              <Check className="h-3.5 w-3.5 text-leaf-200" aria-hidden />
-            </span>
-            {t(`trial.${p}`)}
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
 
 /**
  * basmaflow.com's sign-up, for clinics: their own Basmaflow with a free trial.
@@ -80,7 +53,7 @@ export default function SignupPage() {
   };
 
   return (
-    <AuthShell photo="/marketing/instruments.avif" panel={<TrialPanel />} width="md">
+    <AuthShell width="md">
       {sent ? (
         <CodeStep
           email={sent.email}
@@ -91,9 +64,8 @@ export default function SignupPage() {
         />
       ) : (
         <>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-600">{t("trial.eyebrow")}</p>
-          <h1 className="mt-4 font-display text-4xl font-medium tracking-tight text-ink-950 sm:text-[2.75rem]">{t("trial.title")}</h1>
-          <p className="mt-3 text-[15px] text-ink-500">{t("trial.subtitle")}</p>
+          <h1 className={AUTH_TITLE}>{t("trial.title")}</h1>
+          <p className={AUTH_SUBTITLE}>{t("trial.subtitle")}</p>
 
           {error && (
             <AuthError>
@@ -106,7 +78,7 @@ export default function SignupPage() {
             </AuthError>
           )}
 
-          <form className="mt-10 space-y-5" onSubmit={submit}>
+          <form className="mt-8 space-y-5" onSubmit={submit}>
             <div>
               <label htmlFor="clinic_name" className={AUTH_LABEL}>
                 {t("trial.clinicName")}
@@ -192,7 +164,7 @@ export default function SignupPage() {
               </div>
               <div>
                 <label htmlFor="city" className={AUTH_LABEL}>
-                  {t("trial.city")} <span className="font-normal text-ink-400">{t("trial.optional")}</span>
+                  {t("trial.city")} <span className="font-normal text-ink-500">{t("trial.optional")}</span>
                 </label>
                 <input
                   id="city"
@@ -217,7 +189,7 @@ export default function SignupPage() {
                 checked={form.accept_terms}
                 onChange={(e) => set("accept_terms", e.target.checked)}
                 required
-                className="mt-1 h-4 w-4 shrink-0 rounded accent-ink-950"
+                className="mt-1 h-4 w-4 shrink-0 rounded accent-brand-700"
               />
               <span>
                 {t("trial.agreeStart")}{" "}
@@ -235,16 +207,16 @@ export default function SignupPage() {
             <AuthSubmit busy={busy} busyLabel={t("trial.creating")}>
               {t("trial.submit")}
             </AuthSubmit>
-            <p className="text-center text-xs text-ink-400">{t("trial.noCard")}</p>
+            <p className="text-center text-xs text-ink-500">{t("trial.next")}</p>
           </form>
 
-          <p className="mt-10 text-center text-sm text-ink-500">
+          <p className="mt-8 border-t border-ink-200 pt-6 text-center text-sm text-ink-600">
             {t("trial.haveAccount")}{" "}
-            <Link href="/login" className="font-semibold text-ink-950 underline-offset-4 hover:underline">
+            <Link href="/login" className="font-semibold text-brand-700 underline-offset-4 hover:underline">
               {t("login.signIn")}
             </Link>
           </p>
-          <p className="mt-3 text-center text-xs text-ink-400">{t("trial.patientsNote")}</p>
+          <p className="mt-3 text-center text-xs text-ink-500">{t("trial.patientsNote")}</p>
         </>
       )}
     </AuthShell>

@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { FaCodeBranch, FaEdit, FaPlus, FaStar, FaTrash } from "react-icons/fa";
-import { Card } from "@/components/ui/Card";
+import { FaCodeBranch, FaPlus, FaTrash } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -63,30 +62,25 @@ export default function BranchesSettings() {
       ) : branches.length === 0 ? (
         <EmptyState icon={FaCodeBranch} title={t("settings.noBranches")} />
       ) : (
-        <Card>
-          <ul className="divide-y divide-ink-200/70">
+        <div className="rounded-lg border border-ink-200 bg-card">
+          <ul className="divide-y divide-ink-200">
             {branches.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-                    <FaCodeBranch className="size-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-ink-900">{b.name}</span>
-                      {b.code && <span className="text-xs text-ink-500">{b.code}</span>}
-                      {b.is_default && <Badge tone="brand">{t("settings.defaultBranch")}</Badge>}
-                      {!b.is_active && <Badge tone="neutral">{t("common.inactive")}</Badge>}
-                    </div>
-                    <p className="truncate text-xs text-ink-500">
-                      {[b.address, b.city, b.governate, b.phone].filter(Boolean).join(" · ")}
-                    </p>
+              <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-ink-900">{b.name}</span>
+                    {b.code && <span className="text-xs text-ink-500">{b.code}</span>}
+                    {b.is_default && <Badge tone="neutral">{t("settings.defaultBranch")}</Badge>}
+                    {!b.is_active && <Badge tone="neutral">{t("common.inactive")}</Badge>}
                   </div>
+                  <p className="truncate text-[13px] text-ink-500">
+                    {[b.address, b.city, b.governate, b.phone].filter(Boolean).join(" · ")}
+                  </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {canEdit && (
                     <Button variant="ghost" size="sm" disabled={busy === b.id} onClick={() => setEditing(b)}>
-                      <FaEdit /> {t("common.edit")}
+                      {t("common.edit")}
                     </Button>
                   )}
                   {canEdit && b.is_active && !b.is_default && (
@@ -96,7 +90,7 @@ export default function BranchesSettings() {
                       disabled={busy === b.id}
                       onClick={() => act(b, () => makeDefaultBranch(b.id), t("settings.branchSaved"))}
                     >
-                      <FaStar /> {t("settings.makeDefault")}
+                      {t("settings.makeDefault")}
                     </Button>
                   )}
                   {canEdit && !b.is_default && (
@@ -127,7 +121,7 @@ export default function BranchesSettings() {
               </li>
             ))}
           </ul>
-        </Card>
+        </div>
       )}
 
       {editing !== undefined && (

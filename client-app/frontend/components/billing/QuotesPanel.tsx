@@ -72,19 +72,15 @@ export function QuotesPanel({
       {rows.length === 0 ? (
         <ListGap list={list} what="the quotes">
           {q ? (
-            <EmptyState icon={FaTooth} title="No quote matches" description={`Nothing for “${q}”. Try the name, the phone or the quote number.`} />
+            <EmptyState icon={FaTooth} title={`No quote matches “${q}”.`} />
           ) : (
-            <EmptyState
-              icon={FaTooth}
-              title="No quotes yet"
-              description="A quote is a patient's plan, priced. Plan the work in their dental plan and it appears here to be priced."
-            />
+            <EmptyState icon={FaTooth} title="No quotes yet. A quote appears once work is planned in a patient's dental plan." />
           )}
         </ListGap>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+        <div className="overflow-hidden rounded-lg border border-ink-200 bg-white">
           <table className="table-cards w-full text-sm">
-            <thead className="bg-gray-50 text-start text-xs uppercase tracking-wide text-gray-500">
+            <thead className="bg-ink-50/80 text-start text-xs text-ink-500">
               <tr>
                 <th className="px-4 py-3 text-start">Patient</th>
                 <th className="px-4 py-3 text-start">{MONEY_WORD.quote}</th>
