@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { FaTooth } from "react-icons/fa";
-import { apiFetch } from "@/lib/api/client";
 import { formatDateBeirut } from "@/lib/utils";
+import { useDebounced, usePagedList } from "@/lib/api/paged";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { ListToolbar } from "@/components/ui/ListToolbar";
+import { ShowMore } from "@/components/ui/ShowMore";
 import { MONEY_WORD } from "@/components/billing/money-words";
 import { money } from "./quote-doc";
 import type { PatientOption } from "./NewInvoiceModal";
@@ -18,6 +19,9 @@ import type { PatientOption } from "./NewInvoiceModal";
  * they agreed — and nothing else. A plan is chart work, so it is built on the
  * chart; opening a row opens that patient's quote, where the lines are priced,
  * given to the patient and agreed.
+ *
+ * The API searches (the patient's name, phone or email, or the quote number)
+ * and answers ten at a time, so the list costs the same in a clinic of any size.
  */
 
 /** One row of the clinic-wide list. */
@@ -29,7 +33,7 @@ type PlanRow = {
   patient_id: number | string;
   patient: {
     id: number | string;
-    users: { first_name: string; last_name: string };
+    users: { first_name: string; last_name: string; phone?: string | null };
   } | null;
   plan_total: number;
   line_count: number;
@@ -44,39 +48,12 @@ export function QuotesPanel({
   /** Open that patient's quote. */
   onOpenPatient: (patient: PatientOption) => void;
 }) {
-  const [rows, setRows] = useState<PlanRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const q = useDebounced(search.trim());
+  const list = usePagedList<PlanRow>({ path: "/api/quotes", params: { search: q }, map: (r) => r as PlanRow });
+  const rows = list.rows;
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await apiFetch("/api/quotes");
-      if (!res.ok) throw new Error();
-      const json = await res.json();
-      setRows(Array.isArray(json) ? json : (json.data ?? []));
-    } catch {
-      setRows([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      (r) =>
-        nameOf(r).toLowerCase().includes(q) ||
-        r.quote_number.toLowerCase().includes(q),
-    );
-  }, [rows, search]);
-
-  if (loading) return <LoadingSpinner label="Loading quotes" />;
+  if (list.loading && rows.length === 0 && !q) return <LoadingSpinner label="Loading quotes" />;
 
   return (
     <div className="space-y-4">
@@ -84,19 +61,23 @@ export function QuotesPanel({
         search={{
           value: search,
           onChange: setSearch,
-          placeholder: "Search by patient or quote number",
+          placeholder: "Search by patient, phone or quote number",
         }}
-        shown={filtered.length}
-        total={rows.length}
+        shown={rows.length}
+        total={list.total}
         unitLabel="quotes"
       />
 
-      {filtered.length === 0 ? (
-        <EmptyState
-          icon={FaTooth}
-          title="No quotes yet"
-          description="A quote is a patient's plan, priced. Plan the work in their dental plan and it appears here to be priced."
-        />
+      {rows.length === 0 ? (
+        q ? (
+          <EmptyState icon={FaTooth} title="No quote matches" description={`Nothing for “${q}”. Try the name, the phone or the quote number.`} />
+        ) : (
+          <EmptyState
+            icon={FaTooth}
+            title="No quotes yet"
+            description="A quote is a patient's plan, priced. Plan the work in their dental plan and it appears here to be priced."
+          />
+        )
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
           <table className="w-full text-sm">
@@ -111,7 +92,7 @@ export function QuotesPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filtered.map((r) => (
+              {rows.map((r) => (
                 <tr
                   key={String(r.id)}
                   tabIndex={0}
@@ -127,7 +108,14 @@ export function QuotesPanel({
                   }}
                   className="cursor-pointer transition-colors hover:bg-brand-50/60 focus-visible:bg-brand-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-400"
                 >
-                  <td className="px-4 py-3 font-medium text-gray-900">{nameOf(r)}</td>
+                  <td className="px-4 py-3">
+                    <span className="block font-medium text-gray-900">{nameOf(r)}</span>
+                    {r.patient?.users.phone && (
+                      <span className="block text-xs text-gray-500" dir="ltr">
+                        {r.patient.users.phone}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 font-mono text-xs text-gray-600">
                     {r.quote_number}
                   </td>
@@ -146,6 +134,7 @@ export function QuotesPanel({
               ))}
             </tbody>
           </table>
+          <ShowMore shown={rows.length} total={list.total} loading={list.loadingMore} onClick={list.loadMore} />
         </div>
       )}
     </div>

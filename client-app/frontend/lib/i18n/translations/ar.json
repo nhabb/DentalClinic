@@ -400,7 +400,7 @@
     "title": "الفوترة",
     "subtitle": "إنشاء الفواتير وتصحيحها، ومتابعة كل خطة علاج",
     "newInvoice": "فاتورة جديدة",
-    "searchPlaceholder": "البحث باسم المريض...",
+    "searchPlaceholder": "البحث باسم المريض أو الهاتف أو رقم الفاتورة...",
     "statusAll": "الكل",
     "statusOpen": "مفتوحة",
     "statusPartial": "جزئي",

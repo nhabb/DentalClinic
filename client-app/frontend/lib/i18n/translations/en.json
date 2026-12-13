@@ -400,7 +400,7 @@
     "title": "Billing",
     "subtitle": "Make and correct invoices, and keep every quote",
     "newInvoice": "New Invoice",
-    "searchPlaceholder": "Search by patient name...",
+    "searchPlaceholder": "Search by patient, phone or invoice number...",
     "statusAll": "All",
     "statusOpen": "Open",
     "statusPartial": "Partial",

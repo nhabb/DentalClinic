@@ -400,7 +400,7 @@
     "title": "Facturation",
     "subtitle": "Créer et corriger les factures, et suivre chaque plan de traitement",
     "newInvoice": "Nouvelle facture",
-    "searchPlaceholder": "Rechercher par nom de patient...",
+    "searchPlaceholder": "Rechercher par patient, téléphone ou numéro de facture...",
     "statusAll": "Tous",
     "statusOpen": "Ouvertes",
     "statusPartial": "Partiel",

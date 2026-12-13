@@ -330,10 +330,10 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                   onChange: setSearch,
                   placeholder:
                     view === "taken"
-                      ? "Search by patient, RT / RF or invoice number"
+                      ? "Search by patient, phone, RT / RF or invoice number"
                       : view === "owed"
-                        ? "Search by patient or invoice number"
-                        : "Search by patient",
+                        ? "Search by patient, phone or invoice number"
+                        : "Search by patient or phone",
                 }}
                 shown={view === "owed" ? owedList.total : view === "taken" ? takenList.total : prepaidList.total}
                 total={
