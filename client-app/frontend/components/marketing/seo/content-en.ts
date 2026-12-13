@@ -38,7 +38,7 @@ export const EN: LanguageContent = {
         { q: "Can each dentist see only their own schedule?", a: "Yes. Roles decide what each person sees and can do, and the calendar can be filtered to one dentist." },
         { q: "What happens when a patient asks to move their appointment?", a: "Drag it to the new time or use Postpone. The old appointment is kept as postponed and linked to the new one, and the patient is told." },
         { q: "Does it work for several branches?", a: "Yes. Each appointment belongs to a branch, and staff can be limited to their own branch." },
-        { q: "Is the calendar available in Arabic?", a: "Yes. The whole calendar works in Arabic, English and French, right to left in Arabic." },
+        { q: "Is the calendar available in Arabic?", a: "Yes. The calendar works in Arabic, English and French, right to left in Arabic." },
       ],
     },
     "/features/dental-chart": {
@@ -99,9 +99,9 @@ export const EN: LanguageContent = {
     "/features/whatsapp-reminders": {
       metaTitle: "WhatsApp appointment reminders for dental clinics",
       metaDescription:
-        "Send dental appointment reminders, booking confirmations, unpaid-invoice reminders and check-up recalls on WhatsApp, from your clinic's own number, in Arabic and English. Fewer no-shows.",
+        "Send dental appointment reminders, booking confirmations, unpaid-invoice reminders and check-up recalls on WhatsApp, from your clinic's own number, in Arabic and English. Free 14-day trial.",
       eyebrow: "WhatsApp & email reminders",
-      h1: "WhatsApp reminders that cut no-shows",
+      h1: "WhatsApp reminders from your clinic's own number",
       intro:
         "Patients read WhatsApp. Basmaflow sends confirmations and reminders from your clinic's own WhatsApp Business number, in the patient's language, and shows you what was delivered and read.",
       points: [
@@ -212,13 +212,13 @@ export const EN: LanguageContent = {
       eyebrow: "Made in Lebanon",
       h1: "Dental clinic software built for Lebanon",
       intro:
-        "Basmaflow was built with Lebanese dental clinics, for the way they actually work: patients on WhatsApp, three languages at the front desk and billing in the currency you price in.",
+        "Basmaflow is made in Lebanon, for the way clinics here actually work: patients on WhatsApp, three languages at the front desk and billing in the currency you price in.",
       points: [
-        { title: "Arabic, English and French", text: "Every screen in all three languages, with proper right-to-left Arabic; each team member picks their own." },
-        { title: "WhatsApp, the way patients talk", text: "Confirmations and reminders go out from your clinic's WhatsApp number, and Lebanese numbers such as 03 123 456 are understood as they are written." },
+        { title: "Arabic, English and French", text: "All three languages, with proper right-to-left Arabic; each team member picks their own." },
+        { title: "WhatsApp, where patients already are", text: "Confirmations and reminders go out from your clinic's WhatsApp number, and Lebanese numbers such as 03 123 456 are understood as they are written." },
         { title: "Billing in your currency", text: "Price and invoice in your clinic's currency, with the deposits, instalments and prepaid money Lebanese practices rely on." },
         { title: "Pay your subscription locally", text: "Pay by bank transfer, Whish, OMT or cash; online card payment is coming." },
-        { title: "Close by", text: "Your data is hosted in the European Union, a short distance from Lebanon, and every connection is encrypted." },
+        { title: "Close by", text: "Your data is stored in the European Union, a short distance from Lebanon, and every connection is encrypted." },
         { title: "Support in your language", text: "Our team helps you get set up and answers in Arabic, English or French." },
       ],
       steps: [
@@ -256,7 +256,7 @@ export const EN: LanguageContent = {
       },
       points: [
         { title: "No installation", text: "Basmaflow runs in the browser; there is nothing to install or back up on the clinic computer." },
-        { title: "Your team learns it quickly", text: "One screen per job: the calendar books, the chart plans, billing invoices, payments receive money." },
+        { title: "Your team learns it quickly", text: "One place per job: the calendar books, the chart plans, and Money keeps the invoices and payments." },
         { title: "Printing still works", text: "Quotes, invoices and receipts print cleanly for patients who want paper." },
       ],
       steps: [

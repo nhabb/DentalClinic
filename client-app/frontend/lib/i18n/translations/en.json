@@ -1517,7 +1517,7 @@
   },
   "cookiePolicy": {
     "title": "Cookie Policy",
-    "lastUpdated": "Last updated: October 19, 2026",
+    "lastUpdated": "Last updated: December 13, 2026",
     "intro": "This policy explains which cookies and similar browser storage Basmaflow uses on this website and in the patient and staff portals, why, and how you can control them.",
     "s1Title": "1. What cookies are",
     "s1Body": "Cookies are small text files a website stores in your browser. Similar technologies, such as local storage and session storage, keep data in your browser in the same way. We describe all of them here and call them \"cookies\" for short.",
@@ -1561,6 +1561,14 @@
       "hints": {
         "purpose": "Remembers who is signed in in this tab so the page shows the right screens. Holds no password or access token.",
         "duration": "Until you close the tab"
+      },
+      "lastEmail": {
+        "purpose": "Remembers the email address you last signed in with on this browser, so you only type your password. \"Not you?\" on the sign-in page forgets it.",
+        "duration": "Until you choose \"Not you?\" or clear it"
+      },
+      "display": {
+        "purpose": "Staff only: remembers your display choices, such as light or dark mode, the accent colour, the calendar view and where you moved the assistant button.",
+        "duration": "Until you clear it"
       }
     },
     "s3Title": "3. Analytics and third parties",
@@ -1652,7 +1660,7 @@
       "p5What": "Filling",
       "p6What": "Check-up",
       "waTitle": "Reminder sent",
-      "waMessage": "Hi Maya, see you tomorrow at 10:30 with Dr. Karim. Reply 1 to confirm.",
+      "waMessage": "Hi Maya, see you tomorrow at 10:30 with Dr. Karim.",
       "waRead": "Read",
       "receiptTitle": "Payment received",
       "receiptApplied": "Applied to IV26-00017",
@@ -1733,9 +1741,9 @@
     },
     "region": {
       "title": "Speaks your patients' language",
-      "text": "Every screen works in Arabic, English and French, with Arabic laid out right to left. Each person on your team picks their own language, and every patient gets messages in theirs.",
+      "text": "Basmaflow works in Arabic, English and French, with Arabic laid out right to left. Each person on your team picks their own language, and patients get their reminders in Arabic or English, whichever is on their file.",
       "p1": "Arabic right to left, not a translation squeezed into an English layout",
-      "p2": "WhatsApp first, because that is where patients answer",
+      "p2": "WhatsApp first, because that is where patients read their messages",
       "p3": "Local phone numbers understood the way people write them",
       "switchLabel": "Message language",
       "caption": "The day-before reminder in its suggested wording. Each clinic can write its own.",
@@ -1753,11 +1761,11 @@
       "i2Title": "Private files",
       "i2Text": "X-rays, documents and lab scans have no public links, and the links we create expire.",
       "i3Title": "Signed and logged",
-      "i3Text": "Cancelling a paid invoice or deleting a record asks for a password and is written to an audit log.",
+      "i3Text": "Marking work done, cancelling a paid invoice or deleting one asks for a password, and each is written to an audit log.",
       "i4Title": "The right access for each person",
       "i4Text": "Roles decide who sees prices, payments and medical records, branch by branch.",
-      "i5Title": "Hosted in Europe",
-      "i5Text": "Servers in Europe, with data encrypted in transit and at rest.",
+      "i5Title": "Stored in Europe",
+      "i5Text": "Your database and files are kept in the EU, encrypted in transit and at rest.",
       "eyebrow": "Security and privacy"
     },
     "pricing": {
@@ -1779,9 +1787,9 @@
     "faq": {
       "title": "Good to know",
       "q1": "Do I need to install anything?",
-      "a1": "No. Basmaflow runs in the browser on a computer, tablet or phone. We create your clinic's account and help your team get started.",
+      "a1": "No. Basmaflow runs in the browser on a computer, tablet or phone. Sign up in a few minutes, and we help your team get started.",
       "q2": "Does it really work in Arabic?",
-      "a2": "Yes. Every screen is available in Arabic, English and French, and each person can choose their own language.",
+      "a2": "Yes. Basmaflow works in Arabic, English and French, with Arabic laid out right to left, and each person chooses their own language.",
       "q3": "How do the WhatsApp reminders work?",
       "a3": "You connect your clinic's WhatsApp Business number once. Basmaflow then sends the reminders you switch on, using message templates approved by WhatsApp. Email works too.",
       "q4": "We have more than one branch. Is that a problem?",
@@ -1789,7 +1797,7 @@
       "q5": "Can we bring our existing patient records?",
       "a5": "Tell us what you use today and we will plan the move with you.",
       "q6": "How much does it cost?",
-      "a6": "It depends on the size of your clinic. Send us a message and we will prepare an offer that fits.",
+      "a6": "Every clinic starts with 14 days free, with every feature and no card needed. After that you choose how often to pay, by bank transfer, Whish, OMT or cash. Send us a message for your clinic's price.",
       "eyebrow": "Questions"
     },
     "final": {
@@ -1825,9 +1833,9 @@
       "title": "Built around how a dental clinic really works",
       "subtitle": "From the first phone call to the receipt, every step lives in one system your whole team shares.",
       "calendarTitle": "A calendar that keeps up",
-      "calendarText": "Day, week and month views with a column for each dentist. Drag an appointment to move it, and Basmaflow stops double bookings before they happen.",
+      "calendarText": "Day, week and month views, with the day split into a column per dentist. Drag an appointment to move it, and Basmaflow stops double bookings before they happen.",
       "whatsappTitle": "Reminders patients read",
-      "whatsappText": "Confirmations, reminders, recalls and unpaid-bill notices, sent from your own WhatsApp number or by email, in each patient's language.",
+      "whatsappText": "Confirmations, reminders, recalls and unpaid-bill notices, sent from your own WhatsApp number or by email, in Arabic or English, as each patient prefers.",
       "chartTitle": "The dental chart is the plan",
       "chartText": "Record missing teeth, planned and completed work tooth by tooth. Every line shows how far it got: planned, done, invoiced, paid.",
       "billingTitle": "Billing that always adds up",
@@ -1883,13 +1891,13 @@
       "dentistsTitle": "Dentists",
       "dentistsText": "Chart the work tooth by tooth and see each patient's plan at a glance.",
       "frontDeskTitle": "Front desk",
-      "frontDeskText": "Book, remind, check in and take payment from one screen.",
+      "frontDeskText": "Book, remind, check in and take payment, all in one place.",
       "assistantsTitle": "Assistants",
       "assistantsText": "Follow the rooms board and know who is next.",
       "labTitle": "Your lab",
       "labText": "Cases arrive complete: scans, notes and a due date.",
       "ownersTitle": "Clinic owners",
-      "ownersText": "See what came in, what is owed and how each branch is doing.",
+      "ownersText": "See what came in, what is owed and how the clinic is doing.",
       "altImplant": "A dental implant held in a gloved hand",
       "altWaiting": "A calm clinic waiting room",
       "altInstruments": "Dental instruments in a gloved hand",

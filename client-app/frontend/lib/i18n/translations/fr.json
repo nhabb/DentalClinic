@@ -1517,7 +1517,7 @@
   },
   "cookiePolicy": {
     "title": "Politique de cookies",
-    "lastUpdated": "Dernière mise à jour : 19 octobre 2026",
+    "lastUpdated": "Dernière mise à jour : 13 décembre 2026",
     "intro": "Cette politique explique quels cookies et stockages similaires du navigateur Basmaflow utilise sur ce site et dans les portails patients et personnel, pourquoi, et comment vous pouvez les contrôler.",
     "s1Title": "1. Qu'est-ce qu'un cookie",
     "s1Body": "Les cookies sont de petits fichiers texte qu'un site enregistre dans votre navigateur. Des technologies similaires, comme le stockage local et le stockage de session, conservent des données dans votre navigateur de la même manière. Nous les décrivons tous ici et les appelons « cookies » pour simplifier.",
@@ -1561,6 +1561,14 @@
       "hints": {
         "purpose": "Mémorise qui est connecté dans cet onglet pour afficher les bons écrans. Ne contient ni mot de passe ni jeton d'accès.",
         "duration": "Jusqu'à la fermeture de l'onglet"
+      },
+      "lastEmail": {
+        "purpose": "Retient l'adresse e-mail de votre dernière connexion sur ce navigateur, pour que vous n'ayez qu'à saisir le mot de passe. « Ce n'est pas vous ? » sur la page de connexion l'oublie.",
+        "duration": "Jusqu'à « Ce n'est pas vous ? » ou jusqu'à ce que vous l'effaciez"
+      },
+      "display": {
+        "purpose": "Personnel uniquement : retient vos choix d'affichage, comme le mode clair ou sombre, la couleur d'accent, la vue de l'agenda et l'endroit où vous avez placé le bouton de l'assistant.",
+        "duration": "Jusqu'à ce que vous l'effaciez"
       }
     },
     "s3Title": "3. Statistiques et tiers",
@@ -1652,7 +1660,7 @@
       "p5What": "Obturation",
       "p6What": "Contrôle",
       "waTitle": "Rappel envoyé",
-      "waMessage": "Bonjour Maya, à demain 10h30 avec le Dr Karim. Répondez 1 pour confirmer.",
+      "waMessage": "Bonjour Maya, à demain 10h30 avec le Dr Karim.",
       "waRead": "Lu",
       "receiptTitle": "Paiement reçu",
       "receiptApplied": "Affecté à IV26-00017",
@@ -1733,9 +1741,9 @@
     },
     "region": {
       "title": "Parle la langue de vos patients",
-      "text": "Chaque écran fonctionne en arabe, en anglais et en français, avec l'arabe de droite à gauche. Chacun dans l'équipe choisit sa langue, et chaque patient reçoit ses messages dans la sienne.",
+      "text": "Basmaflow fonctionne en arabe, en anglais et en français, avec l'arabe de droite à gauche. Chacun dans l'équipe choisit sa langue, et les patients reçoivent leurs rappels en arabe ou en anglais, selon leur dossier.",
       "p1": "L'arabe de droite à gauche, pas une traduction coincée dans une mise en page anglaise",
-      "p2": "WhatsApp d'abord, parce que c'est là que les patients répondent",
+      "p2": "WhatsApp d'abord, parce que c'est là que les patients lisent leurs messages",
       "p3": "Les numéros locaux compris tels qu'on les écrit",
       "switchLabel": "Langue du message",
       "caption": "Le rappel de la veille, dans sa formulation proposée. Chaque cabinet peut écrire la sienne.",
@@ -1753,11 +1761,11 @@
       "i2Title": "Fichiers privés",
       "i2Text": "Radios, documents et empreintes n'ont aucun lien public, et les liens que nous créons expirent.",
       "i3Title": "Signé et journalisé",
-      "i3Text": "Annuler une facture payée ou supprimer un enregistrement demande un mot de passe et laisse une trace dans le journal d'audit.",
+      "i3Text": "Marquer un soin comme fait, annuler une facture payée ou en supprimer une demande un mot de passe, et chaque action laisse une trace dans le journal d'audit.",
       "i4Title": "Le bon accès pour chacun",
       "i4Text": "Les rôles décident qui voit les prix, les paiements et les dossiers médicaux, site par site.",
-      "i5Title": "Hébergé en Europe",
-      "i5Text": "Serveurs en Europe, données chiffrées en transit et au repos.",
+      "i5Title": "Stocké en Europe",
+      "i5Text": "Votre base de données et vos fichiers sont conservés dans l'UE, chiffrés en transit et au repos.",
       "eyebrow": "Sécurité et confidentialité"
     },
     "pricing": {
@@ -1779,9 +1787,9 @@
     "faq": {
       "title": "Bon à savoir",
       "q1": "Faut-il installer quelque chose ?",
-      "a1": "Non. Basmaflow fonctionne dans le navigateur, sur ordinateur, tablette ou téléphone. Nous créons le compte de votre clinique et aidons votre équipe à démarrer.",
+      "a1": "Non. Basmaflow fonctionne dans le navigateur, sur ordinateur, tablette ou téléphone. Inscrivez-vous en quelques minutes, et nous aidons votre équipe à démarrer.",
       "q2": "Ça marche vraiment en arabe ?",
-      "a2": "Oui. Chaque écran existe en arabe, en anglais et en français, et chacun peut choisir sa langue.",
+      "a2": "Oui. Basmaflow fonctionne en arabe, en anglais et en français, avec l'arabe de droite à gauche, et chacun choisit sa langue.",
       "q3": "Comment fonctionnent les rappels WhatsApp ?",
       "a3": "Vous connectez une fois le numéro WhatsApp Business de votre clinique. Basmaflow envoie ensuite les rappels que vous activez, avec des modèles de messages approuvés par WhatsApp. L'e-mail fonctionne aussi.",
       "q4": "Nous avons plusieurs sites. Est-ce un problème ?",
@@ -1789,7 +1797,7 @@
       "q5": "Pouvons-nous reprendre nos dossiers patients existants ?",
       "a5": "Dites-nous ce que vous utilisez aujourd'hui et nous préparerons la migration avec vous.",
       "q6": "Combien ça coûte ?",
-      "a6": "Cela dépend de la taille de votre clinique. Envoyez-nous un message et nous vous préparerons une offre adaptée.",
+      "a6": "Chaque clinique commence par 14 jours gratuits, avec toutes les fonctions et sans carte. Ensuite, vous choisissez la fréquence de paiement, par virement, Whish, OMT ou en espèces. Écrivez-nous pour connaître le prix pour votre clinique.",
       "eyebrow": "Questions"
     },
     "final": {
@@ -1825,9 +1833,9 @@
       "title": "Pensé pour le vrai quotidien d'une clinique dentaire",
       "subtitle": "Du premier appel au reçu, chaque étape vit dans un seul système partagé par toute l'équipe.",
       "calendarTitle": "Un agenda qui suit le rythme",
-      "calendarText": "Vues jour, semaine et mois, avec une colonne par dentiste. Glissez un rendez-vous pour le déplacer : Basmaflow empêche les doubles réservations.",
+      "calendarText": "Vues jour, semaine et mois, la journée en une colonne par dentiste. Glissez un rendez-vous pour le déplacer : Basmaflow empêche les doubles réservations.",
       "whatsappTitle": "Des rappels que les patients lisent",
-      "whatsappText": "Confirmations, rappels, invitations au contrôle et factures impayées, envoyés depuis votre propre numéro WhatsApp ou par e-mail, dans la langue de chaque patient.",
+      "whatsappText": "Confirmations, rappels, invitations au contrôle et factures impayées, envoyés depuis votre propre numéro WhatsApp ou par e-mail, en arabe ou en anglais, selon chaque patient.",
       "chartTitle": "Le schéma dentaire, c'est le plan",
       "chartText": "Notez les dents absentes, les soins prévus et réalisés, dent par dent. Chaque ligne montre où elle en est : prévu, fait, facturé, payé.",
       "billingTitle": "Une facturation qui tombe toujours juste",
@@ -1883,13 +1891,13 @@
       "dentistsTitle": "Dentistes",
       "dentistsText": "Notez les soins dent par dent et voyez le plan de chaque patient d'un coup d'œil.",
       "frontDeskTitle": "Accueil",
-      "frontDeskText": "Réservez, rappelez, accueillez et encaissez depuis un seul écran.",
+      "frontDeskText": "Réservez, rappelez, accueillez et encaissez, au même endroit.",
       "assistantsTitle": "Assistant(e)s",
       "assistantsText": "Suivez le tableau des salles et sachez qui est le suivant.",
       "labTitle": "Votre labo",
       "labText": "Les cas arrivent complets : empreintes, notes et date de livraison.",
       "ownersTitle": "Gérants de clinique",
-      "ownersText": "Voyez ce qui est encaissé, ce qui reste dû et comment va chaque site.",
+      "ownersText": "Voyez ce qui est encaissé, ce qui reste dû et comment va la clinique.",
       "altImplant": "Un implant dentaire tenu par une main gantée",
       "altWaiting": "Une salle d'attente de clinique calme",
       "altInstruments": "Des instruments dentaires dans une main gantée",

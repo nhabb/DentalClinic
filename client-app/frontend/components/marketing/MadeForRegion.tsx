@@ -6,12 +6,13 @@ import { useTranslation } from "@/lib/i18n";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { SectionHeading } from "./SectionHeading";
 
-/* The same reminder in the three languages, switched live. Each message keeps
- * its own direction whatever the page language, which is the point made. */
+/* The same reminder in the two languages reminders are sent in (the patient's
+ * file says which), switched live. Each message keeps its own direction
+ * whatever the page language, which is the point made. The patient's answer is
+ * a thumbs-up, not a code: Basmaflow does not read replies. */
 const LANGS = [
-  { code: "ar", label: "العربية", dir: "rtl", key: "sampleAr", reply: "١" },
-  { code: "en", label: "English", dir: "ltr", key: "sampleEn", reply: "1" },
-  { code: "fr", label: "Français", dir: "ltr", key: "sampleFr", reply: "1" },
+  { code: "ar", label: "العربية", dir: "rtl", key: "sampleAr", reply: "👍" },
+  { code: "en", label: "English", dir: "ltr", key: "sampleEn", reply: "👍" },
 ] as const;
 
 export function MadeForRegion() {

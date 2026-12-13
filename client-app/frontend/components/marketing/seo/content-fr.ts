@@ -38,7 +38,7 @@ export const FR: LanguageContent = {
         { q: "Chaque dentiste peut-il ne voir que son planning ?", a: "Oui. Les rôles décident de ce que chacun voit et peut faire, et l'agenda se filtre par dentiste." },
         { q: "Que se passe-t-il quand un patient veut déplacer son rendez-vous ?", a: "Faites-le glisser vers le nouvel horaire ou utilisez Reporter. L'ancien rendez-vous reste marqué reporté et lié au nouveau, et le patient est prévenu." },
         { q: "Cela fonctionne-t-il avec plusieurs sites ?", a: "Oui. Chaque rendez-vous appartient à un site, et le personnel peut être limité à son site." },
-        { q: "L'agenda existe-t-il en arabe ?", a: "Oui. Tout l'agenda fonctionne en arabe, en anglais et en français, de droite à gauche en arabe." },
+        { q: "L'agenda existe-t-il en arabe ?", a: "Oui. L'agenda fonctionne en arabe, en anglais et en français, de droite à gauche en arabe." },
       ],
     },
     "/features/dental-chart": {
@@ -99,9 +99,9 @@ export const FR: LanguageContent = {
     "/features/whatsapp-reminders": {
       metaTitle: "Rappels de rendez-vous WhatsApp pour cabinets dentaires",
       metaDescription:
-        "Envoyez les rappels de rendez-vous, les confirmations, les rappels de factures impayées et les rappels de contrôle sur WhatsApp, depuis le numéro de votre cabinet, en arabe et en anglais. Moins de rendez-vous manqués.",
+        "Envoyez les rappels de rendez-vous, les confirmations, les rappels de factures impayées et les rappels de contrôle sur WhatsApp, depuis le numéro de votre cabinet, en arabe et en anglais. Essai gratuit de 14 jours.",
       eyebrow: "Rappels WhatsApp et e-mail",
-      h1: "Des rappels WhatsApp qui réduisent les rendez-vous manqués",
+      h1: "Des rappels WhatsApp depuis le numéro de votre cabinet",
       intro:
         "Les patients lisent WhatsApp. Basmaflow envoie confirmations et rappels depuis le numéro WhatsApp Business de votre cabinet, dans la langue du patient, et vous montre ce qui a été remis et lu.",
       points: [
@@ -212,13 +212,13 @@ export const FR: LanguageContent = {
       eyebrow: "Conçu au Liban",
       h1: "Un logiciel de cabinet dentaire conçu pour le Liban",
       intro:
-        "Basmaflow a été conçu avec des cabinets dentaires libanais, pour leur façon réelle de travailler : des patients sur WhatsApp, trois langues à l'accueil et une facturation dans la devise de vos tarifs.",
+        "Basmaflow est conçu au Liban, pour la façon dont les cabinets d'ici travaillent vraiment : des patients sur WhatsApp, trois langues à l'accueil et une facturation dans la devise de vos tarifs.",
       points: [
-        { title: "Arabe, anglais et français", text: "Chaque écran dans les trois langues, avec un arabe correct de droite à gauche ; chaque membre de l'équipe choisit la sienne." },
-        { title: "WhatsApp, comme vos patients", text: "Confirmations et rappels partent du numéro WhatsApp du cabinet, et les numéros libanais comme 03 123 456 sont compris tels qu'ils sont écrits." },
+        { title: "Arabe, anglais et français", text: "Les trois langues, avec un arabe correct de droite à gauche ; chaque membre de l'équipe choisit la sienne." },
+        { title: "WhatsApp, là où sont vos patients", text: "Confirmations et rappels partent du numéro WhatsApp du cabinet, et les numéros libanais comme 03 123 456 sont compris tels qu'ils sont écrits." },
         { title: "Facturation dans votre devise", text: "Chiffrez et facturez dans la devise du cabinet, avec les acomptes, paiements échelonnés et avances sur lesquels comptent les cabinets au Liban." },
         { title: "Abonnement payable localement", text: "Payez par virement, Whish, OMT ou en espèces ; le paiement par carte en ligne arrive bientôt." },
-        { title: "Tout proche", text: "Vos données sont hébergées dans l'Union européenne, à courte distance du Liban, et chaque connexion est chiffrée." },
+        { title: "Tout proche", text: "Vos données sont stockées dans l'Union européenne, à courte distance du Liban, et chaque connexion est chiffrée." },
         { title: "Une assistance dans votre langue", text: "Notre équipe vous aide à démarrer et répond en arabe, en anglais ou en français." },
       ],
       steps: [
@@ -256,7 +256,7 @@ export const FR: LanguageContent = {
       },
       points: [
         { title: "Aucune installation", text: "Basmaflow fonctionne dans le navigateur ; rien à installer ni à sauvegarder sur l'ordinateur du cabinet." },
-        { title: "Votre équipe l'apprend vite", text: "Un écran par tâche : l'agenda réserve, le schéma planifie, la facturation facture, les paiements encaissent." },
+        { title: "Votre équipe l'apprend vite", text: "Un endroit par tâche : l'agenda réserve, le schéma planifie, et Finances regroupe les factures et les paiements." },
         { title: "L'impression reste possible", text: "Devis, factures et reçus s'impriment proprement pour les patients qui veulent du papier." },
       ],
       steps: [

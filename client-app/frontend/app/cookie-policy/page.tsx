@@ -17,6 +17,8 @@ const ITEMS: { name: string; key: string; kind: "cookie" | "local" | "session" }
   { name: "sb-…-auth-token", key: "supabase", kind: "local" },
   { name: "language", key: "language", kind: "local" },
   { name: "patientsView", key: "view", kind: "local" },
+  { name: "bs_last_email", key: "lastEmail", kind: "local" },
+  { name: "bs_prefs, bs_calendar_view, chartView, bs_assistant_spot", key: "display", kind: "local" },
   { name: "userRole, userId, adminUser…", key: "hints", kind: "session" },
 ];
 
