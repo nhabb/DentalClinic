@@ -30,7 +30,7 @@ import { Modal } from "@/components/ui/Modal";
 import { BulkActionBar } from "@/components/ui/BulkActionBar";
 import { useImportExport } from "@/components/ui/useImportExport";
 import ToothChart, { type ToothState } from "@/components/dental/ToothChart";
-import { RecordWorkPanel } from "@/components/chart/RecordWorkPanel";
+import { RecordWorkPanel, WorkToSave } from "@/components/chart/RecordWorkPanel";
 import dynamic from "next/dynamic";
 
 // WebGL viewer: client-only and loaded on demand so the patients page stays light.
@@ -73,6 +73,18 @@ import { ShowMore } from "@/components/ui/ShowMore";
 import { useDebounced, usePagedList } from "@/lib/api/paged";
 import { fetchAllPatients } from "@/lib/api/patients";
 import { AddAppointmentModal } from "@/components/patients/AddAppointmentModal";
+import { SectionMenu, type MenuItem } from "@/components/ui/SectionMenu";
+
+type FileSection = "info" | "appointments" | "treatments" | "chart" | "documents";
+
+/** The patient file's sections, in the Settings-style menu Money and Expenses use. */
+const FILE_SECTIONS: readonly { id: FileSection; labelKey: string; icon: MenuItem<FileSection>["icon"] }[] = [
+  { id: "info", labelKey: "patients.info", icon: FaIdCard },
+  { id: "appointments", labelKey: "appointments.appointments", icon: FaCalendarAlt },
+  { id: "treatments", labelKey: "patients.treatmentsTab", icon: FaNotesMedical },
+  { id: "chart", labelKey: "dentalChart.tab", icon: FaTooth },
+  { id: "documents", labelKey: "patients.documentsTab", icon: FaFileAlt },
+];
 
 
 interface Patient {
@@ -1929,28 +1941,15 @@ export default function PatientsPage() {
               </div>
             </div>
 
-            {/* Tabs */}
-            <div className="flex overflow-x-auto border-b border-ink-200 px-2 sm:px-6 lg:px-8 [scrollbar-width:none]">
-              {(["info", "appointments", "treatments", "chart", "documents"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => handleTabChange(tab)}
-                  className={`shrink-0 whitespace-nowrap px-3 py-3 sm:px-4 font-medium transition-colors relative text-sm ${
-                    activeTab === tab ? "text-ink-900" : "text-ink-500 hover:text-ink-800"
-                  }`}
-                >
-                  {tab === "info" && t("patients.info")}
-                  {tab === "appointments" && t("appointments.appointments")}
-                  {tab === "treatments" && t("patients.treatmentsTab")}
-                  {tab === "chart" && t("dentalChart.tab")}
-                  {tab === "documents" && t("patients.documentsTab")}
-                  {activeTab === tab && <div className="absolute bottom-0 inset-x-0 h-0.5 bg-brand-600" />}
-                </button>
-              ))}
-            </div>
-
-            {/* File content: the page scrolls, as on every other page */}
-            <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+            {/* The sections: a column beside the file on a wide screen, a scrolling row on a phone. The page scrolls, as on every other page. */}
+            <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 md:flex-row md:gap-8 lg:p-8">
+              <SectionMenu
+                label={t("patients.patientFile")}
+                items={FILE_SECTIONS.map((section) => ({ id: section.id, label: t(section.labelKey), icon: section.icon }))}
+                current={activeTab}
+                onChange={handleTabChange}
+              />
+              <div className="min-w-0 flex-1">
               {/* Info Tab */}
               {/* The whole file: every field, a dash where nothing is recorded yet. */}
               {activeTab === "info" && (() => {
@@ -2149,9 +2148,12 @@ export default function PatientsPage() {
                     <LoadingSpinner />
                   ) : (
                     <>
-                      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                      {/* The chart with the work waiting to be saved under it, the form beside them. On a phone
+                          the left column dissolves (contents) so the three read in order: chart, form, list. */}
+                      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+                        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
                         {/* Chart: the 2D diagram (the default) or the 3D model, same selection and data */}
-                        <div className="rounded-lg border border-ink-200 p-4">
+                        <div className="order-1 rounded-lg border border-ink-200 p-4">
                           <div className="mb-3 flex items-center justify-between">
                             <div className="inline-flex items-center gap-0.5 rounded-lg bg-ink-100 p-0.5">
                               {(["2d", "3d"] as const).map((v) => (
@@ -2211,17 +2213,9 @@ export default function PatientsPage() {
                           )}
                         </div>
 
-                        {/* Work panel: teeth, what was done, the treatment, then save with the visit. */}
-                        <RecordWorkPanel
-                          selectedTeeth={selectedTeeth}
-                          onToggleTooth={toggleTooth}
-                          onClearTeeth={() => setSelectedTeeth([])}
-                          treatments={treatments}
-                          form={workForm}
-                          onProcedure={handleWorkProcedureChange}
-                          onStatus={handleWorkStatusChange}
-                          onNotes={(notes) => setWorkForm((f) => ({ ...f, notes }))}
-                          onAdd={handleAddWorkItems}
+                        {/* The work added, waiting to be saved with the visit. */}
+                        <WorkToSave
+                          className="order-3"
                           items={workItems}
                           onRemoveItem={handleRemoveWorkItem}
                           workDate={workDate}
@@ -2232,6 +2226,22 @@ export default function PatientsPage() {
                           saving={savingWork}
                           onSave={handleSaveWork}
                         />
+                        </div>
+
+                        {/* Work panel: teeth, what was done, the treatment, then Add. Stretched to the row so it can stay in view. */}
+                        <div className="order-2 lg:self-stretch">
+                          <RecordWorkPanel
+                            selectedTeeth={selectedTeeth}
+                            onToggleTooth={toggleTooth}
+                            onClearTeeth={() => setSelectedTeeth([])}
+                            treatments={treatments}
+                            form={workForm}
+                            onProcedure={handleWorkProcedureChange}
+                            onStatus={handleWorkStatusChange}
+                            onNotes={(notes) => setWorkForm((f) => ({ ...f, notes }))}
+                            onAdd={handleAddWorkItems}
+                          />
+                        </div>
                       </div>
 
                       {/* The plan IS the chart rows above; this says how far
@@ -2549,6 +2559,7 @@ export default function PatientsPage() {
                   <p className="text-gray-500 mt-4">{t("patients.loadingHistory")}</p>
                 </div>
               )}
+              </div>
             </div>
           </div>
         </div>
