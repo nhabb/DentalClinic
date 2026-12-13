@@ -274,7 +274,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
                 {MONEY_WORD.acrossTheClinic}
               </p>
-              <div className="mb-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="mb-3 grid grid-cols-2 gap-3 sm:gap-4">
                 <StatsCard
                   icon={FaCashRegister}
                   iconBgClass="bg-green-100"
@@ -383,7 +383,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                   />
                 ) : (
                   <div className="overflow-hidden rounded-2xl border border-ink-200 bg-card">
-                    <table className="w-full text-sm">
+                    <table className="table-cards w-full text-sm">
                       <thead className="bg-ink-50/80 text-xs uppercase tracking-wide text-ink-500">
                         <tr>
                           <th className="px-4 py-3 text-start">Patient</th>
@@ -568,7 +568,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                   />
                 ) : (
                   <div className="overflow-hidden rounded-2xl border border-ink-200 bg-card">
-                    <table className="w-full text-sm">
+                    <table className="table-cards w-full text-sm">
                       <thead className="bg-ink-50/80 text-xs uppercase tracking-wide text-ink-500">
                         <tr>
                           <th className="px-4 py-3 text-start">Patient</th>

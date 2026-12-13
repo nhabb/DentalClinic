@@ -151,8 +151,10 @@ export default function PatientMoneyPage() {
           ) : (
             <div className="mx-auto max-w-6xl space-y-6">
               <div className="flex items-center gap-3">
-                <Avatar name={file.patient.label} size="md" />
-                <div className="min-w-0">
+                <span className="hidden sm:block">
+                  <Avatar name={file.patient.label} size="md" />
+                </span>
+                <div className="min-w-0 flex-1">
                   {file.figures && (
                     <MoneySummary
                       figures={file.figures}

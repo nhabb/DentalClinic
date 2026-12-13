@@ -187,7 +187,7 @@ export default function BillingAnalyticsPage() {
           actions={[{ key: "back", label: "Back to Billing", icon: <FaFileInvoiceDollar />, href: "/admin/billing" }]}
         />
 
-        <main className="flex-1 p-6 lg:p-8 overflow-auto">
+        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           {loading && !kpis ? (
             <LoadingSpinner label="Loading billing analytics" />
           ) : (

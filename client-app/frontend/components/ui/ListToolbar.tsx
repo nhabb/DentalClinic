@@ -1,8 +1,9 @@
 "use client";
 
 import { Fragment, type ReactNode } from "react";
-import { FaSearch, FaTimes } from "react-icons/fa";
+import { FaTimes } from "react-icons/fa";
 import { cn } from "@/lib/utils";
+import { SearchInput } from "@/components/ui/SearchInput";
 
 /* ──────────────────────────────────────────────────────────────────────────
  * ListToolbar — the one search / filter bar used by every admin list page.
@@ -62,7 +63,9 @@ export const toolbarIconButtonClass = (active: boolean) =>
     "inline-flex h-8 w-8 items-center justify-center rounded-lg transition-all",
     active ? "bg-card text-brand-700 shadow-xs ring-1 ring-ink-900/5" : "text-ink-400 hover:bg-card/60 hover:text-ink-800",
   );
-export const toolbarSegmentWrapClass = "inline-flex items-center gap-0.5 rounded-xl bg-ink-100/80 p-1";
+// Too wide for a phone, it scrolls inside its own border instead of running past the card.
+export const toolbarSegmentWrapClass =
+  "inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl bg-ink-100/80 p-1 [scrollbar-width:none]";
 
 function Chip({ option, active, onClick }: { option: ToolbarOption; active: boolean; onClick: () => void }) {
   return (
@@ -101,7 +104,7 @@ function Segment({ option, active, onClick }: { option: ToolbarOption; active: b
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "press inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold",
+        "press inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold",
         active ? "bg-card text-ink-900 shadow-xs ring-1 ring-ink-900/5" : "text-ink-500 hover:bg-card/60 hover:text-ink-900",
       )}
     >
@@ -135,7 +138,7 @@ export function ListToolbar({
   return (
     <div
       className={cn(
-        sticky ? "sticky top-[70px] z-10 -mx-2 bg-background/85 px-2 pb-5 pt-2 backdrop-blur-md" : "mb-6",
+        sticky ? "mb-4 md:sticky md:top-[70px] md:z-10 md:-mx-2 md:mb-0 md:bg-white/85 md:px-2 md:pb-5 md:pt-2 md:backdrop-blur-md" : "mb-6",
         className,
       )}
     >
@@ -144,26 +147,12 @@ export function ListToolbar({
         <div className="flex flex-col gap-3 p-3 md:flex-row md:items-center">
           {leading}
           {search && (
-            <div className="relative min-w-0 flex-1">
-              <FaSearch className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-[13px] text-ink-400" />
-              <input
-                type="search"
-                value={search.value}
-                onChange={(e) => search.onChange(e.target.value)}
-                placeholder={search.placeholder}
-                className="h-10 w-full rounded-xl border border-ink-200 bg-ink-50/70 ps-10 pe-9 text-sm text-ink-900 placeholder:text-ink-400 transition focus:border-brand-400 focus:bg-card focus:outline-none focus:ring-4 focus:ring-brand-500/12 [&::-webkit-search-cancel-button]:hidden"
-              />
-              {search.value && (
-                <button
-                  type="button"
-                  onClick={() => search.onChange("")}
-                  aria-label="Clear search"
-                  className="press absolute end-2.5 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-ink-400 hover:bg-ink-200/70 hover:text-ink-800"
-                >
-                  <FaTimes className="text-[11px]" />
-                </button>
-              )}
-            </div>
+            <SearchInput
+              value={search.value}
+              onChange={search.onChange}
+              placeholder={search.placeholder}
+              className="flex-1"
+            />
           )}
           {(showTally || (hasActiveFilters && onClear) || trailing) && (
             <div className="flex flex-wrap items-center gap-2 md:shrink-0">
@@ -196,7 +185,7 @@ export function ListToolbar({
             {visibleGroups.map((g, gi) => (
               <Fragment key={g.key}>
                 {gi > 0 && <span className="hidden h-6 w-px bg-ink-200 lg:block" aria-hidden />}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                   {g.label && (
                     <span className="me-1 text-[11px] font-bold uppercase tracking-wide text-ink-400">{g.label}</span>
                   )}

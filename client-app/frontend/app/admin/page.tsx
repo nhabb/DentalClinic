@@ -356,14 +356,14 @@ export default function AdminDashboard() {
       />
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col min-w-0">
         <AdminPageHeader
           title={t("nav.dashboard")}
           subtitle={`${t("adminDashboard.welcomeBack")} ${userRole === "doctor" ? `${t("adminLogin.doctor")}. ` : ""}${displayName}`}
         />
 
         {/* Dashboard Content */}
-        <main className="flex-1 p-8 overflow-auto">
+        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           <DashboardAnalytics
             data={dash}
             pending={pending}

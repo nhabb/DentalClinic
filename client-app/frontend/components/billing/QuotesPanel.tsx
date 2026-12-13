@@ -80,7 +80,7 @@ export function QuotesPanel({
         )
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          <table className="w-full text-sm">
+          <table className="table-cards w-full text-sm">
             <thead className="bg-gray-50 text-start text-xs uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="px-4 py-3 text-start">Patient</th>

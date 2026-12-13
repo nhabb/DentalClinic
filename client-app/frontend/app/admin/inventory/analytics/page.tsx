@@ -307,7 +307,7 @@ export default function InventoryAnalyticsPage() {
           actions={[{ key: "back", label: "Back to Inventory", icon: <FaBoxes />, href: "/admin/inventory" }]}
         />
 
-        <main className="flex-1 p-6 lg:p-8 overflow-auto">
+        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           {loading && items.length === 0 ? (
             <LoadingSpinner label="Loading inventory analytics" />
           ) : (

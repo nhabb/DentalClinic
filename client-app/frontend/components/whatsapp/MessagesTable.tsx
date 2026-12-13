@@ -189,7 +189,7 @@ export function MessagesTable({ enabled, connected, anyRuleOn, canSend, status, 
         )
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-ink-200 bg-card">
-          <table className="w-full text-sm">
+          <table className="table-cards w-full text-sm">
             <thead className="bg-ink-50/80 text-start text-xs uppercase tracking-wide text-ink-500">
               <tr>
                 <th className="px-4 py-2.5 text-start">When</th>

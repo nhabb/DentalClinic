@@ -13,6 +13,7 @@ import AgentChat from "@/components/ui/AgentChat";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { AdminScreenGuard } from "@/components/ui/AdminScreenGuard";
 import { SubscriptionNotice } from "@/components/settings/SubscriptionNotice";
+import { TableCardLabels } from "@/components/ui/TableCardLabels";
 import { clearPreferences, useStaffPreferences } from "@/lib/preferences";
 
 export default function AdminLayout({
@@ -99,6 +100,7 @@ export default function AdminLayout({
       {showChat && <AgentChat doctorName={doctorName} doctorId={doctorId} />}
       {showChat && <CommandPalette />}
       {showChat && <SubscriptionNotice />}
+      {showChat && <TableCardLabels />}
     </>
   );
 }

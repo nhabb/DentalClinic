@@ -1205,3 +1205,61 @@
   .mk-hidden { opacity: 1; transform: none; }
   .mk-progress { animation: none; transform: scaleX(1); }
 }
+
+/* =========================================================================
+ * Tables that turn into cards on a phone (`table.table-cards`)
+ * Each row becomes a card and each cell a line: its column's heading on the
+ * left, the value on the right. The headings are copied onto the cells as
+ * data-label by TableCardLabels (components/ui/TableCardLabels.tsx), so a
+ * table only adds the class. A cell with no heading (the actions) spans the
+ * card. Desktop is untouched.
+ * ======================================================================= */
+@media (max-width: 767px) {
+  table.table-cards,
+  table.table-cards tbody,
+  table.table-cards tr,
+  table.table-cards td {
+    display: block;
+    width: 100%;
+  }
+  table.table-cards {
+    table-layout: auto;
+  }
+  table.table-cards thead {
+    display: none;
+  }
+  table.table-cards tbody tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-ink-100);
+  }
+  table.table-cards tbody td {
+    padding: 0.3rem 0 !important;
+    text-align: end !important;
+    border: 0;
+  }
+  table.table-cards tbody td::after {
+    content: "";
+    display: block;
+    clear: both;
+  }
+  table.table-cards tbody td[data-label]::before {
+    content: attr(data-label);
+    float: inline-start;
+    max-width: 45%;
+    padding-inline-end: 0.75rem;
+    text-align: start;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.6rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--color-ink-400);
+  }
+  /* A cell laid out as a row (an avatar and a name, a status and a date) lines up on the right like text does. */
+  table.table-cards tbody td > :is(.flex, .inline-flex) {
+    justify-content: flex-end;
+  }
+  table.table-cards tbody td:not([data-label]) > * {
+    margin-inline-start: auto;
+  }
+}

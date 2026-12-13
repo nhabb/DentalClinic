@@ -259,7 +259,7 @@ export function RemindersPanel({
         />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
-          <table className="w-full text-sm">
+          <table className="table-cards w-full text-sm">
             <thead className="bg-gray-50/80 text-[11px] uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="px-4 py-3 text-start">Expense</th>

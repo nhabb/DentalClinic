@@ -613,14 +613,14 @@ export default function AppointmentsManagement() {
         />
 
         {/* Content */}
-        <main className="flex-1 p-8 overflow-auto">
+        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           <AppointmentsViewSwitch current="list" className="mb-6" />
           {isLoading ? (
             <LoadingSpinner />
           ) : (
             <>
               {/* Stats Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 md:gap-6 mb-6 md:mb-8">
                 <StatsCard
                   icon={FaCalendarAlt}
                   iconBgClass="bg-blue-100"
@@ -718,17 +718,17 @@ export default function AppointmentsManagement() {
                     {filteredAppointments.map((apt) => (
                       <div
                         key={apt.id}
-                        className={`p-6 transition-colors ${
+                        className={`p-4 sm:p-6 transition-colors ${
                           apt.status === "cancelled" && !apt.notes.includes("Postponed")
                             ? "bg-red-50 border-l-4 border-red-400"
                             : "hover:bg-gray-50"
                         }`}
                       >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-6">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-6">
                             {/* Time */}
-                            <div className="text-center min-w-[80px]">
-                              <p className="text-xl font-bold text-gray-900">
+                            <div className="shrink-0 text-center min-w-[64px] sm:min-w-[80px]">
+                              <p className="whitespace-nowrap text-base font-bold text-gray-900 sm:text-xl">
                                 {apt.time}
                               </p>
                               <p className="text-xs text-gray-500">
@@ -738,13 +738,13 @@ export default function AppointmentsManagement() {
 
                             {/* Doctor Color Bar */}
                             <div
-                              className={`w-1 h-16 rounded-full ${getDoctorColor(apt.doctor)}`}
+                              className={`w-1 shrink-0 self-stretch rounded-full sm:h-16 sm:self-auto ${getDoctorColor(apt.doctor)}`}
                             ></div>
 
                             {/* Patient Info */}
-                            <div>
-                              <div className="flex items-center gap-3 mb-1">
-                                <p className={`font-bold text-lg ${apt.status === "cancelled" && !apt.notes.includes("Postponed") ? "line-through text-red-400" : apt.status === "postponed" ? "text-gray-500" : "text-gray-900"}`}>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1">
+                                <p className={`font-bold text-base sm:text-lg ${apt.status === "cancelled" && !apt.notes.includes("Postponed") ? "line-through text-red-400" : apt.status === "postponed" ? "text-gray-500" : "text-gray-900"}`}>
                                   {apt.patient}
                                 </p>
                                 {apt.status === "postponed" || (apt.status === "cancelled" && apt.notes.includes("Postponed"))
@@ -755,8 +755,8 @@ export default function AppointmentsManagement() {
                                 }
                               </div>
                               <p className="text-gray-600">{apt.type}</p>
-                              <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-                                <span className="flex items-center gap-1">
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm text-gray-500">
+                                <span className="flex items-center gap-1" dir="ltr">
                                   <FaPhone className="text-xs" />
                                   {apt.phone}
                                 </span>
@@ -773,8 +773,8 @@ export default function AppointmentsManagement() {
                             </div>
                           </div>
 
-                          {/* Actions */}
-                          <div className="flex items-center gap-2">
+                          {/* Actions: under the details on a phone, beside them from a tablet up */}
+                          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
                             {can("appointments:edit") && apt.status === "scheduled" && (
                               <Button
                                 size="sm"

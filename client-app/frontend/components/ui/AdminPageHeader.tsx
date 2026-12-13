@@ -46,22 +46,22 @@ export function AdminPageHeader({
 }: AdminPageHeaderProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-ink-200/80 bg-card/85 backdrop-blur-md">
-      <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-8">
         <div className="min-w-0">
           {eyebrow && (
-            <div className="mb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
+            <div className="mb-1 flex min-w-0 items-center gap-2 overflow-hidden text-[11px] font-semibold uppercase tracking-wide text-ink-400 [&>*]:truncate">
               {eyebrow}
             </div>
           )}
-          <h1 className="truncate font-display text-[22px] font-bold leading-tight text-ink-900 sm:text-2xl">
+          <h1 className="truncate font-display text-lg font-bold leading-tight text-ink-900 sm:text-2xl">
             {title}
           </h1>
           {subtitle && (
-            <p className="mt-0.5 line-clamp-1 text-[13px] text-ink-500">{subtitle}</p>
+            <p className="mt-0.5 hidden line-clamp-1 text-[13px] text-ink-500 sm:block">{subtitle}</p>
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <NotificationsBell />
           <HeaderSpeedDial
             primary={
@@ -74,7 +74,7 @@ export function AdminPageHeader({
             filename={filename}
             onImport={onImport}
           />
-          <span aria-hidden className="mx-0.5 h-6 w-px shrink-0 bg-ink-200" />
+          <span aria-hidden className="mx-0.5 hidden h-6 w-px shrink-0 bg-ink-200 sm:block" />
           <ProfileMenu />
         </div>
       </div>

@@ -38,10 +38,10 @@ function Figure({
   const rail = { ink: "bg-ink-300", leaf: "bg-leaf-500", brand: "bg-brand-500", clay: "bg-clay-500" }[accent];
   const text = { ink: "text-ink-900", leaf: "text-leaf-800", brand: "text-brand-800", clay: "text-clay-800" }[accent];
   return (
-    <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-ink-200/70 bg-ink-50/60 px-4 py-3">
+    <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-ink-200/70 bg-ink-50/60 px-3 py-2.5 sm:px-4 sm:py-3">
       <span aria-hidden className={cn("absolute inset-y-0 start-0 w-1", rail)} />
       <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">{label}</div>
-      <div className={cn("mt-0.5 text-xl font-bold tabular-nums", text)}>{value}</div>
+      <div className={cn("mt-0.5 text-lg font-bold tabular-nums sm:text-xl", text)}>{value}</div>
       {detail && <div className="mt-0.5 text-xs text-ink-600">{detail}</div>}
       {badges && <div className="mt-1.5 flex flex-wrap gap-1">{badges}</div>}
     </div>
@@ -125,10 +125,10 @@ export function MoneySummary({
 
   return (
     <section className="space-y-3">
-      <p className="text-base font-semibold text-ink-900">
+      <p className="text-sm font-semibold text-ink-900 sm:text-base">
         {summarySentence(figures, planFigures, invoices)}
       </p>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch sm:gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-stretch sm:gap-3">
         <Figure
           label={MONEY_WORD.quoteTotal}
           value={`$${money(planValue)}`}

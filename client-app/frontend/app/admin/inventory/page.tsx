@@ -544,8 +544,8 @@ export default function InventoryManagement() {
           actions={[{ key: "analytics", label: "View analytics", icon: <FaChartLine />, href: "/admin/inventory/analytics" }]}
         />
 
-        <main className="flex-1 p-8 overflow-auto">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 md:gap-6 mb-6 md:mb-8">
             <StatsCard icon={FaBoxes} iconBgClass="bg-blue-100" iconColorClass="text-blue-600" value={clinicItems} label={t("inventory.totalItems")} />
             <StatsCard icon={FaExclamationTriangle} iconBgClass="bg-red-100" iconColorClass="text-red-600" value={lowStockCount} label={t("inventory.lowStock")} />
             <StatsCard icon={FaCheckCircle} iconBgClass="bg-green-100" iconColorClass="text-green-600" value={clinicItems - lowStockCount} label={t("inventory.wellStocked")} />
@@ -608,7 +608,7 @@ export default function InventoryManagement() {
               </>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full table-fixed">
+                <table className="table-cards w-full table-fixed">
                   <colgroup>
                     <col className="w-[4%]" />
                     <col className="w-[26%]" />

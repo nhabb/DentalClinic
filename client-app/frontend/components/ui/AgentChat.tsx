@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { FaRobot, FaTimes, FaPaperPlane, FaTrash } from "react-icons/fa";
+import { useDraggableSpot } from "@/components/ui/useDraggableSpot";
 
 interface Message {
   role: "user" | "assistant";
@@ -55,6 +56,8 @@ export default function AgentChat({ doctorName = "Doctor", doctorId }: Props) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  // The button floats where it was last dragged to, out of the way of whatever is under it.
+  const button = useDraggableSpot("bs_assistant_spot", 48, () => setOpen((v) => !v));
 
   useEffect(() => {
     if (open) bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -115,18 +118,20 @@ export default function AgentChat({ doctorName = "Doctor", doctorId }: Props) {
 
   return (
     <>
-      {/* Floating button */}
+      {/* Floating button: above a phone's bottom bar, and draggable anywhere (a tap opens the chat) */}
       <button
-        onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-6 right-6 z-40 w-14 h-14 bg-accent-blue-600 hover:bg-accent-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all"
-        title="Clinic AI Assistant"
+        {...button.handlers}
+        style={button.style}
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 w-12 h-12 touch-none select-none lg:bottom-6 lg:right-6 bg-accent-blue-600 hover:bg-accent-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-colors"
+        title="Clinic AI Assistant: tap to open, drag to move"
+        aria-label="Clinic AI Assistant"
       >
         {open ? <FaTimes size={18} /> : <FaRobot size={20} />}
       </button>
 
       {/* Chat panel */}
       {open && (
-        <div className="fixed bottom-24 right-6 z-40 w-[380px] max-h-[600px] flex flex-col bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
+        <div className="fixed inset-x-3 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 max-h-[calc(100dvh-11rem)] sm:inset-x-auto sm:right-6 sm:w-[380px] lg:bottom-24 lg:max-h-[600px] flex flex-col bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 bg-accent-blue-600 text-white">
             <div className="flex items-center gap-2">
@@ -136,13 +141,24 @@ export default function AgentChat({ doctorName = "Doctor", doctorId }: Props) {
                 <p className="text-[11px] text-accent-blue-100 mt-0.5">Powered by ChatGPT</p>
               </div>
             </div>
-            <button
-              onClick={clearConversation}
-              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-              title="Clear conversation"
-            >
-              <FaTrash size={12} />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={clearConversation}
+                className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+                title="Clear conversation"
+              >
+                <FaTrash size={12} />
+              </button>
+              {/* The floating button may sit under the panel once dragged, so the panel closes itself. */}
+              <button
+                onClick={() => setOpen(false)}
+                className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+                title="Close"
+                aria-label="Close the assistant"
+              >
+                <FaTimes size={13} />
+              </button>
+            </div>
           </div>
 
           {/* Messages */}

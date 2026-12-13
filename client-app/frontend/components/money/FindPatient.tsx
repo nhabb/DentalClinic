@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FaChevronRight, FaSearch, FaWallet } from "react-icons/fa";
+import { FaChevronRight, FaWallet } from "react-icons/fa";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { inputClass } from "@/components/ui/FormField";
-import { cn } from "@/lib/utils";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { useDebounced } from "@/lib/api/paged";
 import { searchPatients, type PatientOption } from "@/lib/api/appointments";
 
@@ -51,20 +50,16 @@ export function FindPatient() {
         </p>
       </header>
       <div className="space-y-3 px-5 py-4">
-        <div className="relative">
-          <FaSearch className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-xs text-ink-400" />
-          <input
-            type="search"
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && results?.length === 1) open(results[0].id);
-            }}
-            placeholder="Search by name, phone or email…"
-            className={cn(inputClass, "h-11 ps-9")}
-          />
-        </div>
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          autoFocus
+          size="lg"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && results?.length === 1) open(results[0].id);
+          }}
+          placeholder="Search by name, phone or email…"
+        />
 
         {failed && <p className="text-sm text-brick-700">Could not search patients. Try again.</p>}
 

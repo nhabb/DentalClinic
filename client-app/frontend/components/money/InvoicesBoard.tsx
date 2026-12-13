@@ -160,7 +160,7 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
                 {MONEY_WORD.acrossTheClinic}
               </p>
-              <div className="mb-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="mb-3 grid grid-cols-2 gap-3 sm:gap-4">
                 <StatsCard icon={FaFileInvoiceDollar} iconBgClass="bg-blue-100" iconColorClass="text-blue-600" value={clinicMoney(clinicFigures?.billed)} label={MONEY_WORD.billed} />
                 <StatsCard icon={FaCheckCircle} iconBgClass="bg-green-100" iconColorClass="text-green-600" value={clinicMoney(clinicFigures?.paid)} label={MONEY_WORD.paid} />
                 <StatsCard icon={FaClock} iconBgClass="bg-yellow-100" iconColorClass="text-yellow-600" value={clinicMoney(clinicFigures?.unpaid)} label={MONEY_WORD.unpaid} />
@@ -204,7 +204,7 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
                   <EmptyState icon={FaFileInvoiceDollar} title={t("billing.noInvoices")} description={t("billing.noInvoicesDesc")} />
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="table-cards w-full text-sm">
                       <thead className="bg-gray-50/80 border-b border-gray-200">
                         <tr>
                           {["Invoice", t("billing.colPatient"), t("billing.colDate"), "Due", t("billing.colProcedures"), MONEY_WORD.billTotal, MONEY_WORD.paid, MONEY_WORD.unpaid, t("billing.colStatus")].map((h) => (

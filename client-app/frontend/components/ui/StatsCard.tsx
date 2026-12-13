@@ -54,7 +54,7 @@ export function StatsCard({
     <Tag
       {...(onClick ? { type: "button" as const, onClick } : {})}
       className={cn(
-        "group relative w-full overflow-hidden rounded-2xl bg-card p-5 text-start shadow-sm",
+        "group relative w-full overflow-hidden rounded-2xl bg-card p-3 text-start shadow-sm sm:p-5",
         "border border-ink-200/80 transition-all duration-200",
         onClick && "hover-lift cursor-pointer hover:border-brand-300",
         accentClass,
@@ -63,22 +63,22 @@ export function StatsCard({
       {/* Accent rail */}
       <span aria-hidden className={cn("absolute inset-y-0 start-0 w-1", rail)} />
 
-      <div className="flex items-start gap-4 ps-2">
+      <div className="flex flex-col items-start gap-2 ps-1.5 sm:flex-row sm:gap-4 sm:ps-2">
         <span
           aria-hidden
           className={cn(
-            "flex size-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200",
+            "flex size-8 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 sm:size-11 sm:rounded-xl",
             chip,
             onClick && "group-hover:scale-105",
           )}
         >
-          <Icon className={cn("text-lg", iconColor)} />
+          <Icon className={cn("text-sm sm:text-lg", iconColor)} />
         </span>
-        <div className="min-w-0">
-          <p className="truncate text-[26px] font-bold leading-tight tracking-tight text-ink-900">
+        <div className="min-w-0 max-w-full">
+          <p className="truncate text-xl font-bold leading-tight tracking-tight text-ink-900 sm:text-[26px]">
             {value}
           </p>
-          <p className="mt-0.5 text-[13px] font-medium text-ink-600">{label}</p>
+          <p className="mt-0.5 text-xs font-medium text-ink-600 sm:text-[13px]">{label}</p>
           {hint && <p className="mt-1 text-[11px] text-ink-400">{hint}</p>}
         </div>
       </div>

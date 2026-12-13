@@ -1449,13 +1449,13 @@ export default function PatientsPage() {
           actions={[{ key: "analytics", label: "View analytics", icon: <FaUsers />, href: "/admin/patients/analytics" }]}
         />
 
-        <main className="flex-1 p-8 overflow-auto">
+        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           {list.loading && !list.counts ? (
             <LoadingSpinner />
           ) : (
             <>
               {/* Stats */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 md:gap-6 mb-6 md:mb-8">
                 <StatsCard icon={FaUsers} iconBgClass="bg-blue-100" iconColorClass="text-blue-600" value={totalPatients} label={t("patients.totalPatients")} />
                 <StatsCard icon={FaCheckCircle} iconBgClass="bg-green-100" iconColorClass="text-green-600" value={activePatients} label={t("patients.activePatients")} />
                 <StatsCard icon={FaCalendarAlt} iconBgClass="bg-purple-100" iconColorClass="text-purple-600" value={totalVisits} label={t("patients.totalVisits")} />
@@ -1624,7 +1624,7 @@ export default function PatientsPage() {
                 /* Patient list */
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                   <div className="overflow-x-auto">
-                    <table className="w-full table-fixed">
+                    <table className="table-cards w-full table-fixed">
                       <colgroup>
                         <col className="w-[4%]" />
                         <col className="w-[34%]" />
@@ -1732,9 +1732,10 @@ export default function PatientsPage() {
           <div className="bg-white sm:rounded-2xl shadow-2xl w-full max-w-[1600px] h-full sm:h-[calc(100vh-1.5rem)] overflow-hidden flex flex-col animate-scale-in">
             {/* Modal Header: identity row, then an actions row that wraps cleanly */}
             <div className="border-b border-gray-100">
-              <div className="px-6 pt-5 pb-3 flex items-start justify-between gap-4">
+              <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-5 flex items-start justify-between gap-3 sm:gap-4">
                 <div className="flex items-center gap-4 min-w-0">
-                  <Avatar name={selectedPatient.name} size="xl" src={selectedPatient.photoUrl} />
+                  <span className="sm:hidden"><Avatar name={selectedPatient.name} size="lg" src={selectedPatient.photoUrl} /></span>
+                  <span className="hidden sm:block"><Avatar name={selectedPatient.name} size="xl" src={selectedPatient.photoUrl} /></span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-2xl font-bold text-gray-900 leading-tight truncate">
@@ -1780,7 +1781,7 @@ export default function PatientsPage() {
                 ].filter(Boolean) as string[];
                 if (missing.length < 2) return null;
                 return (
-                  <div className="mx-6 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-honey-50 px-3.5 py-2 text-sm text-honey-800">
+                  <div className="mx-4 sm:mx-6 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-honey-50 px-3.5 py-2 text-sm text-honey-800">
                     <span>
                       <strong className="font-semibold">File to complete:</strong> no {missing.join(", ")} yet.
                       Fill them in when the patient comes in.
@@ -1798,7 +1799,7 @@ export default function PatientsPage() {
                 );
               })()}
 
-              <div className="px-6 pb-4 flex flex-wrap items-center gap-2">
+              <div className="px-4 sm:px-6 pb-3 sm:pb-4 flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto [scrollbar-width:none]">
                 {can("appointments:create") && (
                 <Button
                   size="sm"
@@ -1859,12 +1860,12 @@ export default function PatientsPage() {
             </div>
 
             {/* Tabs */}
-            <div className="flex border-b border-gray-100 px-6">
+            <div className="flex overflow-x-auto border-b border-gray-100 px-2 sm:px-6 [scrollbar-width:none]">
               {(["info", "appointments", "treatments", "chart", "documents"] as const).map((tab) => (
                 <button
                   key={tab}
                   onClick={() => handleTabChange(tab)}
-                  className={`px-5 py-4 font-medium transition-colors relative text-sm ${
+                  className={`shrink-0 whitespace-nowrap px-3 py-3 sm:px-5 sm:py-4 font-medium transition-colors relative text-sm ${
                     activeTab === tab ? "text-brand" : "text-gray-500 hover:text-gray-700"
                   }`}
                 >
@@ -1879,7 +1880,7 @@ export default function PatientsPage() {
             </div>
 
             {/* Modal Content */}
-            <div className="flex-1 overflow-auto p-6">
+            <div className="flex-1 overflow-auto p-3 sm:p-6">
               {/* Info Tab */}
               {activeTab === "info" && (
                 <div className="grid md:grid-cols-2 gap-6">

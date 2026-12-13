@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FaSearch, FaUser, FaUserPlus } from "react-icons/fa";
-import { inputClass } from "@/components/ui/FormField";
-import { cn } from "@/lib/utils";
+import { FaUser, FaUserPlus } from "react-icons/fa";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { useDebounced } from "@/lib/api/paged";
 import { searchPatients, type PatientOption } from "@/lib/api/appointments";
 
@@ -73,17 +72,7 @@ export function PatientPicker({
 
   return (
     <div>
-      <div className="relative">
-        <FaSearch className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-xs text-ink-400" />
-        <input
-          type="search"
-          value={query}
-          autoFocus={autoFocus}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by name, phone or email…"
-          className={cn(inputClass, "ps-9")}
-        />
-      </div>
+      <SearchInput value={query} onChange={setQuery} autoFocus={autoFocus} placeholder="Search by name, phone or email…" />
       {failed && <p className="mt-2 text-xs text-brick-700">Could not search patients. Try again.</p>}
       {results && results.length === 0 && !failed && (
         <p className="mt-2 text-xs text-ink-500">No patient matches “{settled}”.</p>

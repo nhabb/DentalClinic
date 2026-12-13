@@ -736,12 +736,12 @@ export default function ExpensesPage() {
           ]}
         />
 
-        <main className="flex-1 p-8 overflow-auto">
+        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           {isLoading ? (
             <LoadingSpinner />
           ) : (<>
           {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-6 mb-6 md:mb-8">
             <StatsCard
               icon={FaMoneyBillWave}
               iconBgClass="bg-blue-100"
@@ -934,7 +934,7 @@ export default function ExpensesPage() {
               </>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="table-cards w-full">
                   <thead className="bg-gray-50/80 border-b border-gray-200">
                     <tr>
                       <th className="py-3 px-5 text-start text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t("expenses.date")}</th>

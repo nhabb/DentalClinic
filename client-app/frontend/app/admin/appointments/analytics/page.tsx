@@ -173,7 +173,7 @@ export default function AppointmentsAnalyticsPage() {
           actions={[{ key: "back", label: "Back to Appointments", icon: <FaCalendarAlt />, href: "/admin/appointments" }]}
         />
 
-        <main className="flex-1 p-6 lg:p-8 overflow-auto">
+        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           <div className="mb-6 inline-flex items-center gap-0.5 rounded-xl bg-gray-100 p-1">
             {RANGES.map((r) => (
               <button
