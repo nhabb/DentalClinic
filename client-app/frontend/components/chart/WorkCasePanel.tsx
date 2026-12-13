@@ -268,22 +268,22 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose
   );
 }
 
-/** What a chip is tinted by: the lab case's state, or brand for helpers. */
-const CHIP_TONE: Record<BadgeTone, string> = {
-  brand: "border-brand-200 bg-brand-50 text-brand-700",
-  clay: "border-clay-200 bg-clay-50 text-clay-700",
-  honey: "border-honey-200 bg-honey-50 text-honey-800",
-  leaf: "border-leaf-200 bg-leaf-50 text-leaf-700",
-  brick: "border-brick-200 bg-brick-50 text-brick-700",
-  neutral: "border-ink-200 bg-ink-50 text-ink-600",
+/** The lab flask is tinted by the case's state; the words stay quiet. */
+const FLASK_TONE: Record<BadgeTone, string> = {
+  brand: "text-brand-600",
+  clay: "text-clay-600",
+  honey: "text-honey-600",
+  leaf: "text-leaf-600",
+  brick: "text-brick-600",
+  neutral: "text-ink-400",
 };
 
 /**
- * Under the doctor's name on the chart row: two chips that say what they
- * hold. Empty, they read "+ Helper" and "+ Lab case" in a dashed outline;
- * filled, they show who helped ("Dr. Karim +1") and where the lab case
- * stands ("At the lab · due Dec 15"), tinted by its state. Either opens
- * the work's team and lab section under the row.
+ * Under the doctor's name on the chart row: one quiet line, "with Dr. Karim
+ * +1 · ⚗ At the lab · due Dec 15", the flask tinted by the lab case's state.
+ * With nobody and no lab case yet it is a faint "+ Team & lab" (two dashed
+ * chips on every row read as clutter). It opens the work's team and lab
+ * section under the row.
  */
 export function WorkCaseToggle({ work, open, onToggle }: { work: WorkCase; open: boolean; onToggle: () => void }) {
   const helped = [
@@ -299,43 +299,52 @@ export function WorkCaseToggle({ work, open, onToggle }: { work: WorkCase; open:
         ? ` · ${day(lab.fitted_at)}`
         : "";
 
-  const chip = (filled: boolean, tone: BadgeTone) =>
-    cn(
-      "inline-flex max-w-[200px] items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors",
-      filled
-        ? CHIP_TONE[tone]
-        : "border-dashed border-ink-300 text-ink-500 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700",
-      open && "ring-2 ring-brand-500/25",
-    );
+  const empty = helped.length === 0 && !lab;
+  const title =
+    [helped.length ? `Helped by ${helped.join(", ")}` : null, lab ? `${lab.lab?.name ?? "Lab"}: ${LAB_STATUS_WORD[lab.status]}` : null]
+      .filter(Boolean)
+      .join(" · ") || "Add who helped, or send this work to a lab";
 
   return (
-    <span className="mt-1 flex flex-wrap gap-1.5">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        title={helped.length ? `Helped by ${helped.join(", ")}` : "Add a doctor or assistant who helped"}
-        className={chip(helped.length > 0, "brand")}
-      >
-        <FaUserFriends className="shrink-0 text-[10px]" aria-hidden />
-        <span className="truncate">
-          {helped.length === 0 ? "+ Helper" : `${helped[0]}${helped.length > 1 ? ` +${helped.length - 1}` : ""}`}
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      title={title}
+      className={cn(
+        "mt-0.5 flex max-w-[260px] flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded text-start text-xs transition-colors",
+        open ? "text-brand-700" : empty ? "text-ink-400 hover:text-brand-700" : "text-ink-500 hover:text-ink-900",
+      )}
+    >
+      {empty ? (
+        <span className="inline-flex items-center gap-1">
+          <FaPlus aria-hidden className="text-[9px]" />
+          Team &amp; lab
         </span>
-      </button>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        title={lab ? `${lab.lab?.name ?? "Lab"}: ${LAB_STATUS_WORD[lab.status]}` : "Send this work to a lab"}
-        className={chip(!!lab, late ? "brick" : lab ? LAB_TONE[lab.status] : "neutral")}
-      >
-        <FaFlask className="shrink-0 text-[10px]" aria-hidden />
-        <span className="truncate">
-          {!lab ? "+ Lab case" : late ? `Late${labWhen}` : `${LAB_STATUS_WORD[lab.status]}${labWhen}`}
-        </span>
-        {!!lab?.files?.length && <FaPaperclip className="shrink-0 text-[9px] opacity-70" aria-label="Has files" />}
-      </button>
-    </span>
+      ) : (
+        <>
+          {helped.length > 0 && (
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <FaUserFriends aria-hidden className="shrink-0 text-[10px] opacity-60" />
+              <span className="truncate">with {helped[0]}</span>
+              {helped.length > 1 && <span className="shrink-0 tabular-nums opacity-70">+{helped.length - 1}</span>}
+            </span>
+          )}
+          {helped.length > 0 && lab && (
+            <span aria-hidden className="opacity-40">
+              ·
+            </span>
+          )}
+          {lab && (
+            <span className={cn("inline-flex items-center gap-1 whitespace-nowrap", late && "text-brick-700")}>
+              <FaFlask aria-hidden className={cn("shrink-0 text-[10px]", FLASK_TONE[late ? "brick" : LAB_TONE[lab.status]])} />
+              {late ? `Late${labWhen}` : `${LAB_STATUS_WORD[lab.status]}${labWhen}`}
+              {!!lab.files?.length && <FaPaperclip className="shrink-0 text-[9px] opacity-60" aria-label="Has files" />}
+            </span>
+          )}
+        </>
+      )}
+    </button>
   );
 }
 

@@ -2346,7 +2346,7 @@ export default function PatientsPage() {
                                       )}
                                     </td>
                                     <td className="py-2.5 px-3 text-gray-600">
-                                      <span className="whitespace-nowrap">{h.doctor || "—"}</span>
+                                      <span className="whitespace-nowrap text-ink-800">{h.doctor || "—"}</span>
                                       {h.status !== "missing" && (
                                         <WorkCaseToggle
                                           work={workCases.forRecord(h.id)}
