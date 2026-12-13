@@ -762,6 +762,7 @@
     "instruments": "Instruments"
   },
   "patients": {
+    "patientFile": "Patient file",
     "file": {
       "workPhone": "Work phone",
       "city": "City",
@@ -887,6 +888,9 @@
     }
   },
   "dentalChart": {
+    "view3dUnavailable": "The 3D view needs graphics acceleration, which this browser is not giving the page right now. Check it is on in the browser settings, or restart the browser.",
+    "view3dFailed": "The 3D view could not start, so the flat chart is shown.",
+    "view3dLost": "The graphics driver restarted and the 3D view stopped.",
     "tab": "Dental Plan",
     "healthy": "No work",
     "treated": "Treated",

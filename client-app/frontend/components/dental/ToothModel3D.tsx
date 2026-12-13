@@ -15,6 +15,7 @@ import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState,
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls, useGLTF, useCursor } from "@react-three/drei";
 import * as THREE from "three";
+import { useTranslation } from "@/lib/i18n";
 import ToothChart, { type ToothState, type ToothStatus } from "./ToothChart";
 
 export const DENTITION_MODEL_URL = "/models/permanent-dentition/permanent-dentition.glb";
@@ -233,7 +234,16 @@ function DentitionViewer({
   className = "",
   height = 440,
   onHover,
-}: ToothModel3DProps) {
+  onContextLost,
+}: ToothModel3DProps & { onContextLost: () => void }) {
+  // react-three-fiber drops the context on purpose when the viewer closes; only a loss while open is news.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
   const [view, setView] = useState<ViewPreset>("front");
   const [hovered, setHovered] = useState<string | null>(null);
   useEffect(() => { onHover?.(hovered); }, [hovered, onHover]);
@@ -293,6 +303,16 @@ function DentitionViewer({
         camera={{ fov: 30, position: [0, 10, 120], near: 1, far: 2000 }}
         gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
         onPointerMissed={() => setHovered(null)}
+        // A graphics driver reset takes the context away and leaves a blank box: say so and offer a retry.
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener(
+            "webglcontextlost",
+            () => {
+              if (open.current) onContextLost();
+            },
+            { once: true },
+          );
+        }}
       >
         <ambientLight intensity={0.55} />
         <hemisphereLight args={["#ffffff", "#b8c4d6", 0.8]} />
@@ -404,7 +424,11 @@ useGLTF.preload(DENTITION_MODEL_URL);
 // load"). The viewer now asks first, and catches anything that still fails,
 // showing the flat chart, which takes the same props, in its place.
 
-let webglAnswer: boolean | null = null;
+// Only a yes is kept. A no is asked again at the next opening and on Try
+// again: a driver that restarted, or a browser that had too many 3D views open
+// for a moment, gives a context again, and a kept no showed the flat chart
+// for the rest of the visit.
+let webglWorks = false;
 
 /**
  * The context three.js (0.182, WebGL 2 only) asks for, with the attributes
@@ -423,20 +447,30 @@ const THREE_CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
   failIfMajorPerformanceCaveat: false,
 };
 
-/** Whether this browser can give three.js its context; asked once, the test context released. */
+/** Whether this browser can give three.js its context now; the test context is released. */
 function canUseWebGL(): boolean {
-  if (webglAnswer !== null) return webglAnswer;
+  if (webglWorks) return true;
   try {
     const canvas = document.createElement("canvas");
     const gl = canvas.getContext("webgl2", THREE_CONTEXT_ATTRIBUTES);
     // Browsers allow only a few live contexts: give the test one back.
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    webglAnswer = !!gl;
+    webglWorks = !!gl;
   } catch {
-    webglAnswer = false;
+    webglWorks = false;
   }
-  return webglAnswer;
+  if (!webglWorks) console.warn("3D tooth viewer: the browser gave no WebGL 2 context (graphics acceleration off or unavailable).");
+  return webglWorks;
 }
+
+/** Why the flat chart is shown instead: no 3D in the browser, the viewer failed to start, or the driver took the context away. */
+type FallbackReason = "unavailable" | "failed" | "lost";
+
+const FALLBACK_KEY: Record<FallbackReason, string> = {
+  unavailable: "dentalChart.view3dUnavailable",
+  failed: "dentalChart.view3dFailed",
+  lost: "dentalChart.view3dLost",
+};
 
 /** Catches a 3D failure the test could not foresee (a lost or refused context) and shows the fallback. */
 class ViewerBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
@@ -455,8 +489,18 @@ class ViewerBoundary extends Component<{ fallback: ReactNode; children: ReactNod
   }
 }
 
-/** The flat chart with the 3D viewer's selection and labels, and a line saying why. */
-function FlatFallback({ teeth, selected, onToggle, readOnly, labels = {}, className = "" }: ToothModel3DProps) {
+/** The flat chart with the 3D viewer's selection and labels, a line saying why, and a way to try 3D again. */
+function FlatFallback({
+  teeth,
+  selected,
+  onToggle,
+  readOnly,
+  labels = {},
+  className = "",
+  reason,
+  onRetry,
+}: ToothModel3DProps & { reason: FallbackReason; onRetry: () => void }) {
+  const { t } = useTranslation();
   const flatLabels = {
     healthy: labels.healthy,
     treated: labels.treated,
@@ -469,8 +513,11 @@ function FlatFallback({ teeth, selected, onToggle, readOnly, labels = {}, classN
   return (
     <div className={className}>
       <ToothChart teeth={teeth} selected={selected} onToggle={onToggle} readOnly={readOnly} labels={flatLabels} />
-      <p className="mt-2 text-xs text-gray-500">
-        The 3D view needs graphics acceleration, which is off in this browser, so the flat chart is shown.
+      <p className="mt-2 text-xs text-ink-500">
+        {t(FALLBACK_KEY[reason])}{" "}
+        <button type="button" onClick={onRetry} className="font-medium text-brand-700 hover:underline">
+          {t("common.retry")}
+        </button>
       </p>
     </div>
   );
@@ -482,16 +529,23 @@ function FlatFallback({ teeth, selected, onToggle, readOnly, labels = {}, classN
  */
 export default function ToothModel3D(props: ToothModel3DProps) {
   // Asked after mount: the page is rendered on the server first, where there is no canvas.
-  const [webgl, setWebgl] = useState<boolean | null>(null);
-  useEffect(() => setWebgl(canUseWebGL()), []);
+  const [state, setState] = useState<"checking" | "ready" | FallbackReason>("checking");
+  // Each try is a fresh viewer: its key resets the error boundary and the canvas.
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => setState(canUseWebGL() ? "ready" : "unavailable"), [attempt]);
+  const retry = useCallback(() => {
+    setState("checking");
+    setAttempt((n) => n + 1);
+  }, []);
+  const lost = useCallback(() => setState("lost"), []);
 
-  if (webgl === null) {
+  if (state === "checking") {
     return <div className={props.className} style={{ height: props.height ?? 440 }} aria-busy="true" />;
   }
-  if (!webgl) return <FlatFallback {...props} />;
+  if (state !== "ready") return <FlatFallback {...props} reason={state} onRetry={retry} />;
   return (
-    <ViewerBoundary fallback={<FlatFallback {...props} />}>
-      <DentitionViewer {...props} />
+    <ViewerBoundary key={attempt} fallback={<FlatFallback {...props} reason="failed" onRetry={retry} />}>
+      <DentitionViewer {...props} onContextLost={lost} />
     </ViewerBoundary>
   );
 }

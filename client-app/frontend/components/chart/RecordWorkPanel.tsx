@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FaSearch, FaTimes, FaTrash } from "react-icons/fa";
+import { FaCheck, FaSearch, FaTimes, FaTrash } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -138,7 +138,7 @@ export function RecordWorkPanel({
             ))}
           </div>
 
-          {/* 3. The treatment: one click, with a search for a long list. */}
+          {/* 3. The treatment: one row each, tall enough for a thumb on a phone, with a search for a long list. */}
           {missing ? (
             <p className="text-sm text-ink-500">{t("dentalChart.missingHint")}</p>
           ) : (
@@ -156,7 +156,11 @@ export function RecordWorkPanel({
                   />
                 </div>
               )}
-              <div role="radiogroup" aria-label={t("dentalChart.procedure")} className="mt-2 flex max-h-52 flex-wrap gap-1.5 overflow-y-auto">
+              <div
+                role="radiogroup"
+                aria-label={t("dentalChart.procedure")}
+                className="mt-2 max-h-64 divide-y divide-ink-100 overflow-y-auto overscroll-contain rounded-lg border border-ink-200"
+              >
                 {shown.map((p) => {
                   const picked = p === form.procedure;
                   return (
@@ -167,17 +171,16 @@ export function RecordWorkPanel({
                       aria-checked={picked}
                       onClick={() => onProcedure(p)}
                       className={cn(
-                        "rounded-md border px-2.5 py-1 text-sm transition-colors",
-                        picked
-                          ? "border-brand-500 bg-brand-50 font-medium text-brand-800"
-                          : "border-ink-200 text-ink-700 hover:border-ink-300 hover:text-ink-900",
+                        "flex w-full items-center justify-between gap-3 px-3 py-3 text-start text-sm transition-colors sm:py-2",
+                        picked ? "bg-brand-50 font-medium text-brand-800" : "text-ink-700 hover:bg-ink-50 hover:text-ink-900",
                       )}
                     >
-                      {p}
+                      <span className="min-w-0 truncate">{p}</span>
+                      {picked && <FaCheck aria-hidden className="shrink-0 text-xs text-brand-600" />}
                     </button>
                   );
                 })}
-                {shown.length === 0 && <p className="text-sm text-ink-500">{t("dentalChart.noTreatmentMatch")}</p>}
+                {shown.length === 0 && <p className="px-3 py-3 text-sm text-ink-500">{t("dentalChart.noTreatmentMatch")}</p>}
               </div>
             </div>
           )}

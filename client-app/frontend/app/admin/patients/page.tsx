@@ -509,17 +509,32 @@ export default function PatientsPage() {
   const patients = list.rows;
   const fetchPatients = list.reload;
 
-  // Escape closes the patient file, but only when it is on top: a dialog opened over it closes first.
+  // The file replaces the list in the page; the list stays mounted underneath.
+  const fileOpen = showPatientModal && !!selectedPatient;
+
+  // Escape goes back to the list, unless a dialog is open over the file: that closes first.
   useEffect(() => {
-    if (!showPatientModal) return;
+    if (!fileOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (document.querySelectorAll('[role="dialog"]').length > 1) return;
+      if (document.querySelector('[role="dialog"]')) return;
       setShowPatientModal(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [showPatientModal]);
+  }, [fileOpen]);
+
+  // The file opens at its top, and going back returns to the place in the list.
+  const listScrollY = useRef(0);
+  useEffect(() => {
+    // Instant: the site scrolls smoothly, and a glide between two screens reads as a glitch.
+    if (fileOpen) {
+      listScrollY.current = window.scrollY;
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+    if (listScrollY.current) window.scrollTo({ top: listScrollY.current, behavior: "instant" });
+  }, [fileOpen]);
 
   useEffect(() => {
     const v = safeStorage.getItem("patientsView");
@@ -1484,8 +1499,8 @@ export default function PatientsPage() {
     <div className="min-h-screen bg-white flex">
       <AdminSidebar activePage="patients" sidebarOpen={sidebarOpen} onToggle={() => setSidebarOpen((v) => !v)} onLogout={handleLogout} />
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Main Content. Hidden, not unmounted, while a patient's file is open, so the list keeps its search, filters and page. */}
+      <div className={`flex-1 flex flex-col min-w-0 ${fileOpen ? "hidden" : ""}`}>
         <AdminPageHeader
           title={t("patients.patients")}
           data={exportAllPatients}
@@ -1789,22 +1804,24 @@ export default function PatientsPage() {
         </main>
       </div>
 
-      {/* Patient Details Modal */}
-      {showPatientModal && selectedPatient && (
-        // The file takes the whole screen, at one height whichever tab is open.
-        <div className="fixed inset-0 z-50 flex bg-white" role="dialog" aria-modal="true" aria-label={selectedPatient.name}>
-          <div className="flex h-full w-full flex-col overflow-hidden bg-white">
-            {/* Modal Header: identity row, then an actions row that wraps cleanly */}
+      {/* The patient's file, in the page where the list was: the sidebar, the
+          phone's bottom bar and the page header stay, as on every other page. */}
+      {fileOpen && selectedPatient && (
+        <div className="flex-1 flex flex-col min-w-0">
+          <AdminPageHeader
+            eyebrow={t("patients.patientFile")}
+            title={selectedPatient.name}
+            back={{ onClick: () => setShowPatientModal(false), label: t("patients.patients") }}
+          />
+          <div className="flex flex-1 flex-col bg-white">
+            {/* Identity row (the name is the page title), then an actions row that wraps cleanly */}
             <div className="border-b border-ink-200">
-              <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-5 flex items-start justify-between gap-3 sm:gap-4">
+              <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-5 lg:px-8">
                 <div className="flex items-center gap-4 min-w-0">
                   <span className="sm:hidden"><Avatar name={selectedPatient.name} size="lg" src={selectedPatient.photoUrl} /></span>
                   <span className="hidden sm:block"><Avatar name={selectedPatient.name} size="xl" src={selectedPatient.photoUrl} /></span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-xl font-semibold text-ink-900 leading-tight truncate">
-                        {selectedPatient.name}
-                      </h2>
                       <span className={statusBadgeClass(selectedPatient.status === "active")}>
                         {selectedPatient.status === "active" ? t("patients.active") : t("patients.inactive")}
                       </span>
@@ -1823,13 +1840,6 @@ export default function PatientsPage() {
                     </p>
                   </div>
                 </div>
-                <button
-                  onClick={() => setShowPatientModal(false)}
-                  className="shrink-0 p-2 -mr-2 hover:bg-gray-100 rounded-lg"
-                  aria-label={t("common.close")}
-                >
-                  <FaTimes className="text-gray-500" />
-                </button>
               </div>
 
               {/* Booked with a name and phone only: what is still missing, to fill in when they come. */}
@@ -1841,7 +1851,7 @@ export default function PatientsPage() {
                 ].filter(Boolean) as string[];
                 if (missing.length < 2) return null;
                 return (
-                  <div className="mx-4 sm:mx-6 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-honey-50 px-3.5 py-2 text-sm text-honey-800">
+                  <div className="mx-4 sm:mx-6 lg:mx-8 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-honey-50 px-3.5 py-2 text-sm text-honey-800">
                     <span>
                       <strong className="font-semibold">File to complete:</strong> no {missing.join(", ")} yet.
                       Fill them in when the patient comes in.
@@ -1859,7 +1869,7 @@ export default function PatientsPage() {
                 );
               })()}
 
-              <div className="px-4 sm:px-6 pb-3 sm:pb-4 flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto [scrollbar-width:none]">
+              <div className="px-4 sm:px-6 lg:px-8 pb-3 sm:pb-4 flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto [scrollbar-width:none]">
                 {can("appointments:create") && (
                 <Button
                   size="sm"
@@ -1920,7 +1930,7 @@ export default function PatientsPage() {
             </div>
 
             {/* Tabs */}
-            <div className="flex overflow-x-auto border-b border-ink-200 px-2 sm:px-6 [scrollbar-width:none]">
+            <div className="flex overflow-x-auto border-b border-ink-200 px-2 sm:px-6 lg:px-8 [scrollbar-width:none]">
               {(["info", "appointments", "treatments", "chart", "documents"] as const).map((tab) => (
                 <button
                   key={tab}
@@ -1939,8 +1949,8 @@ export default function PatientsPage() {
               ))}
             </div>
 
-            {/* Modal Content */}
-            <div className="flex-1 overflow-auto p-3 sm:p-6">
+            {/* File content: the page scrolls, as on every other page */}
+            <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
               {/* Info Tab */}
               {/* The whole file: every field, a dash where nothing is recorded yet. */}
               {activeTab === "info" && (() => {

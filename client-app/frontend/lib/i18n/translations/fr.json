@@ -762,6 +762,7 @@
     "instruments": "Instruments"
   },
   "patients": {
+    "patientFile": "Dossier patient",
     "file": {
       "workPhone": "Téléphone professionnel",
       "city": "Ville",
@@ -887,6 +888,9 @@
     }
   },
   "dentalChart": {
+    "view3dUnavailable": "La vue 3D a besoin de l'accélération graphique, que ce navigateur ne fournit pas à la page pour le moment. Vérifiez qu'elle est activée dans les paramètres du navigateur, ou redémarrez-le.",
+    "view3dFailed": "La vue 3D n'a pas pu démarrer : le schéma à plat est affiché.",
+    "view3dLost": "Le pilote graphique a redémarré et la vue 3D s'est arrêtée.",
     "tab": "Plan dentaire",
     "healthy": "Aucun soin",
     "treated": "Traitée",
