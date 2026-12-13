@@ -1,21 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FaSearch, FaUser } from "react-icons/fa";
+import { FaSearch, FaUser, FaUserPlus } from "react-icons/fa";
 import { inputClass } from "@/components/ui/FormField";
 import { cn } from "@/lib/utils";
 import { useDebounced } from "@/lib/api/paged";
 import { searchPatients, type PatientOption } from "@/lib/api/appointments";
 
-/** Finds a patient by name, phone or email; the API does the searching. */
+/**
+ * Finds a patient by name, phone or email; the API does the searching. With
+ * `onNew`, someone not found can be added as a new patient, starting from
+ * what was typed.
+ */
 export function PatientPicker({
   value,
   onChange,
   autoFocus,
+  onNew,
 }: {
   value: PatientOption | null;
   onChange: (patient: PatientOption | null) => void;
   autoFocus?: boolean;
+  onNew?: (query: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const settled = useDebounced(query.trim(), 250);
@@ -81,6 +87,16 @@ export function PatientPicker({
       {failed && <p className="mt-2 text-xs text-brick-700">Could not search patients. Try again.</p>}
       {results && results.length === 0 && !failed && (
         <p className="mt-2 text-xs text-ink-500">No patient matches “{settled}”.</p>
+      )}
+      {onNew && (
+        <button
+          type="button"
+          onClick={() => onNew(query)}
+          className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline"
+        >
+          <FaUserPlus className="text-xs" />
+          {results && results.length === 0 && settled ? `Add “${settled}” as a new patient` : "New patient (name and phone only)"}
+        </button>
       )}
       {results && results.length > 0 && (
         <ul className="mt-2 max-h-56 overflow-auto rounded-xl border border-ink-100">

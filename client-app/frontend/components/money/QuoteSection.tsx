@@ -369,7 +369,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
                 size="sm"
                 onClick={() => router.push(`/admin/patients?patient=${patient.id}&tab=chart`)}
               >
-                <FaTooth /> Open the chart
+                <FaTooth /> Open the dental plan
               </Button>
             </div>
           </div>

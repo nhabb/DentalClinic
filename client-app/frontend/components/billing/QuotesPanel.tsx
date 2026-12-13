@@ -95,7 +95,7 @@ export function QuotesPanel({
         <EmptyState
           icon={FaTooth}
           title="No quotes yet"
-          description="A quote is a patient's plan, priced. Plan the work on their dental chart and it appears here to be priced."
+          description="A quote is a patient's plan, priced. Plan the work in their dental plan and it appears here to be priced."
         />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { FaCashRegister, FaFileInvoiceDollar, FaTooth } from "react-icons/fa";
+import { FaFileInvoiceDollar, FaTooth } from "react-icons/fa";
 import AdminSidebar from "@/components/ui/AdminSidebar";
 import { AdminPageHeader } from "@/components/ui/AdminPageHeader";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -21,6 +21,7 @@ import { QuoteSection } from "@/components/money/QuoteSection";
 import { BillsSection } from "@/components/money/BillsSection";
 import { PaymentsSection } from "@/components/money/PaymentsSection";
 import { MoneyTimeline } from "@/components/money/MoneyTimeline";
+import { MONEY_SECTIONS, MoneyNav, type MoneySection } from "@/components/money/MoneyNav";
 
 /*
  * One patient's money, on one page.
@@ -33,9 +34,14 @@ import { MoneyTimeline } from "@/components/money/MoneyTimeline";
  * payment, refund prepaid money. The sidebar pages are lists; a row opens
  * this page.
  *
- * The address bar can say which stage to land on: `?bill=<id>` opens that
- * bill, `?receive=<invoiceId|1>` opens Receive payment (for that bill, or for
- * whatever they owe), `?refund=1` opens Refund, `?new=bill` opens the builder.
+ * One stage shows at a time, picked from a menu like Settings'. The others
+ * stay mounted, only hidden, so an open bill or a half-typed price survives
+ * a look at another stage.
+ *
+ * The address bar can say which stage to land on: `?section=quote|invoices|payments|history`,
+ * `?bill=<id>` opens that bill, `?receive=<invoiceId|1>` opens Receive payment
+ * (for that bill, or for whatever they owe), `?refund=1` opens Refund,
+ * `?new=bill` opens the builder.
  */
 export default function PatientMoneyPage() {
   const params = useParams<{ id: string }>();
@@ -49,6 +55,7 @@ export default function PatientMoneyPage() {
   /** The two money acts, owned here so both sections share one dialog each. */
   const [receiving, setReceiving] = useState<{ invoiceId: number | null } | null>(null);
   const [refunding, setRefunding] = useState(false);
+  const [section, setSection] = useState<MoneySection>("quote");
 
   /** What the link asked for, read once. */
   const [arrival, setArrival] = useState<{
@@ -64,11 +71,22 @@ export default function PatientMoneyPage() {
     const receive = Number(q.get("receive"));
     const refund = q.get("refund") === "1";
     const newBill = q.get("new") === "bill";
+    const asked = q.get("section") as MoneySection | null;
     setArrival({ bill: bill ?? replace, replace, newBill });
     if (receive) setReceiving({ invoiceId: receive > 1 ? receive : null });
     if (refund) setRefunding(true);
+    // The stage the link is about: a bill's, a payment's, or the one named.
+    if (bill || replace || newBill) setSection("invoices");
+    else if (receive || refund) setSection("payments");
+    else if (asked && MONEY_SECTIONS.includes(asked)) setSection(asked);
     if (q.toString()) window.history.replaceState(null, "", `/admin/billing/patient/${patientId}`);
   }, [arrival, patientId]);
+
+  /** Shows a stage and keeps it in the address, so a reload lands on it again. */
+  const showSection = (next: MoneySection) => {
+    setSection(next);
+    window.history.replaceState(null, "", `/admin/billing/patient/${patientId}?section=${next}`);
+  };
 
   const sayReceived = (who: string, o: ReceiveOutcome) => {
     const went = o.applied.map((a) => `${a.invoice_number} $${money(a.amount)}`);
@@ -88,7 +106,7 @@ export default function PatientMoneyPage() {
   return (
     <div className="flex min-h-screen bg-white">
       <AdminSidebar
-        activePage="billing"
+        activePage="money"
         sidebarOpen={sidebarOpen}
         onToggle={() => setSidebarOpen((v) => !v)}
         onLogout={handleLogout}
@@ -109,9 +127,8 @@ export default function PatientMoneyPage() {
           title={file?.patient.label ?? (loading ? "…" : "Patient")}
           subtitle="Quote, invoices, payments and history, in one place"
           actions={[
-            { key: "chart", label: "Open the chart", icon: <FaTooth />, href: `/admin/patients?patient=${patientId}&tab=chart` },
-            { key: "billing", label: "All bills", icon: <FaFileInvoiceDollar />, href: "/admin/billing" },
-            { key: "payments", label: "Payments", icon: <FaCashRegister />, href: "/admin/payments" },
+            { key: "chart", label: "Open the dental plan", icon: <FaTooth />, href: `/admin/patients?patient=${patientId}&tab=chart` },
+            { key: "money", label: "Money", icon: <FaFileInvoiceDollar />, href: "/admin/money" },
           ]}
         />
 
@@ -126,13 +143,13 @@ export default function PatientMoneyPage() {
                 description="They may not be in this clinic. Go back to the list and pick them again."
               />
               <div className="text-center">
-                <Button variant="outline" onClick={() => router.push("/admin/billing")}>
-                  Back to invoices
+                <Button variant="outline" onClick={() => router.push("/admin/money")}>
+                  Back to Money
                 </Button>
               </div>
             </div>
           ) : (
-            <div className="mx-auto max-w-5xl space-y-6">
+            <div className="mx-auto max-w-6xl space-y-6">
               <div className="flex items-center gap-3">
                 <Avatar name={file.patient.label} size="md" />
                 <div className="min-w-0">
@@ -147,32 +164,46 @@ export default function PatientMoneyPage() {
                 </div>
               </div>
 
-              <QuoteSection
-                patient={file.patient}
-                plan={file.plan}
-                setPlan={setPlan}
-                reload={reload}
-                inFlight={inFlight}
-              />
-
-              <BillsSection
-                patient={file.patient}
-                invoices={file.invoices}
-                reload={reload}
-                onReceive={(invoiceId) => setReceiving({ invoiceId })}
-                initialExpanded={arrival?.bill ?? null}
-                initialReplace={arrival?.replace ?? null}
-                initialNewBill={arrival?.newBill ?? false}
-              />
-
-              <PaymentsSection
-                receipts={file.receipts}
-                prepaid={prepaid}
-                onReceive={() => setReceiving({ invoiceId: null })}
-                onRefund={() => setRefunding(true)}
-              />
-
-              <MoneyTimeline invoices={file.invoices} receipts={file.receipts} plan={file.plan} />
+              <div className="flex flex-col gap-4 md:flex-row md:gap-8">
+                <MoneyNav
+                  current={section}
+                  counts={{ invoices: file.invoices.length, payments: file.receipts.length }}
+                  onChange={showSection}
+                />
+                <div className="min-w-0 flex-1">
+                  <div hidden={section !== "quote"}>
+                    <QuoteSection
+                      patient={file.patient}
+                      plan={file.plan}
+                      setPlan={setPlan}
+                      reload={reload}
+                      inFlight={inFlight}
+                    />
+                  </div>
+                  <div hidden={section !== "invoices"}>
+                    <BillsSection
+                      patient={file.patient}
+                      invoices={file.invoices}
+                      reload={reload}
+                      onReceive={(invoiceId) => setReceiving({ invoiceId })}
+                      initialExpanded={arrival?.bill ?? null}
+                      initialReplace={arrival?.replace ?? null}
+                      initialNewBill={arrival?.newBill ?? false}
+                    />
+                  </div>
+                  <div hidden={section !== "payments"}>
+                    <PaymentsSection
+                      receipts={file.receipts}
+                      prepaid={prepaid}
+                      onReceive={() => setReceiving({ invoiceId: null })}
+                      onRefund={() => setRefunding(true)}
+                    />
+                  </div>
+                  <div hidden={section !== "history"}>
+                    <MoneyTimeline invoices={file.invoices} receipts={file.receipts} plan={file.plan} />
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </main>

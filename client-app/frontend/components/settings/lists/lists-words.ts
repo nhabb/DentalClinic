@@ -23,7 +23,7 @@ export const TAB_WORD: Record<ListsTab, string> = {
 export const LIST_WORDS: Record<ClinicListPath, { title: string; help: string; item: string; placeholder: string }> = {
   procedures: {
     title: "Treatments",
-    help: "What the chart records and the quote, invoices and reminders name. A new name applies from now on; past work keeps the name it was recorded with. A treatment already used can be hidden, not deleted.",
+    help: "What the dental plan records and the quote, invoices and reminders name. A new name applies from now on; past work keeps the name it was recorded with. A treatment already used can be hidden, not deleted.",
     item: "treatment",
     placeholder: "e.g. Surgical Extraction",
   },
@@ -54,7 +54,7 @@ export const TOOTH_EFFECT_WORD: Record<ToothEffect | "none", string> = {
 };
 
 export const TOOTH_EFFECT_HELP =
-  "What the chart shows once the treatment is done: an extraction marks the tooth missing, an implant or a bridge fills a missing one.";
+  "What the dental plan shows once the treatment is done: an extraction marks the tooth missing, an implant or a bridge fills a missing one.";
 
 export const HIDDEN_WORD = "Hidden";
 export const HIDE_HELP = "Hidden items are not offered for new work; records that used them keep them.";

@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/button";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { PatientPicker } from "@/components/appointments/PatientPicker";
+import { NewPatientFields, draftFrom, draftProblem, type NewPatientDraft } from "@/components/appointments/NewPatientFields";
 import { TimeRangeFields, lengthProblem } from "@/components/appointments/TimeRangeFields";
 import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
@@ -16,6 +17,8 @@ import {
   type DoctorOption,
   type PatientOption,
 } from "@/lib/api/appointments";
+import { createQuickPatient } from "@/lib/api/patients";
+import { usePermissions } from "@/lib/permissions";
 import { sessionUserId } from "@/lib/auth/session-keys";
 import { dayKey, toMinutes } from "@/lib/appointments/calendar";
 
@@ -67,7 +70,9 @@ export interface AppointmentPreset {
  * completed, so it counts as a visit at once), or an upcoming time agreed
  * with the patient (saved confirmed: staff booked it). The API refuses a time
  * the doctor is already booked and takes any free slot under it off online
- * booking. Without a patient, the form starts by finding one.
+ * booking. Without a patient, the form starts by finding one, or by typing
+ * a new patient's name and phone (with `patients:create`): they are added
+ * when the appointment is saved and their file is completed when they come.
  */
 export function AddAppointmentModal({
   patient,
@@ -88,6 +93,9 @@ export function AddAppointmentModal({
 }) {
   const [mode, setMode] = useState<AppointmentMode>(initialMode ?? "past");
   const [chosenPatient, setChosenPatient] = useState<PatientOption | null>(null);
+  /** Someone new being typed in, instead of a patient found. */
+  const [newPatient, setNewPatient] = useState<NewPatientDraft | null>(null);
+  const { can } = usePermissions();
   const [doctors, setDoctors] = useState<DoctorOption[] | null>(null);
   const [doctorId, setDoctorId] = useState("");
   const [date, setDate] = useState(() => defaultsFor(initialMode ?? "past").date);
@@ -114,6 +122,7 @@ export function AddAppointmentModal({
     setReason("");
     setError("");
     setChosenPatient(null);
+    setNewPatient(null);
     // The calendar's doctor, or nobody yet: the effect below then picks the
     // signed-in doctor. Never the doctor of the last time the form was open.
     setDoctorId(preset?.doctorId ?? "");
@@ -144,17 +153,31 @@ export function AddAppointmentModal({
 
   const who = patient ?? chosenPatient;
   const today = localDay(new Date());
+  const newProblem = !who && newPatient ? draftProblem(newPatient) : null;
   const problem = (date && time ? timingProblem(mode, date, time) : null) ?? lengthProblem(time, length);
-  const ready = !!who && !!doctorId && !!date && !!time && !problem;
+  const ready = (!!who || (!!newPatient && !newProblem)) && !!doctorId && !!date && !!time && !problem;
 
   const submit = async () => {
-    if (!ready || !who) return;
+    if (!ready) return;
     setBusy(true);
     setError("");
     const status = mode === "past" ? "completed" : "confirmed";
     try {
+      let target: { id: number; name: string } | null = who;
+      if (!target && newPatient) {
+        const first = newPatient.first.trim();
+        const last = newPatient.last.trim();
+        const phone = newPatient.phone.trim();
+        const created = await createQuickPatient({ first_name: first, last_name: last, phone });
+        const added = { id: Number(created.id), name: `${first} ${last}`, phone, email: "" };
+        // Added now: a booking that fails next is retried for them, not for a second copy.
+        setChosenPatient(added);
+        setNewPatient(null);
+        target = added;
+      }
+      if (!target) return;
       await createDirectAppointment({
-        patient_id: who.id,
+        patient_id: target.id,
         doctor_id: Number(doctorId),
         appointment_date: date,
         start_time: time,
@@ -162,7 +185,7 @@ export function AddAppointmentModal({
         status,
         reason: reason.trim() || undefined,
       });
-      toast.success(mode === "past" ? `Visit recorded for ${who.name}.` : `Appointment booked and confirmed for ${who.name}.`);
+      toast.success(mode === "past" ? `Visit recorded for ${target.name}.` : `Appointment booked and confirmed for ${target.name}.`);
       await onAdded({ status, date });
       onClose();
     } catch (err) {
@@ -191,11 +214,27 @@ export function AddAppointmentModal({
       }
     >
       <div className="space-y-5">
-        {!patient && (
-          <FormField label="Patient" required>
-            <PatientPicker value={chosenPatient} onChange={setChosenPatient} autoFocus />
-          </FormField>
-        )}
+        {!patient &&
+          (newPatient && !chosenPatient ? (
+            <NewPatientFields
+              value={newPatient}
+              onChange={setNewPatient}
+              onCancel={() => setNewPatient(null)}
+              onUseExisting={(p) => {
+                setChosenPatient(p);
+                setNewPatient(null);
+              }}
+            />
+          ) : (
+            <FormField label="Patient" required>
+              <PatientPicker
+                value={chosenPatient}
+                onChange={setChosenPatient}
+                autoFocus
+                onNew={can("patients:create") ? (query) => setNewPatient(draftFrom(query)) : undefined}
+              />
+            </FormField>
+          ))}
 
         <div role="radiogroup" aria-label="Kind of appointment" className="grid grid-cols-2 gap-2">
           {(
@@ -270,6 +309,7 @@ export function AddAppointmentModal({
             {problem || error}
           </p>
         )}
+        {newProblem && !problem && !error && <p className="text-xs text-ink-500">{newProblem}</p>}
         {mode === "upcoming" && !problem && !error && (
           <p className="text-xs text-ink-500">
             No free slot is needed, and it is confirmed straight away: you booked it. If the doctor already has an

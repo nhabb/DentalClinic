@@ -188,7 +188,7 @@ export default function ToothChart({
   return (
     <div className={className}>
       <style>{`.tooth:hover rect { filter: brightness(0.94); } .tooth:focus-visible rect { stroke: #1d4ed8; stroke-width: 3; }`}</style>
-      <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="w-full h-auto select-none" role="group" aria-label="Dental chart">
+      <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="w-full h-auto select-none" role="group" aria-label="Dental plan">
         {/* Patient's right is on the viewer's left */}
         <text x={14} y={UPPER_CY - 6} {...sideLabel}>{labels.right ?? "R"}</text>
         <text x={VIEW_W - 14} y={UPPER_CY - 6} {...sideLabel} textAnchor="end">{labels.left ?? "L"}</text>

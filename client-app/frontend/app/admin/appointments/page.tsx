@@ -42,10 +42,9 @@ import { useSignOut } from "@/lib/auth/useSignOut";
 import { ShowMore } from "@/components/ui/ShowMore";
 import { useDebounced, usePagedList } from "@/lib/api/paged";
 import { reschedule } from "@/lib/appointments/reschedule";
-import { createDirectAppointment } from "@/lib/api/appointments";
-import { errorText } from "@/lib/api/request";
 import { AppointmentsViewSwitch } from "@/components/appointments/AppointmentsViewSwitch";
-import { fetchAllPatients } from "@/lib/api/patients";
+import { AddAppointmentModal, type AppointmentPreset } from "@/components/patients/AddAppointmentModal";
+import { dayKey } from "@/lib/appointments/calendar";
 
 
 const PROCEDURE_DURATIONS: Record<string, number> = {
@@ -122,12 +121,9 @@ export default function AppointmentsManagement() {
   const [viewMode, setViewMode] = useState<"day" | "week">("day");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDoctor, setSelectedDoctor] = useState<string>("all");
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newAppt, setNewAppt] = useState({ patientId: "", doctorId: "", date: "", time: "", reason: "Regular Checkup" });
-  const [addError, setAddError] = useState("");
-  const [addLoading, setAddLoading] = useState(false);
+  /** The add form, open on this moment (the same form as the calendar's). */
+  const [adding, setAdding] = useState<AppointmentPreset | null>(null);
   const [availableSlots, setAvailableSlots] = useState<{ id: number; label: string }[]>([]);
-  const [patients, setPatients] = useState<{ id: number; name: string }[]>([]);
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
   const [availabilityDate, setAvailabilityDate] = useState("");
   const [timeRanges, setTimeRanges] = useState<{ fromTime: string; toTime: string; slotDuration: number }[]>([
@@ -440,19 +436,9 @@ export default function AppointmentsManagement() {
     }
   };
 
-  const openAddModal = async () => {
-    setAddError("");
-    setNewAppt({ patientId: "", doctorId: "", date: "", time: "", reason: "Regular Checkup" });
-    setShowAddModal(true);
-    try {
-      const mappedPatients = (await fetchAllPatients()).map((p: any) => ({
-        id: Number(p.id),
-        name: p.users ? `${p.users.first_name} ${p.users.last_name}` : `Patient #${p.id}`,
-      }));
-      setPatients(mappedPatients);
-    } catch (e) {
-      setAddError("Failed to load patients.");
-    }
+  // A later day on screen: that day. Otherwise an upcoming booking, as on the calendar.
+  const openAddModal = () => {
+    setAdding(selectedDateStr > dayKey(new Date()) ? { date: selectedDateStr } : { mode: "upcoming" });
   };
 
   // Lets the command palette's "New appointment" action land here and open
@@ -465,37 +451,14 @@ export default function AppointmentsManagement() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleAddAppointment = async () => {
-    if (!newAppt.patientId || !newAppt.doctorId || !newAppt.date || !newAppt.time) {
-      setAddError("Please fill in all required fields.");
+  /** After adding: show its day (the list reads it), or read this day again. */
+  const afterAdd = (date: string) => {
+    if (date === selectedDateStr) {
+      void list.reload();
       return;
     }
-    setAddLoading(true);
-    setAddError("");
-    try {
-      // No slot to open first: the API refuses a time the doctor is already
-      // booked, takes any free slot under it off online booking, and confirms
-      // it at once because staff booked it.
-      await createDirectAppointment({
-        patient_id: Number(newAppt.patientId),
-        doctor_id: Number(newAppt.doctorId),
-        appointment_date: newAppt.date,
-        start_time: newAppt.time,
-        duration_minutes: getProcedureDuration(newAppt.reason),
-        status: "confirmed",
-        reason: newAppt.reason || undefined,
-      });
-      toast.success("Appointment created.");
-      setShowAddModal(false);
-      // Navigate to the appointment's date — this triggers fetchData via useEffect
-      const [y, mo, d] = newAppt.date.split("-").map(Number);
-      setSelectedDate(new Date(y, mo - 1, d));
-      if (newAppt.date === selectedDateStr) void list.reload();
-    } catch (e) {
-      setAddError(errorText(e, "Failed to create appointment."));
-    } finally {
-      setAddLoading(false);
-    }
+    const [y, mo, d] = date.split("-").map(Number);
+    setSelectedDate(new Date(y, mo - 1, d));
   };
 
   const handleConfirmAppointment = async (appointmentId: number) => {
@@ -895,71 +858,15 @@ export default function AppointmentsManagement() {
         </main>
       </div>
 
-      {/* Add Appointment Modal */}
-      <Modal
-        isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        title={t("appointments.newAppointment")}
-      >
-        <div className="space-y-4">
-          {addError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">{addError}</p>}
-
-          <FormField label={t("appointments.patientName")}>
-            <select className={inputClass} value={newAppt.patientId} onChange={(e) => setNewAppt({ ...newAppt, patientId: e.target.value })}>
-              <option value="">{t("billing.selectPatient")}</option>
-              {patients.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </FormField>
-
-          <FormField label={t("appointments.doctor")}>
-            <select className={inputClass} value={newAppt.doctorId} onChange={(e) => setNewAppt({ ...newAppt, doctorId: e.target.value })}>
-              <option value="">{t("appointments.allDoctors")}</option>
-              {doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-          </FormField>
-
-          <div className="grid grid-cols-2 gap-4">
-            <FormField label={t("appointments.date")}>
-              <input
-                type="date"
-                className={inputClass}
-                value={newAppt.date}
-                min={new Date().toISOString().split("T")[0]}
-                onChange={(e) => setNewAppt({ ...newAppt, date: e.target.value })}
-              />
-            </FormField>
-            <FormField label={t("appointments.time")}>
-              <input
-                type="time"
-                className={inputClass}
-                value={newAppt.time}
-                onChange={(e) => setNewAppt({ ...newAppt, time: e.target.value })}
-              />
-            </FormField>
-          </div>
-
-          <FormField label={t("appointments.appointmentType")}>
-            <select className={inputClass} value={newAppt.reason} onChange={(e) => setNewAppt({ ...newAppt, reason: e.target.value })}>
-              <option>Regular Checkup</option>
-              <option>Teeth Cleaning</option>
-              <option>Cavity Filling</option>
-              <option>Root Canal</option>
-              <option>Teeth Whitening</option>
-              <option>Crown Fitting</option>
-              <option>Extraction</option>
-            </select>
-          </FormField>
-        </div>
-
-        <div className="flex gap-3 mt-6">
-          <Button variant="outline" className="flex-1" onClick={() => setShowAddModal(false)}>
-            {t("common.cancel")}
-          </Button>
-          <Button className="flex-1 bg-brand hover:bg-brand/90" onClick={handleAddAppointment} disabled={addLoading}>
-            {addLoading ? t("appointments.scheduling") : t("appointments.scheduleAppointment")}
-          </Button>
-        </div>
-      </Modal>
+      {/* Add appointment: the same form as the calendar and the patient file */}
+      {can("appointments:create") && (
+        <AddAppointmentModal
+          open={!!adding}
+          preset={adding ?? undefined}
+          onClose={() => setAdding(null)}
+          onAdded={({ date }) => afterAdd(date)}
+        />
+      )}
 
       {/* Open Availability Modal */}
       <Modal isOpen={showAvailabilityModal} onClose={() => setShowAvailabilityModal(false)} title={t("appointments.manageAvailability")}>

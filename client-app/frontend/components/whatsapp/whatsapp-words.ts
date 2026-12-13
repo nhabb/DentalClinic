@@ -92,7 +92,7 @@ export const TRIGGER_TITLE: Record<TriggerType, string> = {
   query: "When the assistant's query finds them",
 };
 export const TRIGGER_HINT: Record<TriggerType, string> = {
-  procedure: "A set time after work is marked done on the chart; once per procedure.",
+  procedure: "A set time after work is marked done in the dental plan; once per procedure.",
   appointment: "Before an upcoming appointment, or after a completed visit; once per appointment.",
   since_last_visit: "When the last visit is that long ago and nothing newer happened; once, or again every N days while they stay away.",
   date_on_file: "The birthday, the anniversary of the first visit, or of joining the clinic; once a year each, on the day or a few days around it.",

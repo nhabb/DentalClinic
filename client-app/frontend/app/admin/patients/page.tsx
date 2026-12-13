@@ -1727,8 +1727,9 @@ export default function PatientsPage() {
 
       {/* Patient Details Modal */}
       {showPatientModal && selectedPatient && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full min-h-[70vh] max-h-[90vh] overflow-hidden flex flex-col animate-scale-in">
+        // The file fills the screen (a phone's whole screen), at one height whichever tab is open.
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 sm:p-3 animate-fade-in">
+          <div className="bg-white sm:rounded-2xl shadow-2xl w-full max-w-[1600px] h-full sm:h-[calc(100vh-1.5rem)] overflow-hidden flex flex-col animate-scale-in">
             {/* Modal Header: identity row, then an actions row that wraps cleanly */}
             <div className="border-b border-gray-100">
               <div className="px-6 pt-5 pb-3 flex items-start justify-between gap-4">
@@ -1769,6 +1770,33 @@ export default function PatientsPage() {
                   <FaTimes className="text-gray-500" />
                 </button>
               </div>
+
+              {/* Booked with a name and phone only: what is still missing, to fill in when they come. */}
+              {(() => {
+                const missing = [
+                  !selectedPatient.dateOfBirth && "date of birth",
+                  !selectedPatient.address && "address",
+                  !selectedPatient.emergencyName && !selectedPatient.emergencyPhone && "emergency contact",
+                ].filter(Boolean) as string[];
+                if (missing.length < 2) return null;
+                return (
+                  <div className="mx-6 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-honey-50 px-3.5 py-2 text-sm text-honey-800">
+                    <span>
+                      <strong className="font-semibold">File to complete:</strong> no {missing.join(", ")} yet.
+                      Fill them in when the patient comes in.
+                    </span>
+                    {can("patients:edit") && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditPatient(selectedPatient)}
+                        className="shrink-0 font-semibold text-brand-700 hover:underline"
+                      >
+                        Complete the file
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="px-6 pb-4 flex flex-wrap items-center gap-2">
                 {can("appointments:create") && (

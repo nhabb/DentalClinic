@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api/client";
+import { json, request } from "@/lib/api/request";
 
 const PAGE_SIZE = 100;
 /** Upper bound on pages, so a misbehaving answer cannot loop forever. */
@@ -25,3 +26,18 @@ export async function fetchAllPatients(): Promise<any[]> {
   }
   return all;
 }
+
+/** What booking needs to know about someone new: their name and a number to reach them. */
+export interface QuickPatientInput {
+  first_name: string;
+  last_name: string;
+  phone: string;
+}
+
+/**
+ * Adds a patient with only a name and phone, so they can be booked before
+ * they come in; the rest of the file is filled in at their first visit.
+ * Answers the new patient profile (its `id` is what appointments take).
+ */
+export const createQuickPatient = (input: QuickPatientInput) =>
+  request<{ id: number | string }>("/api/patients", json("POST", input));

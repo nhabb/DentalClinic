@@ -12,10 +12,8 @@ import {
   FaCalendarAlt,
   FaBoxes,
   FaUsers,
-  FaCashRegister,
-  FaClipboardList,
   FaMoneyBillWave,
-  FaFileInvoiceDollar,
+  FaWallet,
   FaBars,
   FaEllipsisH,
   FaDoorOpen,
@@ -29,11 +27,9 @@ type ActivePage =
   | "rooms"
   | "inventory"
   | "patients"
-  | "quotes"
+  | "money"
   | "notifications"
   | "expenses"
-  | "billing"
-  | "payments"
   | "whatsapp"
   | "roles";
 
@@ -57,11 +53,10 @@ const navItems = [
   { id: "rooms",        href: "/admin/appointments/rooms", icon: FaDoorOpen,    labelKey: "nav.rooms"        },
   { id: "inventory",    href: "/admin/inventory",    icon: FaBoxes,             labelKey: "nav.inventory"    },
   { id: "patients",     href: "/admin/patients",     icon: FaUsers,             labelKey: "nav.patients"     },
-  // The four money stages read in order: Patients (the plan), Quotes, Billing, Payments.
-  { id: "quotes",       href: "/admin/quotes",       icon: FaClipboardList,     labelKey: "nav.quotes"       },
+  // Patients' money in one place: find a patient, or the clinic's lists (unpaid, received, prepaid, invoices, quotes).
+  { id: "money",        href: "/admin/money",        icon: FaWallet,            labelKey: "nav.money"        },
+  // What the clinic pays its suppliers.
   { id: "expenses",     href: "/admin/expenses",     icon: FaMoneyBillWave,     labelKey: "nav.expenses"     },
-  { id: "billing",      href: "/admin/billing",      icon: FaFileInvoiceDollar, labelKey: "nav.billing"      },
-  { id: "payments",     href: "/admin/payments",     icon: FaCashRegister,      labelKey: "nav.payments"     },
   // Reminders by WhatsApp and email; the page keeps its /admin/whatsapp address.
   { id: "whatsapp",     href: "/admin/whatsapp",     icon: FaPaperPlane,        labelKey: "nav.reminders"    },
 ] as const;
@@ -70,7 +65,7 @@ const navItems = [
 // header links to its analytics, and a second list of the same five names
 // under Dashboard read as a duplicated menu.
 
-const BAR_IDS: readonly ActivePage[] = ["dashboard", "appointments", "billing", "payments"];
+const BAR_IDS: readonly ActivePage[] = ["dashboard", "appointments", "patients", "money"];
 
 /* Every admin page mounts its own <AdminSidebar>, so navigating between
  * pages remounts it too — without this, the nav items would re-stagger on
