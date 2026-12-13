@@ -20,6 +20,7 @@ import { usePermissions } from "@/lib/permissions";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ListGap } from "@/components/ui/ListGap";
 import { ListToolbar } from "@/components/ui/ListToolbar";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Modal } from "@/components/ui/Modal";
@@ -376,11 +377,13 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
               {/* ── Who owes money, longest overdue first ─────────────────── */}
               {view === "owed" &&
                 (owed.length === 0 ? (
-                  <EmptyState
-                    icon={FaCashRegister}
-                    title={`Nothing is ${MONEY_WORD.unpaid.toLowerCase()}`}
-                    description="Every invoice the clinic has issued has been paid."
-                  />
+                  <ListGap list={owedList} what="the unpaid invoices">
+                    <EmptyState
+                      icon={FaCashRegister}
+                      title={q ? `No ${MONEY_WORD.unpaid.toLowerCase()} invoice matches “${q}”` : `Nothing is ${MONEY_WORD.unpaid.toLowerCase()}`}
+                      description={q ? "Try the patient's name, phone or the invoice number." : "Every invoice the clinic has issued has been paid."}
+                    />
+                  </ListGap>
                 ) : (
                   <div className="overflow-hidden rounded-2xl border border-ink-200 bg-card">
                     <table className="table-cards w-full text-sm">
@@ -463,11 +466,13 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
               {/* ── Receipts and refunds, newest first ───────────────────── */}
               {view === "taken" &&
                 (taken.length === 0 ? (
-                  <EmptyState
-                    icon={FaReceipt}
-                    title={`Nothing received ${WINDOWS[window_].toLowerCase()}`}
-                    description="Receipts and refunds appear here on the day the money moved."
-                  />
+                  <ListGap list={takenList} what="the receipts">
+                    <EmptyState
+                      icon={FaReceipt}
+                      title={q ? `No receipt matches “${q}”` : `Nothing received ${WINDOWS[window_].toLowerCase()}`}
+                      description="Receipts and refunds appear here on the day the money moved."
+                    />
+                  </ListGap>
                 ) : (
                   <ul className="divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-200 bg-card">
                     {taken.map((r) => {
@@ -561,11 +566,13 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
               {/* ── Who is holding prepaid money ──────────────────────────── */}
               {view === "prepaid" &&
                 (prepaid.length === 0 ? (
-                  <EmptyState
-                    icon={FaPiggyBank}
-                    title={`Nobody has ${MONEY_WORD.prepaid.toLowerCase()} money`}
-                    description="A payment that no invoice has used yet shows here, until the next invoice takes it or it is refunded."
-                  />
+                  <ListGap list={prepaidList} what="who holds prepaid money">
+                    <EmptyState
+                      icon={FaPiggyBank}
+                      title={q ? `Nobody matches “${q}”` : `Nobody has ${MONEY_WORD.prepaid.toLowerCase()} money`}
+                      description="A payment that no invoice has used yet shows here, until the next invoice takes it or it is refunded."
+                    />
+                  </ListGap>
                 ) : (
                   <div className="overflow-hidden rounded-2xl border border-ink-200 bg-card">
                     <table className="table-cards w-full text-sm">

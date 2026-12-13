@@ -31,6 +31,7 @@ import { AdminPageHeader } from "@/components/ui/AdminPageHeader";
 import { Modal } from "@/components/ui/Modal";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ListGap } from "@/components/ui/ListGap";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { SectionMenu, type MenuItem } from "@/components/ui/SectionMenu";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -918,7 +919,7 @@ export default function ExpensesPage() {
           {/* Table */}
           <div ref={tableRef} className="scroll-mt-28 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             {filteredExpenses.length === 0 ? (
-              <>
+              <ListGap list={list} what="the expenses">
                 <EmptyState
                   icon={FaReceipt}
                   title={t("expenses.noExpenses")}
@@ -931,7 +932,7 @@ export default function ExpensesPage() {
                     </button>
                   </div>
                 )}
-              </>
+              </ListGap>
             ) : (
               <div className="overflow-x-auto">
                 <table className="table-cards w-full">

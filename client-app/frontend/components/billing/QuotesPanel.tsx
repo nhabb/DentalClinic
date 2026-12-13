@@ -5,6 +5,7 @@ import { FaTooth } from "react-icons/fa";
 import { formatDateBeirut } from "@/lib/utils";
 import { useDebounced, usePagedList } from "@/lib/api/paged";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ListGap } from "@/components/ui/ListGap";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { ListToolbar } from "@/components/ui/ListToolbar";
 import { ShowMore } from "@/components/ui/ShowMore";
@@ -69,15 +70,17 @@ export function QuotesPanel({
       />
 
       {rows.length === 0 ? (
-        q ? (
-          <EmptyState icon={FaTooth} title="No quote matches" description={`Nothing for “${q}”. Try the name, the phone or the quote number.`} />
-        ) : (
-          <EmptyState
-            icon={FaTooth}
-            title="No quotes yet"
-            description="A quote is a patient's plan, priced. Plan the work in their dental plan and it appears here to be priced."
-          />
-        )
+        <ListGap list={list} what="the quotes">
+          {q ? (
+            <EmptyState icon={FaTooth} title="No quote matches" description={`Nothing for “${q}”. Try the name, the phone or the quote number.`} />
+          ) : (
+            <EmptyState
+              icon={FaTooth}
+              title="No quotes yet"
+              description="A quote is a patient's plan, priced. Plan the work in their dental plan and it appears here to be priced."
+            />
+          )}
+        </ListGap>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
           <table className="table-cards w-full text-sm">

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { StatsCard } from "@/components/ui/StatsCard";
 import { ListToolbar } from "@/components/ui/ListToolbar";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ListGap } from "@/components/ui/ListGap";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -201,7 +202,9 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
                 {list.loading && invoices.length === 0 ? (
                   <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-gray-100" />)}</div>
                 ) : invoices.length === 0 ? (
-                  <EmptyState icon={FaFileInvoiceDollar} title={t("billing.noInvoices")} description={t("billing.noInvoicesDesc")} />
+                  <ListGap list={list} what="the invoices">
+                    <EmptyState icon={FaFileInvoiceDollar} title={t("billing.noInvoices")} description={t("billing.noInvoicesDesc")} />
+                  </ListGap>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="table-cards w-full text-sm">
