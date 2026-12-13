@@ -14,9 +14,13 @@ name: basmaflow-dev
 
 x-defaults: &defaults
   restart: unless-stopped
+  # The journal keeps each line with its project and service; logs/basmaflow-logs.py
+  # turns that into one file per day under /opt/<project>/logs. docker compose logs still works.
   logging:
-    driver: json-file
-    options: { max-size: "10m", max-file: "3" }
+    driver: journald
+    options:
+      labels: com.docker.compose.project,com.docker.compose.service
+      tag: "{{.Name}}"
 
 services:
 

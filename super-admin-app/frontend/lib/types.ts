@@ -80,6 +80,8 @@ export interface Invite {
 export interface OnboardResult extends OrganizationDetail {
   owner: { id: string; email: string; first_name: string; last_name: string } | null;
   invite: Invite | null;
+  /** Whether the owner's password link was emailed (false: hand it over yourself). */
+  emailed: boolean;
 }
 
 export interface PlatformOverview {

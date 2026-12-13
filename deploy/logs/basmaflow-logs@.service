@@ -1,0 +1,15 @@
+# One file of logs per day for a stack: basmaflow-logs@basmaflow (production,
+# into /opt/basmaflow/logs) and basmaflow-logs@basmaflow-dev (dev, into
+# /opt/basmaflow-dev/logs). Installed as /etc/systemd/system/basmaflow-logs@.service,
+# the script as /usr/local/bin/basmaflow-logs (see deploy/README.md).
+[Unit]
+Description=Daily log files for the %i stack
+After=docker.service systemd-journald.service
+
+[Service]
+ExecStart=/usr/local/bin/basmaflow-logs %i /opt/%i/logs
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -112,7 +112,13 @@ export default function BillingPage() {
               label="On a free trial"
               hint={`${formatNumber(count("trial_ended"))} trials ended without paying`}
             />
-            <StatsCard icon={FaHospital} tone="leaf" value={formatNumber(count("active"))} label="Paid up" />
+            <StatsCard
+              icon={FaHospital}
+              tone="leaf"
+              value={formatNumber(count("active"))}
+              label="Paid up"
+              hint={count("free") ? `${formatNumber(count("free"))} free clinic${count("free") === 1 ? "" : "s"} besides` : undefined}
+            />
           </section>
         )}
 

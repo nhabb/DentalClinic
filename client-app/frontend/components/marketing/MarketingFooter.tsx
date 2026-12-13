@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { localePath } from "@/lib/i18n/locale-routes";
+import { PAGE_LABELS } from "./seo/labels";
+import { PAGE_PATHS } from "./seo/paths";
 import { useTranslation } from "@/lib/i18n";
 import { Wordmark } from "@/components/brand/BrandMark";
 import { LanguagePicker } from "./LanguagePicker";
@@ -18,12 +22,15 @@ function Column({ title, children }: { title: string; children: React.ReactNode 
 const linkClass = "transition hover:text-white";
 
 export function MarketingFooter() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const pathname = usePathname();
+  const home = localePath(language, "/");
+  const sectionHref = (id: string) => (pathname === home ? `#${id}` : `${home}#${id}`);
   const wa = whatsappHref(t("marketing.cta.whatsappMessage"));
   return (
     <footer className="bg-ink-950 text-white">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))]">
           <div>
             <Wordmark tone="light" />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/55">{t("marketing.footer.tagline")}</p>
@@ -33,10 +40,21 @@ export function MarketingFooter() {
           </div>
 
           <Column title={t("marketing.footer.product")}>
-            <li><a href={`#${SECTIONS.features}`} className={linkClass}>{t("marketing.nav.features")}</a></li>
-            <li><a href={`#${SECTIONS.flow}`} className={linkClass}>{t("marketing.nav.flow")}</a></li>
-            <li><a href={`#${SECTIONS.security}`} className={linkClass}>{t("marketing.nav.security")}</a></li>
-            <li><a href={`#${SECTIONS.faq}`} className={linkClass}>{t("marketing.nav.faq")}</a></li>
+            <li><a href={sectionHref(SECTIONS.features)} className={linkClass}>{t("marketing.nav.features")}</a></li>
+            <li><a href={sectionHref(SECTIONS.flow)} className={linkClass}>{t("marketing.nav.flow")}</a></li>
+            <li><a href={sectionHref(SECTIONS.security)} className={linkClass}>{t("marketing.nav.security")}</a></li>
+            <li><a href={sectionHref(SECTIONS.faq)} className={linkClass}>{t("marketing.nav.faq")}</a></li>
+          </Column>
+
+          {/* Every search page, linked from every page: how visitors and search engines find them. */}
+          <Column title={t("marketing.nav.features")}>
+            {PAGE_PATHS.map((p) => (
+              <li key={p}>
+                <Link href={localePath(language, p)} className={linkClass}>
+                  {PAGE_LABELS[language][p]}
+                </Link>
+              </li>
+            ))}
           </Column>
 
           <Column title={t("marketing.footer.contact")}>

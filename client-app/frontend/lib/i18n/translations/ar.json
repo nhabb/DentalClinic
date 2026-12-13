@@ -788,7 +788,8 @@
         "canceled": "ملغى",
         "none": "لا توجد خطة بعد",
         "trial": "تجربة مجانية",
-        "trial_ended": "انتهت التجربة"
+        "trial_ended": "انتهت التجربة",
+        "free": "مجاني"
       },
       "plan": "الخطة",
       "noPlan": "لا توجد خطة مسجّلة",
@@ -839,7 +840,9 @@
       "bannerTrialLastDay": "اليوم هو آخر يوم في تجربتك المجانية.",
       "bannerTrialEnded": "انتهت تجربتك المجانية.",
       "bannerOverdue": "اشتراكك في Basmaflow متأخر.",
-      "bannerAction": "اختر خطة"
+      "bannerAction": "اختر خطة",
+      "noteFree": "تستخدم عيادتك Basmaflow مجانًا. لا يوجد ما تدفعه.",
+      "notCharged": "بدون رسوم"
     }
   },
   "expenses": {
@@ -1451,7 +1454,8 @@
     },
     "tour": {
       "pause": "إيقاف الجولة مؤقتاً",
-      "play": "تشغيل الجولة"
+      "play": "تشغيل الجولة",
+      "learnMore": "اعرف المزيد"
     },
     "pricing": {
       "eyebrow": "الأسعار",

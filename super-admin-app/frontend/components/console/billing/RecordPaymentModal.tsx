@@ -92,7 +92,11 @@ export function RecordPaymentModal({
     [subscription, paidAt, monthsNumber, from],
   );
   const newPaidUntil =
-    subscription.paid_until && !subscription.canceled_at && subscription.status !== "trial_ended" && subscription.paid_until > period.end
+    subscription.paid_until &&
+    !subscription.canceled_at &&
+    subscription.status !== "trial_ended" &&
+    !subscription.is_free &&
+    subscription.paid_until > period.end
       ? subscription.paid_until
       : period.end;
 
@@ -146,6 +150,11 @@ export function RecordPaymentModal({
       }
     >
       <form id="payment-form" onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {subscription.is_free && (
+          <p className="rounded-xl bg-honey-50 px-3 py-2 text-xs text-honey-800 sm:col-span-2">
+            {clinicName} is a free clinic. Recording a payment makes it a paying clinic from today.
+          </p>
+        )}
         {error && (
           <div className="sm:col-span-2">
             <ErrorNote message={error} />

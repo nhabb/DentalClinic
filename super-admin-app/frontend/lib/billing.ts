@@ -6,7 +6,7 @@ import type { BadgeTone } from "@/components/ui/Badge";
  */
 
 export type Interval = "month" | "year";
-export type SubscriptionStatus = "none" | "trial" | "trial_ended" | "active" | "due_soon" | "overdue" | "canceled";
+export type SubscriptionStatus = "none" | "free" | "trial" | "trial_ended" | "active" | "due_soon" | "overdue" | "canceled";
 export type PaymentMethod = "card" | "bank_transfer" | "whish" | "omt" | "cash" | "other";
 
 export interface Plan {
@@ -51,6 +51,8 @@ export interface ClinicSubscription extends SubscriptionState {
   plan: Plan | null;
   note: string | null;
   canceled_at: string | null;
+  /** The platform does not charge this clinic (status reads "free" unless canceled). */
+  is_free: boolean;
   payments: SubscriptionPayment[];
 }
 
@@ -67,6 +69,7 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
 export const MANUAL_METHODS: PaymentMethod[] = ["bank_transfer", "whish", "omt", "cash", "other"];
 
 export const STATUS_LABEL: Record<SubscriptionStatus, string> = {
+  free: "Free",
   trial: "Free trial",
   trial_ended: "Trial ended",
   active: "Active",
@@ -77,6 +80,7 @@ export const STATUS_LABEL: Record<SubscriptionStatus, string> = {
 };
 
 export const STATUS_TONE: Record<SubscriptionStatus, BadgeTone> = {
+  free: "leaf",
   trial: "brand",
   trial_ended: "clay",
   active: "leaf",
@@ -131,13 +135,14 @@ export function addMonths(day: string, months: number): string {
 
 /** The period a payment would cover, to show before it is recorded. */
 export function coveragePreview(
-  current: Pick<ClinicSubscription, "paid_until" | "canceled_at" | "status">,
+  current: Pick<ClinicSubscription, "paid_until" | "canceled_at" | "status" | "is_free">,
   paidAt: string,
   months: number,
   from?: string,
 ): { start: string; end: string } {
-  // A trial that ended is a gift, not a debt: the paid time starts on the day paid.
-  const paidUntil = current.paid_until && !current.canceled_at && current.status !== "trial_ended" ? current.paid_until : null;
+  // A trial that ended and free time are gifts, not debts: the paid time starts on the day paid.
+  const gift = current.status === "trial_ended" || current.is_free;
+  const paidUntil = current.paid_until && !current.canceled_at && !gift ? current.paid_until : null;
   const start = from || (paidUntil ? addDays(paidUntil, 1) : paidAt);
   return { start, end: addDays(addMonths(start, months), -1) };
 }

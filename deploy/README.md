@@ -52,6 +52,7 @@ production on the server (psql in Docker with `/root/migrate/new.env`).
 | `/etc/nginx/sites-available/basmaflow` | `deploy/nginx/basmaflow.conf` |
 | `/etc/nginx/sites-available/basmaflow-dev` | `deploy/nginx/basmaflow-dev.conf` |
 | `/etc/cron.d/basmaflow` | production's WhatsApp reminder run every 15 minutes |
+| `/opt/basmaflow/logs/`, `/opt/basmaflow-dev/logs/` | each copy's logs, one file per day (below) |
 
 The dev env files were made from the local dev settings (the developer's
 `.env` files) with the dev site's addresses, Mailpit as the mail server,
@@ -63,9 +64,6 @@ in `/opt/basmaflow-dev/src/DentalClinic/deploy` (dev). An API picks it up on
 restart; a frontend `.env.local` needs a build first, since Next.js fixes
 `NEXT_PUBLIC_*` at build time (simplest: deploy again).
 
-Logs: `docker compose logs -f clinic-api` (add `-f docker-compose.dev.yml`
-for dev) in that folder.
-
 The database connection must be session mode (Supavisor `:5432`), because the
 API switches role per connection (`SET ROLE dental_app`). Docker's network has
 no IPv6, so the direct `db.<ref>.supabase.co` host (IPv6 only) cannot be used
@@ -74,3 +72,36 @@ from the containers; the pooler host can.
 HTTPS: one Let's Encrypt certificate for production's three names and one for
 the three dev names, renewed by certbot's timer through `/var/www/certbot`,
 which reloads nginx afterwards.
+
+## Logs
+
+Every line the apps print lands in a file per day, with the Beirut date and
+time and the app it came from:
+
+```
+/opt/basmaflow/logs/2026-12-12.log        production
+/opt/basmaflow-dev/logs/2026-12-12.log    dev
+
+2026-12-12 22:52:09  clinic-api    [Nest] 1  - ... Nest application successfully started
+```
+
+```bash
+tail -f /opt/basmaflow/logs/$(TZ=Asia/Beirut date +%F).log    # today, live
+grep platform-api /opt/basmaflow/logs/2026-12-12.log           # one app
+zgrep -i error /opt/basmaflow/logs/2026-11-30.log.gz           # older than a week
+```
+
+Days older than a week are gzipped, older than 90 days deleted. How: both
+compose files log through Docker's journald driver, labelled with the project
+and service, and `basmaflow-logs@basmaflow` / `basmaflow-logs@basmaflow-dev`
+(systemd, `deploy/logs/`: the script as `/usr/local/bin/basmaflow-logs`, the
+unit in `/etc/systemd/system/`) follow the journal into the files. Following
+the journal, not the containers, is what keeps the lines a deploy would
+otherwise throw away with the old containers. A restarted service carries on
+from `logs/.cursor` without writing a line twice. The files hold what the apps
+print (start-up, warnings, errors), not a line per page visit; nginx keeps
+those in `/var/log/nginx/access.log`. `docker compose logs -f clinic-api` (add
+`-f docker-compose.dev.yml` for dev) still works in the deploy folder.
+
+After changing the script: copy it to `/usr/local/bin/basmaflow-logs` and
+`systemctl restart basmaflow-logs@basmaflow basmaflow-logs@basmaflow-dev`.

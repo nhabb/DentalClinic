@@ -25,7 +25,7 @@ export function AddStaffModal({
   roles: Role[];
   isOpen: boolean;
   onClose: () => void;
-  onCreated: (result: { invite: Invite; recipient: string }) => void;
+  onCreated: (result: { invite: Invite; recipient: string; emailed: boolean }) => void;
 }) {
   const [form, setForm] = useState(empty);
   const [busy, setBusy] = useState(false);
@@ -44,13 +44,17 @@ export function AddStaffModal({
     setBusy(true);
     setError("");
     try {
-      const created = await post<{ invite: Invite; first_name: string; last_name: string; email: string }>(
+      const created = await post<{ invite: Invite; emailed: boolean; first_name: string; last_name: string; email: string }>(
         `/organizations/${organizationId}/staff`,
         { ...form, phone: form.phone.trim() || undefined },
       );
-      onCreated({ invite: created.invite, recipient: `${created.first_name} ${created.last_name} (${created.email})` });
+      onCreated({
+        invite: created.invite,
+        recipient: `${created.first_name} ${created.last_name} (${created.email})`,
+        emailed: created.emailed,
+      });
       onClose();
-      toast.success("Staff account created");
+      toast.success(created.emailed ? `Staff account created; password link emailed to ${created.email}` : "Staff account created");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Request failed");
     } finally {

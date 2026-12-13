@@ -7,10 +7,11 @@ import { formatDate } from "@/lib/format";
 import type { Invite } from "@/lib/types";
 
 /**
- * Shows a password setup link so the operator can hand it to the clinic by
- * any channel. Emails are not sent from the console; the link is the handover.
+ * A password setup link just issued. The API emails it to the person; the
+ * link is shown too, so the operator can send it another way when the email
+ * could not be sent or does not arrive.
  */
-export function InviteLinkCard({ invite, recipient }: { invite: Invite; recipient: string }) {
+export function InviteLinkCard({ invite, recipient, emailed }: { invite: Invite; recipient: string; emailed: boolean }) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -23,14 +24,23 @@ export function InviteLinkCard({ invite, recipient }: { invite: Invite; recipien
     }
   };
 
+  const tone = emailed
+    ? { box: "border-leaf-200 bg-leaf-50", title: "text-leaf-900", text: "text-leaf-800", code: "border-leaf-200" }
+    : { box: "border-honey-200 bg-honey-50", title: "text-honey-900", text: "text-honey-800", code: "border-honey-200" };
+
   return (
-    <div className="rounded-2xl border border-honey-200 bg-honey-50 p-4">
-      <p className="text-sm font-semibold text-honey-900">Password setup link for {recipient}</p>
-      <p className="mt-0.5 text-xs text-honey-800">
-        Send it to them; it opens the clinic app and expires on {formatDate(invite.expires_at)}.
+    <div className={`rounded-2xl border p-4 ${tone.box}`}>
+      <p className={`text-sm font-semibold ${tone.title}`}>
+        {emailed ? `Password link emailed to ${recipient}` : `The email to ${recipient} could not be sent`}
+      </p>
+      <p className={`mt-0.5 text-xs ${tone.text}`}>
+        {emailed
+          ? "If it does not arrive, copy the link below and send it another way."
+          : "Copy the link below and send it to them yourself."}{" "}
+        It opens the clinic app and expires on {formatDate(invite.expires_at)}.
       </p>
       <div className="mt-3 flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded-xl border border-honey-200 bg-white px-3 py-2 text-xs text-ink-800">
+        <code className={`min-w-0 flex-1 truncate rounded-xl border bg-white px-3 py-2 text-xs text-ink-800 ${tone.code}`}>
           {invite.link}
         </code>
         <Button type="button" variant="outline" size="sm" onClick={copy}>

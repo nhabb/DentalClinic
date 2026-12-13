@@ -788,7 +788,8 @@
         "canceled": "Résilié",
         "none": "Pas encore de formule",
         "trial": "Essai gratuit",
-        "trial_ended": "Essai terminé"
+        "trial_ended": "Essai terminé",
+        "free": "Gratuit"
       },
       "plan": "Formule",
       "noPlan": "Aucune formule enregistrée",
@@ -839,7 +840,9 @@
       "bannerTrialLastDay": "Aujourd'hui est le dernier jour de votre essai gratuit.",
       "bannerTrialEnded": "Votre essai gratuit est terminé.",
       "bannerOverdue": "Votre abonnement Basmaflow est en retard.",
-      "bannerAction": "Choisir une formule"
+      "bannerAction": "Choisir une formule",
+      "noteFree": "Votre cabinet utilise Basmaflow gratuitement. Il n’y a rien à payer.",
+      "notCharged": "Non facturé"
     }
   },
   "expenses": {
@@ -1451,7 +1454,8 @@
     },
     "tour": {
       "pause": "Mettre la visite en pause",
-      "play": "Reprendre la visite"
+      "play": "Reprendre la visite",
+      "learnMore": "En savoir plus"
     },
     "pricing": {
       "eyebrow": "Tarifs",

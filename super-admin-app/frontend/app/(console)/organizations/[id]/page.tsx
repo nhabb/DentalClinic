@@ -22,6 +22,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { AccountsTab } from "@/components/console/accounts/AccountsTab";
+import { ResetAdminPassword } from "@/components/console/accounts/ResetAdminPassword";
 import { RolesTab } from "@/components/console/roles/RolesTab";
 import { SubscriptionTab } from "@/components/console/billing/SubscriptionTab";
 import { useApi } from "@/lib/useApi";
@@ -77,7 +78,12 @@ export default function ClinicDetailPage() {
         }
         title={org.name}
         subtitle={`Since ${formatDate(org.created_at)} · ${org.currency} · ${org.timezone}`}
-        actions={<SuspendButton org={org} onChanged={reload} />}
+        actions={
+          <>
+            <ResetAdminPassword org={org} />
+            <SuspendButton org={org} onChanged={reload} />
+          </>
+        }
       />
 
       <main className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8">

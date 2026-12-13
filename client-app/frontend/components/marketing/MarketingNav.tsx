@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { localePath } from "@/lib/i18n/locale-routes";
 import { Menu, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { Wordmark } from "@/components/brand/BrandMark";
@@ -39,7 +41,11 @@ function useActiveSection(ids: string[]) {
  * the page scrolls, so it stays readable over the light sections below.
  */
 export function MarketingNav({ showPricing = false }: { showPricing?: boolean }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const pathname = usePathname();
+  // On the home page the links are its sections; elsewhere they lead back to them.
+  const home = localePath(language, "/");
+  const sectionHref = (id: string) => (pathname === home ? `#${id}` : `${home}#${id}`);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   // Pricing is linked only while the page shows it (a plan is offered).
@@ -64,7 +70,7 @@ export function MarketingNav({ showPricing = false }: { showPricing?: boolean })
       }`}
     >
       <nav className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
-        <Link href="/" aria-label="Basmaflow" className="shrink-0">
+        <Link href={home} aria-label="Basmaflow" className="shrink-0">
           <Wordmark tone={solid ? "dark" : "light"} />
         </Link>
 
@@ -74,7 +80,7 @@ export function MarketingNav({ showPricing = false }: { showPricing?: boolean })
             return (
               <li key={l.id}>
                 <a
-                  href={`#${l.id}`}
+                  href={sectionHref(l.id)}
                   aria-current={isActive ? "true" : undefined}
                   className={`relative rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                     solid
@@ -125,7 +131,7 @@ export function MarketingNav({ showPricing = false }: { showPricing?: boolean })
             {links.map((l) => (
               <li key={l.id}>
                 <a
-                  href={`#${l.id}`}
+                  href={sectionHref(l.id)}
                   onClick={() => setOpen(false)}
                   className="block border-b border-ink-100 px-1 py-4 font-display text-xl text-ink-900"
                 >

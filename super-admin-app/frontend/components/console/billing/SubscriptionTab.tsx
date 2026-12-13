@@ -78,7 +78,9 @@ export function SubscriptionTab({ org }: { org: { id: string; name: string } }) 
             </div>
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-ink-400">Paid until</dt>
-              <dd className="mt-2 text-sm font-semibold text-ink-900">{s.paid_until ? formatDate(s.paid_until) : "—"}</dd>
+              <dd className="mt-2 text-sm font-semibold text-ink-900">
+                {s.status === "free" ? "Not charged" : s.paid_until ? formatDate(s.paid_until) : "—"}
+              </dd>
             </div>
           </dl>
           {s.note && <p className="mt-5 rounded-xl bg-ink-50 px-4 py-3 text-sm text-ink-600">{s.note}</p>}

@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { FaTimes } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import { useDialogBehavior } from "@/components/ui/useDialogBehavior";
@@ -21,7 +22,9 @@ interface ModalProps {
  * Shared dialog. The panel never grows past the viewport: the title stays
  * pinned and the body scrolls, so long forms keep their footer buttons
  * reachable. While open it locks the page behind it and parks focus inside,
- * so Tab cannot wander off into the obscured page.
+ * so Tab cannot wander off into the obscured page. It is drawn into <body>:
+ * opened from inside the page header (whose backdrop blur makes it the box
+ * that `fixed` measures from), it was cut off at the top of the window.
  */
 export function Modal({
   isOpen,
@@ -34,9 +37,9 @@ export function Modal({
 }: ModalProps) {
   const panelRef = useDialogBehavior(isOpen, onClose);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/45 p-0 backdrop-blur-sm animate-fade-in sm:items-center sm:p-4"
       onClick={(e) => {
@@ -79,6 +82,7 @@ export function Modal({
           <div className="shrink-0 border-t border-ink-200/70 bg-ink-50/60 px-6 py-4">{footer}</div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

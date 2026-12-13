@@ -19,6 +19,7 @@ import {
 } from "@/lib/api/subscription";
 
 const STATUS_TONE: Record<SubscriptionStatus, BadgeTone> = {
+  free: "leaf",
   trial: "brand",
   trial_ended: "clay",
   active: "leaf",
@@ -33,6 +34,7 @@ const SHOW_PLANS: SubscriptionStatus[] = ["trial", "trial_ended", "none", "cance
 
 /** The note above everything, for the states that ask the clinic to act. */
 const STATUS_NOTE: Partial<Record<SubscriptionStatus, { key: string; className: string }>> = {
+  free: { key: "noteFree", className: "border-leaf-200 bg-leaf-50 text-leaf-800" },
   trial: { key: "noteTrial", className: "border-brand-200 bg-brand-50 text-brand-800" },
   trial_ended: { key: "noteTrialEnded", className: "border-clay-200 bg-clay-50 text-clay-800" },
   overdue: { key: "noteOverdue", className: "border-brick-200 bg-brick-50 text-brick-800" },
@@ -126,7 +128,9 @@ export default function SubscriptionSettings() {
                 </div>
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-wide text-ink-400">{w("paidUntil")}</dt>
-                  <dd className="mt-2 text-sm font-semibold text-ink-900">{data.paid_until ? formatDateBeirut(data.paid_until) : "—"}</dd>
+                  <dd className="mt-2 text-sm font-semibold text-ink-900">
+                    {data.status === "free" ? w("notCharged") : data.paid_until ? formatDateBeirut(data.paid_until) : "—"}
+                  </dd>
                 </div>
                 <div>
                   <dt className="sr-only">Status</dt>
@@ -160,6 +164,8 @@ export default function SubscriptionSettings() {
             </Card>
           )}
 
+          {/* A free clinic has nothing to pay, so no instructions for paying. */}
+          {data.status !== "free" && (
           <Card>
             <CardBody>
               <h3 className="flex items-center gap-2 text-sm font-semibold text-ink-900">
@@ -187,6 +193,7 @@ export default function SubscriptionSettings() {
               </div>
             </CardBody>
           </Card>
+          )}
 
           <Card>
             <CardBody>

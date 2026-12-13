@@ -28,7 +28,7 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Account | null>(null);
   const [adding, setAdding] = useState(false);
-  const [invite, setInvite] = useState<{ invite: Invite; recipient: string } | null>(null);
+  const [invite, setInvite] = useState<{ invite: Invite; recipient: string; emailed: boolean } | null>(null);
 
   const query = new URLSearchParams({ kind, page: String(page), limit: "25", ...(search.trim() ? { search: search.trim() } : {}) });
   const accounts = useApi<Paged<Account>>(`/organizations/${org.id}/accounts?${query}`);
@@ -42,8 +42,8 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
   const sendReset = async (a: Account) => {
     try {
       const result = await post<PasswordResetResult>(`/organizations/${org.id}/accounts/${a.id}/password-reset`);
-      setInvite({ invite: result.invite, recipient: `${a.first_name} ${a.last_name}` });
-      toast.success(result.emailed ? `Password link emailed to ${a.email}` : "Password link issued; email is not configured, copy it below");
+      setInvite({ invite: result.invite, recipient: `${a.first_name} ${a.last_name}`, emailed: result.emailed });
+      toast.success(result.emailed ? `Password link emailed to ${a.email}` : "Password link issued; the email could not be sent, copy it below");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Request failed");
     }
@@ -98,7 +98,7 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
           <Button variant="ghost" size="sm" onClick={() => setEditing(a)} title="Edit account">
             <FaPen /> Edit
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => sendReset(a)} title="Issue a new set-password link (resets the password)">
+          <Button variant="ghost" size="sm" onClick={() => sendReset(a)} title="Email them a link to choose a new password">
             <FaKey /> Reset password
           </Button>
         </span>
@@ -111,7 +111,7 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
 
   return (
     <div className="space-y-4">
-      {invite && <InviteLinkCard invite={invite.invite} recipient={invite.recipient} />}
+      {invite && <InviteLinkCard invite={invite.invite} recipient={invite.recipient} emailed={invite.emailed} />}
       <Card>
         <CardHeader
           title="Accounts"

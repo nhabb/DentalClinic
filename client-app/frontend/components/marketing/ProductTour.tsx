@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from "react";
-import { Pause, Play } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Pause, Play } from "lucide-react";
+import { localePath } from "@/lib/i18n/locale-routes";
+import type { PagePath } from "./seo/paths";
 import { useTranslation } from "@/lib/i18n";
 import { SectionHeading } from "./SectionHeading";
 import { SECTIONS } from "./site";
@@ -17,6 +20,16 @@ const ITEMS: { key: string; Visual: ComponentType }[] = [
   { key: "ai", Visual: AiVisual },
 ];
 
+/** The page that tells more about each part (the assistant has none yet). */
+const PAGE_OF: Record<string, PagePath | undefined> = {
+  calendar: "/features/appointments",
+  chart: "/features/dental-chart",
+  billing: "/features/billing",
+  whatsapp: "/features/whatsapp-reminders",
+  rooms: "/features/rooms",
+  lab: "/features/lab-cases",
+};
+
 /** How long each part of the product stays on screen before the next. */
 const DURATION_MS = 7000;
 
@@ -27,7 +40,7 @@ const DURATION_MS = 7000;
  * button. With reduced motion it never moves on its own.
  */
 export function ProductTour() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [active, setActive] = useState(0);
   const [cycle, setCycle] = useState(0);
   const [userPaused, setUserPaused] = useState(false);
@@ -164,6 +177,15 @@ export function ProductTour() {
                 </div>
               </div>
             ))}
+            {PAGE_OF[ITEMS[active].key] && (
+              <Link
+                href={localePath(language, PAGE_OF[ITEMS[active].key]!)}
+                className="absolute bottom-5 start-5 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-ink-900 shadow-sm ring-1 ring-ink-200 backdrop-blur transition-colors hover:bg-white"
+              >
+                {t("marketing.tour.learnMore")}
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
+              </Link>
+            )}
           </div>
         </div>
       </div>

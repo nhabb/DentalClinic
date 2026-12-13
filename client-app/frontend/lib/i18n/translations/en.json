@@ -788,7 +788,8 @@
         "canceled": "Canceled",
         "none": "No plan yet",
         "trial": "Free trial",
-        "trial_ended": "Trial ended"
+        "trial_ended": "Trial ended",
+        "free": "Free"
       },
       "plan": "Plan",
       "noPlan": "No plan on record",
@@ -839,7 +840,9 @@
       "bannerTrialLastDay": "Today is the last day of your free trial.",
       "bannerTrialEnded": "Your free trial has ended.",
       "bannerOverdue": "Your Basmaflow subscription is overdue.",
-      "bannerAction": "Choose a plan"
+      "bannerAction": "Choose a plan",
+      "noteFree": "Your clinic uses Basmaflow free of charge. There is nothing to pay.",
+      "notCharged": "Not charged"
     }
   },
   "expenses": {
@@ -1451,7 +1454,8 @@
     },
     "tour": {
       "pause": "Pause the tour",
-      "play": "Play the tour"
+      "play": "Play the tour",
+      "learnMore": "Learn more"
     },
     "pricing": {
       "eyebrow": "Pricing",

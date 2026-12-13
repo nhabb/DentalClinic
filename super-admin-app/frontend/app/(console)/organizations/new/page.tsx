@@ -31,6 +31,7 @@ interface FormState {
   ownerLast: string;
   ownerEmail: string;
   ownerPhone: string;
+  free: boolean;
 }
 
 const initial: FormState = {
@@ -49,6 +50,7 @@ const initial: FormState = {
   ownerLast: "",
   ownerEmail: "",
   ownerPhone: "",
+  free: false,
 };
 
 /** One page, three sections: the clinic, its first branch, its first admin. */
@@ -92,6 +94,7 @@ export default function OnboardClinicPage() {
               },
             }
           : {}),
+        ...(form.free ? { free: true } : {}),
       });
       setResult(created);
       toast.success(`${created.name} is onboarded`);
@@ -123,7 +126,11 @@ export default function OnboardClinicPage() {
                 </div>
               </div>
               {result.invite && result.owner && (
-                <InviteLinkCard invite={result.invite} recipient={`${result.owner.first_name} ${result.owner.last_name} (${result.owner.email})`} />
+                <InviteLinkCard
+                  invite={result.invite}
+                  recipient={`${result.owner.first_name} ${result.owner.last_name} (${result.owner.email})`}
+                  emailed={result.emailed}
+                />
               )}
               <div className="flex flex-wrap gap-2">
                 <Link href={`/organizations/${result.id}`}>
@@ -176,6 +183,20 @@ export default function OnboardClinicPage() {
                   <Input value={form.timezone} onChange={(e) => set("timezone", e.target.value)} />
                 </FormField>
               </div>
+              <label className="flex items-start gap-3 rounded-xl border border-ink-200 p-3 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={form.free}
+                  onChange={(e) => set("free", e.target.checked)}
+                  className="mt-0.5 size-4 accent-brand-600"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-ink-900">Free clinic</span>
+                  <span className="block text-xs text-ink-500">
+                    Basmaflow does not charge this clinic: no trial, never due or overdue. You can change it later on its Subscription tab.
+                  </span>
+                </span>
+              </label>
             </CardBody>
           </Card>
 
