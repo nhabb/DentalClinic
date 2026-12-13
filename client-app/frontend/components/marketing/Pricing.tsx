@@ -38,8 +38,7 @@ function price(plan: PublicPlan): string {
   }
 }
 
-/** The plans side by side, then what every plan includes, said once rather than on every card. */
-export function Pricing({ plans }: { plans: PublicPlan[] }) {
+export function Pricing({ plans, num }: { plans: PublicPlan[]; num: string }) {
   const { t } = useTranslation();
   const period = (plan: PublicPlan) =>
     plan.interval_count === 1
@@ -48,41 +47,53 @@ export function Pricing({ plans }: { plans: PublicPlan[] }) {
           "{n}",
           String(plan.interval_count),
         );
+  // The middle card of three is the one to look at first.
+  const featured = plans.length === 3 ? 1 : -1;
 
   return (
-    <section id={SECTIONS.pricing} aria-labelledby="pricing-title" className="border-t border-ink-200 bg-white py-20 sm:py-28">
+    <section id={SECTIONS.pricing} className="scroll-mt-20 py-28 sm:py-40">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading id="pricing-title" title={t("marketing.pricing.title")} intro={t("marketing.pricing.subtitle")} />
-
-        <div className={`mt-12 grid gap-5 ${plans.length === 1 ? "max-w-sm" : plans.length === 2 ? "max-w-3xl sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
-          {plans.map((plan) => (
-            <article key={plan.id} className="flex flex-col rounded-xl border border-ink-200 p-6 sm:p-7">
-              <h3 className="text-base font-semibold text-ink-950">{plan.name}</h3>
-              <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
-                <span className="text-4xl font-semibold tracking-tight text-ink-950" dir="ltr">
-                  {price(plan)}
-                </span>
-                <span className="text-sm text-ink-500">{period(plan)}</span>
-              </p>
-              {plan.description && <p className="mt-3 text-[15px] leading-relaxed text-ink-600">{plan.description}</p>}
-              <div className="mt-auto pt-7">
-                <TrialButton size="sm" className="w-full" />
-              </div>
-            </article>
-          ))}
+        <SectionHeading
+          num={num}
+          eyebrow={t("marketing.pricing.eyebrow")}
+          title={t("marketing.pricing.title")}
+          subtitle={t("marketing.pricing.subtitle")}
+        />
+        <div
+          data-reveal
+          className={`mx-auto mt-16 grid gap-6 ${plans.length === 1 ? "max-w-md" : plans.length === 2 ? "max-w-3xl sm:grid-cols-2" : "lg:grid-cols-3"}`}
+        >
+          {plans.map((plan, i) => {
+            const dark = i === featured;
+            return (
+              <article
+                key={plan.id}
+                className={`flex flex-col rounded-3xl p-8 ring-1 transition-shadow duration-300 ${
+                  dark ? "bg-ink-950 text-white ring-ink-950 shadow-[0_30px_60px_-30px_rgb(19_24_35/0.6)]" : "bg-white ring-ink-200 hover:shadow-[0_24px_48px_-28px_rgb(19_24_35/0.35)]"
+                }`}
+              >
+                <h3 className={`text-sm font-semibold uppercase tracking-[0.18em] ${dark ? "text-leaf-300" : "text-brand-600"}`}>{plan.name}</h3>
+                <p className="mt-6 flex items-baseline gap-2">
+                  <span className={`font-display text-5xl font-medium tracking-tight ${dark ? "text-white" : "text-ink-950"}`}>{price(plan)}</span>
+                  <span className={`text-sm ${dark ? "text-white/60" : "text-ink-500"}`}>{period(plan)}</span>
+                </p>
+                {plan.description && <p className={`mt-4 text-[15px] leading-relaxed ${dark ? "text-white/70" : "text-ink-500"}`}>{plan.description}</p>}
+                <ul className={`mt-8 flex-1 space-y-3 border-t pt-8 text-[15px] ${dark ? "border-white/10 text-white/85" : "border-ink-100 text-ink-700"}`}>
+                  {INCLUDED.map((n) => (
+                    <li key={n} className="flex gap-3">
+                      <Check className={`mt-0.5 h-4 w-4 shrink-0 ${dark ? "text-leaf-300" : "text-brand-600"}`} aria-hidden />
+                      {t(`marketing.pricing.included${n}`)}
+                    </li>
+                  ))}
+                </ul>
+                <TrialButton tone={dark ? "onDark" : "onLight"} size="sm" className="mt-10 w-full" />
+              </article>
+            );
+          })}
         </div>
-
-        <div className="mt-10 grid gap-8 border-t border-ink-200 pt-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <ul className="space-y-2.5 text-[15px] text-ink-700">
-            {INCLUDED.map((n) => (
-              <li key={n} className="flex gap-3">
-                <Check className="mt-1 h-4 w-4 shrink-0 text-leaf-600" aria-hidden />
-                {t(`marketing.pricing.included${n}`)}
-              </li>
-            ))}
-          </ul>
-          <p className="text-[15px] leading-relaxed text-ink-600">{t("marketing.pricing.footnote")}</p>
-        </div>
+        <p data-reveal className="mx-auto mt-10 max-w-2xl text-center text-sm text-ink-400">
+          {t("marketing.pricing.footnote")}
+        </p>
       </div>
     </section>
   );

@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api/request";
 import { resendSignupEmail, signUpClinic, type ClinicSignup } from "@/lib/api/signup";
 import { AUTH_INPUT, AUTH_LABEL, AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthShell, AuthSubmit } from "@/components/auth/AuthShell";
 import { CodeStep } from "@/components/auth/CodeStep";
+import { ProductPreview } from "@/components/auth/ProductPreview";
 
 const EMPTY: ClinicSignup = {
   clinic_name: "",
@@ -53,7 +54,7 @@ export default function SignupPage() {
   };
 
   return (
-    <AuthShell width="md">
+    <AuthShell width="md" aside={<ProductPreview />}>
       {sent ? (
         <CodeStep
           email={sent.email}

@@ -1,26 +1,47 @@
 /**
- * A website section's heading: the title, set in Fraunces for the few large
- * headings that open a section, and an optional paragraph under it. No
- * numbers or labels above it: the title says what the section is.
+ * A numbered section heading: "01 — EYEBROW", then the title in Fraunces.
+ * `data-reveal` lets it fade in when scrolled to (MarketingPage).
  */
 export function SectionHeading({
-  id,
+  num,
+  eyebrow,
   title,
-  intro,
-  className = "",
+  subtitle,
+  tone = "onLight",
+  align = "center",
 }: {
-  /** For aria-labelledby on the section. */
-  id?: string;
+  num: string;
+  eyebrow: string;
   title: string;
-  intro?: string;
-  className?: string;
+  subtitle?: string;
+  tone?: "onLight" | "onDark";
+  align?: "center" | "start";
 }) {
+  const dark = tone === "onDark";
+  const centred = align === "center";
   return (
-    <div className={`max-w-2xl ${className}`}>
-      <h2 id={id} className="font-display text-3xl font-normal leading-[1.15] tracking-tight text-ink-950 sm:text-[2.5rem]">
+    <div className={centred ? "mx-auto max-w-3xl text-center" : "max-w-2xl"} data-reveal>
+      <p
+        className={`flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] ${centred ? "justify-center" : ""} ${
+          dark ? "text-leaf-300" : "text-brand-600"
+        }`}
+      >
+        <span className={`tabular-nums ${dark ? "text-white/40" : "text-ink-400"}`}>{num}</span>
+        <span aria-hidden className={`h-px w-8 ${dark ? "bg-white/25" : "bg-ink-300"}`} />
+        {eyebrow}
+      </p>
+      <h2
+        className={`mt-5 font-display text-4xl font-medium leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.5rem] ${
+          dark ? "text-white" : "text-ink-950"
+        }`}
+      >
         {title}
       </h2>
-      {intro && <p className="mt-4 text-base leading-relaxed text-ink-600 sm:text-lg">{intro}</p>}
+      {subtitle && (
+        <p className={`mt-6 text-base leading-relaxed sm:text-lg ${centred ? "mx-auto max-w-2xl" : ""} ${dark ? "text-white/60" : "text-ink-500"}`}>
+          {subtitle}
+        </p>
+      )}
     </div>
   );
 }

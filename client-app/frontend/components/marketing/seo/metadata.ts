@@ -15,19 +15,19 @@ const HOME: Record<Locale, { title: string; description: string; ogTitle: string
     title: "Basmaflow · Dental clinic software: appointments, charts, billing, WhatsApp reminders",
     description:
       "Basmaflow runs your dental clinic in one place: calendar, dental chart, quotes, invoices and payments, WhatsApp and email reminders, a rooms board and lab cases. In Arabic, English and French.",
-    ogTitle: "Basmaflow · Dental clinic software: appointments, charts, invoices, WhatsApp reminders",
+    ogTitle: "Basmaflow · Your whole clinic, in one calm flow",
   },
   ar: {
     title: "Basmaflow · برنامج إدارة عيادات الأسنان: مواعيد، مخطط أسنان، فواتير، تذكيرات واتساب",
     description:
       "يدير Basmaflow عيادة أسنانك في مكان واحد: التقويم، مخطط الأسنان، عروض الأسعار والفواتير والدفعات، تذكيرات واتساب والبريد الإلكتروني، لوحة الغرف وحالات المختبر. بالعربية والإنجليزية والفرنسية.",
-    ogTitle: "Basmaflow · برنامج لعيادات الأسنان: مواعيد، مخطط أسنان، فواتير، تذكيرات واتساب",
+    ogTitle: "Basmaflow · كل عيادتك، في مسار واحد هادئ",
   },
   fr: {
     title: "Basmaflow · Logiciel de gestion de cabinet dentaire : rendez-vous, schéma dentaire, facturation, rappels WhatsApp",
     description:
       "Basmaflow gère votre cabinet dentaire au même endroit : agenda, schéma dentaire, devis, factures et paiements, rappels WhatsApp et e-mail, tableau des salles et cas de laboratoire. En arabe, anglais et français.",
-    ogTitle: "Basmaflow · Logiciel de cabinet dentaire : rendez-vous, schéma dentaire, factures, rappels WhatsApp",
+    ogTitle: "Basmaflow · Toute votre clinique, dans un flux serein",
   },
 };
 

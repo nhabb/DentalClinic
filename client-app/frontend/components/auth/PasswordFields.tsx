@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { AUTH_INPUT, AUTH_LABEL } from "./AuthShell";
+import { CapsLockNote, useCapsLock } from "./CapsLockNote";
 
 export const MIN_PASSWORD = 8;
 
@@ -28,6 +29,7 @@ export function PasswordFields({
 }) {
   const { t } = useTranslation();
   const [show, setShow] = useState(false);
+  const { capsLockOn, handlers: capsLock } = useCapsLock();
   const type = show ? "text" : "password";
   return (
     <>
@@ -45,6 +47,7 @@ export function PasswordFields({
             maxLength={128}
             value={password}
             onChange={(e) => onPassword(e.target.value)}
+            {...capsLock}
             className={`${AUTH_INPUT} pe-11`}
           />
           <button
@@ -57,6 +60,7 @@ export function PasswordFields({
             {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
           </button>
         </div>
+        <CapsLockNote on={capsLockOn} />
         <p className="mt-1.5 text-xs text-ink-500">{t("auth.passwordHint")}</p>
       </div>
       <div>
@@ -72,6 +76,7 @@ export function PasswordFields({
           maxLength={128}
           value={confirm}
           onChange={(e) => onConfirm(e.target.value)}
+          {...capsLock}
           className={AUTH_INPUT}
         />
       </div>

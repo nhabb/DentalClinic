@@ -8,6 +8,26 @@ import { Eye, EyeOff } from "lucide-react";
 import { ApiError, post } from "@/lib/api";
 import { session, type PlatformUser } from "@/lib/auth";
 import { AUTH_BUTTON, AUTH_INPUT, AUTH_LABEL, AuthShell, AuthSpinner } from "@/components/console/AuthShell";
+import { CapsLockNote, useCapsLock } from "@/components/console/CapsLock";
+
+/** The address last signed in with on this browser, offered again next time. */
+const LAST_EMAIL = "bs_console_last_email";
+
+const readLastEmail = () => {
+  try {
+    return localStorage.getItem(LAST_EMAIL) ?? "";
+  } catch {
+    return "";
+  }
+};
+const writeLastEmail = (value: string | null) => {
+  try {
+    if (value) localStorage.setItem(LAST_EMAIL, value);
+    else localStorage.removeItem(LAST_EMAIL);
+  } catch {
+    /* private window: nothing remembered */
+  }
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,10 +36,28 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [remembered, setRemembered] = useState("");
+  const { capsLockOn, handlers: capsLock } = useCapsLock();
 
   useEffect(() => {
     if (session.token()) router.replace("/");
   }, [router]);
+
+  // Offer the address last signed in with here; "Not you?" forgets it.
+  useEffect(() => {
+    const last = readLastEmail();
+    if (!last) return;
+    setRemembered(last);
+    setEmail((typed) => typed || last);
+    requestAnimationFrame(() => document.getElementById("password")?.focus());
+  }, []);
+
+  const forgetEmail = () => {
+    writeLastEmail(null);
+    setRemembered("");
+    setEmail("");
+    document.getElementById("email")?.focus();
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,6 +66,7 @@ export default function LoginPage() {
     try {
       const result = await post<{ token: string; user: PlatformUser }>("/auth/login", { email, password });
       session.start(result.token, result.user);
+      writeLastEmail(email.trim().toLowerCase());
       toast.success(`Welcome back, ${result.user.first_name}`);
       router.replace("/");
     } catch (err) {
@@ -54,6 +93,11 @@ export default function LoginPage() {
             className={AUTH_INPUT}
             placeholder="you@example.com"
           />
+          {remembered && email.trim().toLowerCase() === remembered && (
+            <button type="button" onClick={forgetEmail} className="mt-1.5 text-sm font-medium text-brand-700 underline-offset-4 hover:underline">
+              Not you? Use another email
+            </button>
+          )}
         </div>
 
         <div>
@@ -76,6 +120,7 @@ export default function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              {...capsLock}
               className={`${AUTH_INPUT} pe-11`}
               placeholder="Your password"
             />
@@ -89,6 +134,7 @@ export default function LoginPage() {
               {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
             </button>
           </div>
+          <CapsLockNote on={capsLockOn} />
         </div>
 
         <button type="submit" disabled={submitting} className={AUTH_BUTTON}>

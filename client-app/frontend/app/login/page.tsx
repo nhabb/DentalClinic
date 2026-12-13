@@ -12,6 +12,12 @@ import { supabase } from "@/lib/supabase/client";
 import { apiFetch } from "@/lib/api/client";
 import { homeFor, rememberUser } from "@/lib/auth/session";
 import { AUTH_INPUT, AUTH_LABEL, AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthShell, AuthSubmit } from "@/components/auth/AuthShell";
+import { CapsLockNote, useCapsLock } from "@/components/auth/CapsLockNote";
+import { ProductPreview } from "@/components/auth/ProductPreview";
+import { safeStorage } from "@/lib/browser-compat";
+
+/** The address last signed in with on this browser, offered again next time. */
+const LAST_EMAIL = "bs_last_email";
 
 const DEMO_ACCOUNTS = [
   { role: "Patient",   email: "patient@demo.com",   password: "demo123", icon: FaUser,   color: "text-brand-500" },
@@ -26,6 +32,26 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError]       = useState("");
+  const [remembered, setRemembered] = useState("");
+  const { capsLockOn, handlers: capsLock } = useCapsLock();
+
+  // Offer the address last signed in with here; "Not you?" forgets it.
+  useEffect(() => {
+    const last = safeStorage.getItem(LAST_EMAIL);
+    if (last) {
+      setRemembered(last);
+      setEmail((typed) => typed || last);
+      // The address is there: the password is what is left to type.
+      requestAnimationFrame(() => document.getElementById("password")?.focus());
+    }
+  }, []);
+
+  const forgetEmail = () => {
+    safeStorage.removeItem(LAST_EMAIL);
+    setRemembered("");
+    setEmail("");
+    document.getElementById("email")?.focus();
+  };
 
   // Sent here by apiFetch (another tab signed in as someone else) or by the
   // Google callback (the API could not sign the account in).
@@ -83,6 +109,7 @@ export default function LoginPage() {
       // The API set the session cookie; keep only display hints here.
       const { user } = data;
       rememberUser(user);
+      safeStorage.setItem(LAST_EMAIL, email.trim().toLowerCase());
 
       toast.success("Logged in successfully.");
       const redirect = homeFor(user.role);
@@ -98,7 +125,7 @@ export default function LoginPage() {
   const forgotHref = email ? `/forgot-password?email=${encodeURIComponent(email)}` : "/forgot-password";
 
   return (
-    <AuthShell>
+    <AuthShell aside={<ProductPreview />}>
       <h1 className={AUTH_TITLE}>{t("login.title")}</h1>
       <p className={AUTH_SUBTITLE}>{t("login.signInSubtitle")}</p>
 
@@ -121,6 +148,11 @@ export default function LoginPage() {
             className={`${AUTH_INPUT} rtl:text-right`}
             placeholder={t("login.emailPlaceholder")}
           />
+          {remembered && email.trim().toLowerCase() === remembered && (
+            <button type="button" onClick={forgetEmail} className="mt-1.5 text-sm font-medium text-brand-700 underline-offset-4 hover:underline">
+              {t("login.notYou")}
+            </button>
+          )}
         </div>
 
         <div>
@@ -141,6 +173,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
               required
+              {...capsLock}
               className={`${AUTH_INPUT} pe-11`}
               placeholder={t("login.passwordPlaceholder")}
             />
@@ -154,6 +187,7 @@ export default function LoginPage() {
               {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
             </button>
           </div>
+          <CapsLockNote on={capsLockOn} />
         </div>
 
         <AuthSubmit busy={isLoading} busyLabel={t("login.signingIn")}>

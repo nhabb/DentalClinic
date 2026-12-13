@@ -52,23 +52,33 @@ export function AuthError({ children }: { children: ReactNode }) {
   );
 }
 
-export function AuthShell({ width = "sm", children }: { width?: "sm" | "md"; children: ReactNode }) {
+export function AuthShell({
+  width = "sm",
+  aside,
+  children,
+}: {
+  width?: "sm" | "md";
+  /** Shown beside the form on a wide screen (the clickable product preview). */
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   return (
-    <div className={`marketing flex min-h-screen flex-col bg-ink-50 text-ink-900 ${arabicFont.variable}`}>
+    <div className={`marketing auth-shell flex min-h-screen flex-col bg-ink-50 text-ink-900 ${arabicFont.variable}`}>
       <header className="flex items-center justify-between gap-4 px-4 py-5 sm:px-8">
         <Link href="/" aria-label="Basmaflow">
           <Wordmark tone="dark" />
         </Link>
-        <LanguagePicker />
+        <LanguagePicker tone="onLight" />
       </header>
 
-      <main className="flex flex-1 justify-center px-4 pb-10 pt-2 sm:items-center sm:pt-0">
+      <main className="flex flex-1 justify-center gap-14 px-4 pb-10 pt-2 sm:items-center sm:pt-0">
         <div
-          className={`w-full ${width === "md" ? "max-w-lg" : "max-w-md"} rounded-xl border border-ink-200 bg-white px-5 py-8 sm:px-10 sm:py-10`}
+          className={`w-full ${width === "md" ? "max-w-lg" : "max-w-md"} shrink-0 rounded-xl border border-ink-200 bg-white px-5 py-8 sm:px-10 sm:py-10`}
         >
           {children}
         </div>
+        {aside && <div className="hidden w-full max-w-xl xl:block">{aside}</div>}
       </main>
 
       <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 pb-8 text-xs text-ink-500">

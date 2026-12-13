@@ -18,9 +18,9 @@ export const EN: LanguageContent = {
       metaDescription:
         "Book, move and confirm dental appointments on one calendar: day, week and month views, every dentist side by side, drag to reschedule, no double bookings. Free 14-day trial.",
       eyebrow: "Appointments & calendar",
-      h1: "A dental appointment calendar with a column for each dentist",
+      h1: "A dental clinic calendar that never double-books",
       intro:
-        "See every dentist's day side by side, book in a few clicks and move appointments by dragging them. Basmaflow keeps one dentist to one time, records every change and tells the patient on WhatsApp.",
+        "See every dentist's day at a glance, book in seconds and move appointments by dragging them. Basmaflow keeps one dentist to one time, records every change and tells the patient on WhatsApp.",
       points: [
         { title: "Day, week and month views", text: "Switch views in one click. The day view gives each dentist their own column, so the front desk sees who is free right now." },
         { title: "Drag to move, drag to lengthen", text: "Move an appointment to another time, day or dentist by dragging it, or stretch it for a longer visit. Basmaflow asks whether it is a correction or a postponement." },
@@ -46,7 +46,7 @@ export const EN: LanguageContent = {
       metaDescription:
         "Record missing teeth, planned and completed work tooth by tooth on an online dental chart, with the treatment history, X-rays and documents in the patient file. Free 14-day trial.",
       eyebrow: "Dental chart",
-      h1: "An online dental chart for planned and completed work, tooth by tooth",
+      h1: "An online dental chart your whole team can read",
       intro:
         "Mark missing teeth, plan work and record what was done, tooth by tooth. The chart becomes the treatment plan, the quote and the patient's history, without typing anything twice.",
       points: [
@@ -71,15 +71,15 @@ export const EN: LanguageContent = {
     "/features/billing": {
       metaTitle: "Dental billing software: quotes, invoices and payments",
       metaDescription:
-        "Price treatment plans, give patients a clear quote, issue numbered invoices and record payments in cash, by card, bank transfer or cheque, deposits and refunds. Free 14-day trial.",
+        "Price treatment plans, give patients a clear quote, issue numbered invoices and record payments, deposits and refunds. Dental clinic billing that always adds up. Free 14-day trial.",
       eyebrow: "Quotes, invoices & payments",
-      h1: "Quotes, numbered invoices and receipts for dental clinics",
+      h1: "Dental billing that always adds up",
       intro:
         "From the treatment plan to the receipt, every amount comes from one place. Price the plan, give the patient a quote, invoice the work as it is done and take payments, deposits included.",
       points: [
         { title: "Quotes from the treatment plan", text: "Each planned treatment gets its price on the quote. Give it to the patient, print it and record the day they agreed." },
         { title: "Numbered invoices and receipts", text: "Invoices, receipts, refunds and expenses are numbered automatically, per year, with no gaps and no duplicates." },
-        { title: "Deposits and instalments", text: "Take money in cash, by card, bank transfer or cheque, before treatment if you like. Pay several invoices with one payment or split one invoice over many visits. Anything not used stays prepaid." },
+        { title: "Deposits and instalments", text: "Take money before treatment, pay several invoices with one payment or split one invoice over many visits. Anything not used stays prepaid." },
         { title: "Discounts and VAT", text: "Add a discount with its reason and a VAT rate when you need one; totals are always worked out the same way." },
         { title: "Corrections that leave a trail", text: "Replace or cancel an invoice instead of editing it. Refunds and cancellations are recorded with who did them and why." },
         { title: "Who owes what", text: "See unpaid invoices, how long they have been overdue and who is holding prepaid money, across the whole clinic." },
@@ -99,16 +99,16 @@ export const EN: LanguageContent = {
     "/features/whatsapp-reminders": {
       metaTitle: "WhatsApp appointment reminders for dental clinics",
       metaDescription:
-        "Send dental appointment reminders, booking confirmations, unpaid-invoice reminders and check-up recalls on WhatsApp, from your clinic's own number, in Arabic and English. Free 14-day trial.",
+        "Send dental appointment reminders, booking confirmations, unpaid-invoice reminders and check-up recalls on WhatsApp, from your clinic's own number, in Arabic and English. Fewer no-shows.",
       eyebrow: "WhatsApp & email reminders",
-      h1: "WhatsApp appointment reminders from your clinic's own number",
+      h1: "WhatsApp reminders that cut no-shows",
       intro:
         "Patients read WhatsApp. Basmaflow sends confirmations and reminders from your clinic's own WhatsApp Business number, in the patient's language, and shows you what was delivered and read.",
       points: [
         { title: "Your clinic's own number", text: "Connect your WhatsApp Business number through Meta's official platform. Messages come from your clinic, not from a shared sender." },
         { title: "The reminders clinics need", text: "Booking confirmations, a reminder the day before or the same morning, unpaid-invoice reminders, check-up recalls and each dentist's day." },
         { title: "Arabic and English wording", text: "Write your own wording or start from ours, with a live preview, then submit it to WhatsApp for approval in one click." },
-        { title: "Custom reminders, described in words", text: "Describe a reminder in plain words, such as \"three months after every implant\", and the assistant builds it for you to check." },
+        { title: "Your own reminders, just by asking", text: "Describe a reminder in plain words, such as \"three months after every implant\", and the assistant builds it for you to check." },
         { title: "Delivered, read or failed", text: "Every message is logged with its status; a failed one can be sent again or the number corrected." },
         { title: "Email too", text: "Each reminder can go by WhatsApp, by email or both, and patients can turn either off." },
       ],
@@ -129,7 +129,7 @@ export const EN: LanguageContent = {
       metaDescription:
         "Track every dental lab case from order to fitting: due dates, scans and photos, remakes, and sending the case to the lab by email or WhatsApp. Free 14-day trial.",
       eyebrow: "Lab cases",
-      h1: "Dental lab case tracking, from order to fitting",
+      h1: "Every lab case, from order to fitting",
       intro:
         "Know where each crown, bridge or aligner is. Basmaflow follows lab cases step by step, keeps the scans with the case and sends the lab everything it needs.",
       points: [
@@ -156,7 +156,7 @@ export const EN: LanguageContent = {
       metaDescription:
         "See who is waiting, who is in which room with which dentist and assistant, and how long each visit takes, on a live rooms board for your dental clinic. Free 14-day trial.",
       eyebrow: "Rooms & patient flow",
-      h1: "A live rooms board: who is waiting, and who is in which chair",
+      h1: "Know who is in every chair, right now",
       intro:
         "The rooms board follows each patient from check-in to the end of the visit: waiting room, treatment room, X-ray, back to the chair. The whole team sees the same live picture.",
       points: [
@@ -183,7 +183,7 @@ export const EN: LanguageContent = {
       metaDescription:
         "Run several dental clinic branches from one account, with roles and permissions for dentists, assistants and the front desk, and a log of every sensitive action. Free 14-day trial.",
       eyebrow: "Branches, roles & security",
-      h1: "Several branches and staff roles in one clinic account",
+      h1: "One account for every branch and every role",
       intro:
         "Add branches, invite your team and decide exactly what each role can see and do. Sensitive actions ask for a password and are written to an audit log.",
       points: [
@@ -210,15 +210,15 @@ export const EN: LanguageContent = {
       metaDescription:
         "Basmaflow is dental clinic software built in Lebanon: appointments, dental charts, billing in your currency and WhatsApp reminders, in Arabic, English and French. Free 14-day trial.",
       eyebrow: "Made in Lebanon",
-      h1: "Dental clinic software made in Lebanon",
+      h1: "Dental clinic software built for Lebanon",
       intro:
-        "Basmaflow is made in Lebanon. Reminders go out on WhatsApp, which is where patients read their messages; the front desk works in Arabic, English or French; and quotes and invoices are in the currency you price in.",
+        "Basmaflow was built with Lebanese dental clinics, for the way they actually work: patients on WhatsApp, three languages at the front desk and billing in the currency you price in.",
       points: [
         { title: "Arabic, English and French", text: "Every screen in all three languages, with proper right-to-left Arabic; each team member picks their own." },
-        { title: "Reminders on WhatsApp", text: "Confirmations and reminders go out from your clinic's WhatsApp number, and Lebanese numbers such as 03 123 456 are understood as they are written." },
+        { title: "WhatsApp, the way patients talk", text: "Confirmations and reminders go out from your clinic's WhatsApp number, and Lebanese numbers such as 03 123 456 are understood as they are written." },
         { title: "Billing in your currency", text: "Price and invoice in your clinic's currency, with the deposits, instalments and prepaid money Lebanese practices rely on." },
         { title: "Pay your subscription locally", text: "Pay by bank transfer, Whish, OMT or cash; online card payment is coming." },
-        { title: "Hosted in the EU", text: "Your data is stored in the European Union, a short distance from Lebanon, and every connection is encrypted." },
+        { title: "Close by", text: "Your data is hosted in the European Union, a short distance from Lebanon, and every connection is encrypted." },
         { title: "Support in your language", text: "Our team helps you get set up and answers in Arabic, English or French." },
       ],
       steps: [
@@ -238,7 +238,7 @@ export const EN: LanguageContent = {
       metaDescription:
         "Still running your dental clinic on paper, Excel or a notebook? See what changes with dental clinic software: no double bookings, automatic reminders, numbered invoices and a full history.",
       eyebrow: "Basmaflow vs Excel & paper",
-      h1: "Moving your dental clinic from paper or Excel",
+      h1: "Still on paper or Excel? Here is what changes",
       intro:
         "Notebooks and spreadsheets work until the clinic gets busy. Then appointments clash, reminders are forgotten and nobody knows who paid what. Here is the difference, side by side.",
       table: {

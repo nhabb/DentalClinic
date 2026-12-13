@@ -21,8 +21,8 @@ const display = Fraunces({
   display: 'swap',
   variable: '--font-display-stack',
   axes: ['SOFT', 'WONK'],
-  // Only the website's headings use it, and never in italic.
-  style: ['normal'],
+  // Only the website's headings use it; the italic is its headline's accent line.
+  style: ['normal', 'italic'],
 })
 
 export const metadata: Metadata = {

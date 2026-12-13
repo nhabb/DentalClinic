@@ -18,9 +18,9 @@ export const FR: LanguageContent = {
       metaDescription:
         "Prenez, déplacez et confirmez les rendez-vous du cabinet dentaire dans un seul agenda : vues jour, semaine et mois, chaque dentiste dans sa colonne, glisser pour déplacer, aucun double rendez-vous. Essai gratuit de 14 jours.",
       eyebrow: "Rendez-vous et agenda",
-      h1: "Un agenda de cabinet dentaire avec une colonne par praticien",
+      h1: "Un agenda de cabinet dentaire sans double rendez-vous",
       intro:
-        "Voyez les journées des dentistes côte à côte, prenez un rendez-vous en quelques clics et déplacez-le en le faisant glisser. Basmaflow garde un dentiste à un seul rendez-vous à la fois, enregistre chaque changement et prévient le patient sur WhatsApp.",
+        "Voyez la journée de chaque dentiste d'un coup d'œil, prenez un rendez-vous en quelques secondes et déplacez-le en le faisant glisser. Basmaflow garde un dentiste à un seul rendez-vous à la fois, enregistre chaque changement et prévient le patient sur WhatsApp.",
       points: [
         { title: "Vues jour, semaine et mois", text: "Changez de vue en un clic. La vue jour donne une colonne à chaque dentiste : l'accueil voit qui est libre maintenant." },
         { title: "Glisser pour déplacer, glisser pour allonger", text: "Déplacez un rendez-vous vers une autre heure, un autre jour ou un autre dentiste en le faisant glisser, ou allongez-le. Basmaflow demande s'il s'agit d'une correction ou d'un report." },
@@ -46,7 +46,7 @@ export const FR: LanguageContent = {
       metaDescription:
         "Enregistrez les dents absentes, les soins prévus et réalisés dent par dent sur un schéma dentaire en ligne, avec l'historique des soins, les radios et les documents dans le dossier patient. Essai gratuit de 14 jours.",
       eyebrow: "Schéma dentaire",
-      h1: "Un schéma dentaire en ligne pour les soins prévus et faits, dent par dent",
+      h1: "Un schéma dentaire en ligne lisible par toute l'équipe",
       intro:
         "Marquez les dents absentes, planifiez les soins et enregistrez ce qui a été fait, dent par dent. Le schéma devient le plan de traitement, le devis et l'historique du patient, sans rien saisir deux fois.",
       points: [
@@ -71,15 +71,15 @@ export const FR: LanguageContent = {
     "/features/billing": {
       metaTitle: "Logiciel de facturation dentaire : devis, factures et paiements",
       metaDescription:
-        "Chiffrez les plans de traitement, remettez au patient un devis clair, émettez des factures numérotées et enregistrez les paiements en espèces, par carte, virement ou chèque, les acomptes et les remboursements. Essai gratuit de 14 jours.",
+        "Chiffrez les plans de traitement, remettez au patient un devis clair, émettez des factures numérotées et enregistrez paiements, acomptes et remboursements. Une facturation de cabinet dentaire toujours juste. Essai gratuit de 14 jours.",
       eyebrow: "Devis, factures et paiements",
-      h1: "Devis, factures et reçus numérotés pour cabinets dentaires",
+      h1: "Une facturation dentaire qui tombe toujours juste",
       intro:
         "Du plan de traitement au reçu, chaque montant vient d'un seul endroit. Chiffrez le plan, remettez le devis au patient, facturez les soins au fur et à mesure et encaissez les paiements, acomptes compris.",
       points: [
         { title: "Des devis issus du plan de traitement", text: "Chaque soin prévu reçoit son prix dans le devis. Remettez-le au patient, imprimez-le et notez le jour de son accord." },
         { title: "Factures et reçus numérotés", text: "Factures, reçus, remboursements et dépenses sont numérotés automatiquement, par année, sans trou ni doublon." },
-        { title: "Acomptes et paiements échelonnés", text: "Encaissez en espèces, par carte, virement ou chèque, avant le soin si vous le souhaitez. Réglez plusieurs factures en un paiement ou étalez une facture sur plusieurs visites. Ce qui n'est pas utilisé reste en avance." },
+        { title: "Acomptes et paiements échelonnés", text: "Encaissez avant le soin, réglez plusieurs factures en un paiement ou étalez une facture sur plusieurs visites. Ce qui n'est pas utilisé reste en avance." },
         { title: "Remises et TVA", text: "Ajoutez une remise avec son motif et un taux de TVA au besoin ; les totaux se calculent toujours de la même façon." },
         { title: "Des corrections qui laissent une trace", text: "Remplacez ou annulez une facture au lieu de la modifier. Remboursements et annulations sont enregistrés avec leur auteur et leur motif." },
         { title: "Qui doit quoi", text: "Voyez les factures impayées, depuis combien de temps elles sont en retard et qui a une avance, pour tout le cabinet." },
@@ -99,16 +99,16 @@ export const FR: LanguageContent = {
     "/features/whatsapp-reminders": {
       metaTitle: "Rappels de rendez-vous WhatsApp pour cabinets dentaires",
       metaDescription:
-        "Envoyez les rappels de rendez-vous, les confirmations, les rappels de factures impayées et les rappels de contrôle sur WhatsApp, depuis le numéro de votre cabinet, en arabe et en anglais. Essai gratuit de 14 jours.",
+        "Envoyez les rappels de rendez-vous, les confirmations, les rappels de factures impayées et les rappels de contrôle sur WhatsApp, depuis le numéro de votre cabinet, en arabe et en anglais. Moins de rendez-vous manqués.",
       eyebrow: "Rappels WhatsApp et e-mail",
-      h1: "Des rappels de rendez-vous WhatsApp depuis le numéro de votre cabinet",
+      h1: "Des rappels WhatsApp qui réduisent les rendez-vous manqués",
       intro:
         "Les patients lisent WhatsApp. Basmaflow envoie confirmations et rappels depuis le numéro WhatsApp Business de votre cabinet, dans la langue du patient, et vous montre ce qui a été remis et lu.",
       points: [
         { title: "Le numéro de votre cabinet", text: "Connectez votre numéro WhatsApp Business via la plateforme officielle de Meta. Les messages viennent de votre cabinet, pas d'un expéditeur partagé." },
         { title: "Les rappels dont un cabinet a besoin", text: "Confirmation de rendez-vous, rappel la veille ou le matin même, rappel de facture impayée, rappel de contrôle et journée de chaque dentiste." },
         { title: "Des textes en arabe et en anglais", text: "Rédigez votre texte ou partez du nôtre, avec un aperçu en direct, puis soumettez-le à WhatsApp en un clic." },
-        { title: "Des rappels sur mesure, décrits avec vos mots", text: "Décrivez un rappel avec vos mots, par exemple « trois mois après chaque implant », et l'assistant le construit pour que vous le vérifiiez." },
+        { title: "Vos propres rappels, il suffit de demander", text: "Décrivez un rappel avec vos mots, par exemple « trois mois après chaque implant », et l'assistant le construit pour que vous le vérifiiez." },
         { title: "Remis, lu ou échoué", text: "Chaque message est enregistré avec son statut ; un message échoué peut être renvoyé ou le numéro corrigé." },
         { title: "L'e-mail aussi", text: "Chaque rappel peut partir par WhatsApp, par e-mail ou les deux, et le patient peut couper l'un ou l'autre." },
       ],
@@ -129,7 +129,7 @@ export const FR: LanguageContent = {
       metaDescription:
         "Suivez chaque cas de laboratoire de la commande à la pose : dates de livraison, empreintes et photos, refaçons et envoi du cas au laboratoire par e-mail ou WhatsApp. Essai gratuit de 14 jours.",
       eyebrow: "Cas de laboratoire",
-      h1: "Le suivi des cas de laboratoire, de la commande à la pose",
+      h1: "Chaque cas de laboratoire, de la commande à la pose",
       intro:
         "Sachez où est chaque couronne, bridge ou aligneur. Basmaflow suit les cas de laboratoire étape par étape, garde les empreintes avec le cas et envoie au laboratoire tout ce qu'il lui faut.",
       points: [
@@ -156,7 +156,7 @@ export const FR: LanguageContent = {
       metaDescription:
         "Voyez qui attend, qui est dans quelle salle avec quel dentiste et quel assistant, et combien de temps dure chaque visite, sur un tableau des salles en direct. Essai gratuit de 14 jours.",
       eyebrow: "Salles et flux patients",
-      h1: "Un tableau des salles en direct : qui attend, et qui est dans quel fauteuil",
+      h1: "Sachez qui est dans chaque fauteuil, maintenant",
       intro:
         "Le tableau des salles suit chaque patient de son arrivée à la fin de la visite : salle d'attente, salle de soins, radio, retour au fauteuil. Toute l'équipe voit la même image en direct.",
       points: [
@@ -183,7 +183,7 @@ export const FR: LanguageContent = {
       metaDescription:
         "Gérez plusieurs sites de cabinet dentaire depuis un seul compte, avec des rôles et des droits pour dentistes, assistants et accueil, et un journal de chaque action sensible. Essai gratuit de 14 jours.",
       eyebrow: "Sites, rôles et sécurité",
-      h1: "Plusieurs sites et des rôles pour le personnel, dans un seul compte",
+      h1: "Un seul compte pour chaque site et chaque rôle",
       intro:
         "Ajoutez vos sites, invitez votre équipe et décidez précisément ce que chaque rôle peut voir et faire. Les actions sensibles demandent un mot de passe et sont inscrites dans un journal.",
       points: [
@@ -210,15 +210,15 @@ export const FR: LanguageContent = {
       metaDescription:
         "Basmaflow est un logiciel de gestion de cabinet dentaire conçu au Liban : rendez-vous, schéma dentaire, facturation dans votre devise et rappels WhatsApp, en arabe, anglais et français. Essai gratuit de 14 jours.",
       eyebrow: "Conçu au Liban",
-      h1: "Un logiciel de cabinet dentaire conçu au Liban",
+      h1: "Un logiciel de cabinet dentaire conçu pour le Liban",
       intro:
-        "Basmaflow est conçu au Liban. Les rappels partent sur WhatsApp, là où les patients lisent leurs messages ; l'accueil travaille en arabe, en anglais ou en français ; et devis et factures sont dans la devise de vos tarifs.",
+        "Basmaflow a été conçu avec des cabinets dentaires libanais, pour leur façon réelle de travailler : des patients sur WhatsApp, trois langues à l'accueil et une facturation dans la devise de vos tarifs.",
       points: [
         { title: "Arabe, anglais et français", text: "Chaque écran dans les trois langues, avec un arabe correct de droite à gauche ; chaque membre de l'équipe choisit la sienne." },
-        { title: "Les rappels sur WhatsApp", text: "Confirmations et rappels partent du numéro WhatsApp du cabinet, et les numéros libanais comme 03 123 456 sont compris tels qu'ils sont écrits." },
+        { title: "WhatsApp, comme vos patients", text: "Confirmations et rappels partent du numéro WhatsApp du cabinet, et les numéros libanais comme 03 123 456 sont compris tels qu'ils sont écrits." },
         { title: "Facturation dans votre devise", text: "Chiffrez et facturez dans la devise du cabinet, avec les acomptes, paiements échelonnés et avances sur lesquels comptent les cabinets au Liban." },
         { title: "Abonnement payable localement", text: "Payez par virement, Whish, OMT ou en espèces ; le paiement par carte en ligne arrive bientôt." },
-        { title: "Hébergé dans l'UE", text: "Vos données sont stockées dans l'Union européenne, à courte distance du Liban, et chaque connexion est chiffrée." },
+        { title: "Tout proche", text: "Vos données sont hébergées dans l'Union européenne, à courte distance du Liban, et chaque connexion est chiffrée." },
         { title: "Une assistance dans votre langue", text: "Notre équipe vous aide à démarrer et répond en arabe, en anglais ou en français." },
       ],
       steps: [
@@ -238,7 +238,7 @@ export const FR: LanguageContent = {
       metaDescription:
         "Votre cabinet dentaire tourne encore sur papier, Excel ou un cahier ? Voyez ce qui change avec un logiciel de gestion : aucun double rendez-vous, rappels automatiques, factures numérotées et historique complet.",
       eyebrow: "Basmaflow ou Excel et papier",
-      h1: "Passer du papier ou d'Excel à un logiciel de cabinet dentaire",
+      h1: "Encore sur papier ou Excel ? Voici ce qui change",
       intro:
         "Cahiers et tableurs fonctionnent tant que le cabinet est calme. Ensuite les rendez-vous se chevauchent, les rappels sont oubliés et personne ne sait qui a payé quoi. Voici la différence, côte à côte.",
       table: {
