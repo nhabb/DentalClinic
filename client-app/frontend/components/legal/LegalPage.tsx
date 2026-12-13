@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { CONTACT } from "@/components/marketing/site";
+import { EmailMenu } from "@/components/ui/EmailMenu";
 import { arabicFont } from "@/components/marketing/fonts";
 
 /** The legal pages, linked from each one's footer. */
@@ -66,9 +67,9 @@ export function LegalPage({ namespace, sections, path }: { namespace: string; se
           <h2 className="text-lg font-semibold">{t("legal.contactTitle")}</h2>
           <p className="mt-2 leading-relaxed text-white/75">
             {t("legal.contactBody")}{" "}
-            <a href={`mailto:${CONTACT.email}`} className="font-semibold text-white underline-offset-4 hover:underline">
+            <EmailMenu to={CONTACT.email} className="font-semibold text-white underline-offset-4 hover:underline">
               {CONTACT.email}
-            </a>
+            </EmailMenu>
           </p>
         </div>
 

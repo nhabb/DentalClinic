@@ -15,11 +15,11 @@ import { AdminPageHeader } from "@/components/ui/AdminPageHeader";
 import { useSignOut } from "@/lib/auth/useSignOut";
 import { MONEY_WORD } from "@/components/billing/money-words";
 import { QuotesPanel } from "@/components/billing/QuotesPanel";
-import { SectionMenu, type MenuItem } from "@/components/money/MoneyNav";
+import { SectionMenu, type MenuItem } from "@/components/ui/SectionMenu";
 import { FindPatient } from "@/components/money/FindPatient";
 import { PaymentsBoard, type PaymentsView } from "@/components/money/PaymentsBoard";
 import { InvoicesBoard } from "@/components/money/InvoicesBoard";
-import { SectionHeading } from "@/components/money/SectionHeading";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 
 /*
  * Money: the one entry for patients' money (Quotes, Billing and Payments

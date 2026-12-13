@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
-import { emailHref, whatsappHref } from "./site";
+import { CONTACT, whatsappHref } from "./site";
+import { EmailMenu } from "@/components/ui/EmailMenu";
 
 type Tone = "onDark" | "onLight";
 
@@ -50,16 +51,19 @@ export function TrialButton({
 export function DemoLink({ tone, className = "" }: { tone: Tone; className?: string }) {
   const { t } = useTranslation();
   const wa = whatsappHref(t("marketing.cta.whatsappMessage"));
-  const href = wa ?? emailHref(t("marketing.cta.emailSubject"));
   const colours = tone === "onDark" ? "text-white/75 hover:text-white" : "text-ink-600 hover:text-ink-950";
+  const look = `group inline-flex h-[3.25rem] items-center justify-center gap-2 px-3 text-[15px] font-semibold transition-colors ${colours} ${className}`;
+  if (!wa) {
+    return (
+      <EmailMenu to={CONTACT.email} subject={t("marketing.cta.emailSubject")} className={look}>
+        {t("marketing.cta.demo")}
+        <ArrowRight className={ARROW} aria-hidden />
+      </EmailMenu>
+    );
+  }
   return (
-    <a
-      href={href}
-      target={wa ? "_blank" : undefined}
-      rel={wa ? "noopener noreferrer" : undefined}
-      className={`group inline-flex h-[3.25rem] items-center justify-center gap-2 px-3 text-[15px] font-semibold transition-colors ${colours} ${className}`}
-    >
-      {wa ? t("marketing.cta.demoWhatsapp") : t("marketing.cta.demo")}
+    <a href={wa} target="_blank" rel="noopener noreferrer" className={look}>
+      {t("marketing.cta.demoWhatsapp")}
       <ArrowRight className={ARROW} aria-hidden />
     </a>
   );

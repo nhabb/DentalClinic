@@ -32,7 +32,8 @@ import { Modal } from "@/components/ui/Modal";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { Tabs } from "@/components/ui/Tabs";
+import { SectionMenu, type MenuItem } from "@/components/ui/SectionMenu";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ShowMore } from "@/components/ui/ShowMore";
 import { useDebounced, usePagedList } from "@/lib/api/paged";
 import {
@@ -48,6 +49,7 @@ import {
   FaBell,
   FaListUl,
   FaRedo,
+  FaCalendarAlt,
 } from "react-icons/fa";
 import { useSignOut } from "@/lib/auth/useSignOut";
 import {
@@ -125,7 +127,9 @@ async function exportAllExpenses(): Promise<Expense[]> {
 }
 
 /** The page's three views: every bill, what is still to pay, and the repeating ones. */
-type View = "all" | "to_pay" | "repeating";
+/** The page's sections, one shown at a time; `?section=` lands on one. */
+type View = "all" | "to_pay" | "repeating" | "calendar";
+const VIEWS: readonly View[] = ["all", "to_pay", "repeating", "calendar"];
 
 export default function ExpensesPage() {
   // Only offer what this role's API permissions allow (the API refuses the rest anyway).
@@ -246,13 +250,23 @@ export default function ExpensesPage() {
     await Promise.all([list.reload(), view === "to_pay" ? toPayList.reload() : Promise.resolve()]);
   };
 
+  /** Shows a section and keeps it in the address, so a reload lands on it again. */
+  const showView = (next: View) => {
+    setView(next);
+    window.history.replaceState(null, "", next === "all" ? "/admin/expenses" : `/admin/expenses?section=${next}`);
+  };
+  // The section from the address: read after the first paint, the page is server-rendered first.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("section") as View | null;
+    if (asked && VIEWS.includes(asked)) setView(asked);
+  }, []);
   const goToMonth = (first: Date) => { setCalMonth(first); setMonthFilterOn(true); setSelectedDay(null); };
   const pickDay = (d: string | null) => {
     setSelectedDay(d);
     if (d) {
       setCalMonth(firstOfMonth(new Date(`${d}T12:00:00`)));
       setMonthFilterOn(true);
-      setTimeout(() => tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+      showView("all");
     }
   };
   const filteredExpenses = expenses;
@@ -629,6 +643,52 @@ export default function ExpensesPage() {
     </>
   );
 
+  const menuItems: MenuItem<View>[] = [
+    { id: "all", label: "All expenses", icon: FaReceipt, count: counts?.clinic.count ?? 0 },
+    { id: "to_pay", label: "To pay", icon: FaClock, count: counts?.to_pay.count ?? 0 },
+    { id: "repeating", label: "Repeating", icon: FaRedo },
+    { id: "calendar", label: "Calendar", icon: FaCalendarAlt },
+  ];
+
+  /** The period the list shows (a day, a month, or every month), with the way out of it. */
+  const PeriodLine = () => (
+    <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+      {selectedDay ? (
+        <button
+          type="button"
+          onClick={() => setSelectedDay(null)}
+          className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 font-medium text-brand transition hover:bg-brand/15"
+        >
+          {formatDate(selectedDay)}
+          <span aria-hidden>×</span>
+        </button>
+      ) : (
+        <>
+          <span className="uppercase tracking-wide text-gray-400">{t("expenses.tableShows")}</span>
+          {monthFilterOn ? (
+            <button
+              type="button"
+              onClick={() => setMonthFilterOn(false)}
+              title={t("expenses.showAllMonths")}
+              className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 font-medium capitalize text-brand transition hover:bg-brand/15"
+            >
+              {calMonth.toLocaleDateString(locale, { month: "long", year: "numeric" })}
+              <span aria-hidden>×</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMonthFilterOn(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-1 font-medium text-gray-600 transition hover:border-gray-300 hover:bg-gray-50"
+            >
+              {t("expenses.allMonths")} · {t("expenses.onlyThisMonth")}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-white flex">
       <AdminSidebar activePage="expenses" sidebarOpen={sidebarOpen} onToggle={() => setSidebarOpen((v) => !v)} onLogout={handleLogout} />
@@ -705,19 +765,13 @@ export default function ExpensesPage() {
             />
           </div>
 
-          <Tabs
-            className="mb-5"
-            label="Expense views"
-            value={view}
-            onChange={setView}
-            items={[
-              { id: "all", label: "All expenses", icon: <FaReceipt />, count: counts?.clinic.count ?? 0 },
-              { id: "to_pay", label: "To pay", icon: <FaClock />, count: counts?.to_pay.count ?? 0 },
-              { id: "repeating", label: "Repeating", icon: <FaRedo /> },
-            ]}
-          />
+          <div className="flex flex-col gap-4 md:flex-row md:gap-8">
+          <SectionMenu label="Expenses" items={menuItems} current={view} onChange={showView} />
+          <div className="min-w-0 flex-1">
 
-          {view === "repeating" && (
+          {view === "repeating" && (<>
+            <SectionHeading title="Repeating" text="Rent, salaries and other bills that come back: each due one is added to To pay by itself." />
+            <div className="mt-5" />
             <RemindersPanel
               categories={categories}
               suppliers={suppliers}
@@ -727,13 +781,11 @@ export default function ExpensesPage() {
               canEdit={can("expenses:edit")}
               canDelete={can("expenses:delete")}
             />
-          )}
+          </>)}
 
           {view === "to_pay" && (
             <div className="space-y-3">
-              <p className="text-sm text-gray-600">
-                Every bill not fully paid, oldest first: <strong>{formatAmount(toPayTotal)}</strong> to pay.
-              </p>
+              <SectionHeading title="To pay" text={`Every bill not fully paid, oldest first: ${formatAmount(toPayTotal)} to pay.`} />
               {toPayList.loading && toPay.length === 0 ? (
                 <LoadingSpinner />
               ) : toPay.length === 0 ? (
@@ -774,7 +826,61 @@ export default function ExpensesPage() {
             </div>
           )}
 
+          {view === "calendar" && (<>
+            <SectionHeading title="Calendar" text="What each day cost. Click a day to open its expenses." />
+            <div className="mt-5" />
+          <div className="grid gap-6 2xl:grid-cols-3">
+            <MonthCalendar
+              className="2xl:col-span-2"
+              month={calMonth}
+              onMonthChange={goToMonth}
+              items={calendarItems}
+              selectedDate={selectedDay}
+              onSelectDate={pickDay}
+              locale={locale}
+              ramp={ORANGE_RAMP}
+              formatter={formatAmount}
+              labels={{
+                title: t("expenses.calendarTitle"),
+                subtitle: t("expenses.calendarHint"),
+                today: t("common.today"),
+                less: t("common.less"),
+                more: t("common.more"),
+                total: t("expenses.monthTotal"),
+                biggestDay: t("expenses.biggestDay"),
+                empty: t("expenses.noExpensesMonth"),
+                count: (n) => `${n} ${t("expenses.expensesCount")}`,
+              }}
+              aside={
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-xl bg-emerald-50 px-3 py-2">
+                    <p className="text-[10px] uppercase tracking-wide text-emerald-700/70">{t("expenses.paid")}</p>
+                    <p className="text-sm font-semibold tabular-nums text-emerald-700">{formatAmount(monthPaid)}</p>
+                  </div>
+                  <div className={`rounded-xl px-3 py-2 ${monthRemaining > 0 ? "bg-red-50" : "bg-gray-50"}`}>
+                    <p className={`text-[10px] uppercase tracking-wide ${monthRemaining > 0 ? "text-red-700/70" : "text-gray-400"}`}>{t("expenses.remaining")}</p>
+                    <p className={`text-sm font-semibold tabular-nums ${monthRemaining > 0 ? "text-red-700" : "text-gray-500"}`}>{formatAmount(monthRemaining)}</p>
+                  </div>
+                </div>
+              }
+            />
+            <MonthTotalsList
+              items={calendarItems}
+              month={calMonth}
+              onPick={goToMonth}
+              locale={locale}
+              title={t("expenses.monthlyTotals")}
+              subtitle={t("expenses.last12Months")}
+              color="#eb6834"
+              formatter={formatAmount}
+            />
+          </div>
+
+          </>)}
+
           {view === "all" && (<>
+          <SectionHeading title="All expenses" text="Every supplier bill and expense, with what was paid on it." />
+          <div className="mt-5" />
           <ListToolbar
             search={{ value: searchQuery, onChange: setSearchQuery, placeholder: "Search by description, EX number, supplier or bill number" }}
             shown={list.total}
@@ -807,77 +913,7 @@ export default function ExpensesPage() {
             ]}
           />
 
-          {/* Monthly calendar */}
-          <div className="mb-6 grid gap-6 xl:grid-cols-3">
-            <MonthCalendar
-              className="xl:col-span-2"
-              month={calMonth}
-              onMonthChange={goToMonth}
-              items={calendarItems}
-              selectedDate={selectedDay}
-              onSelectDate={pickDay}
-              locale={locale}
-              ramp={ORANGE_RAMP}
-              formatter={formatAmount}
-              labels={{
-                title: t("expenses.calendarTitle"),
-                subtitle: t("expenses.calendarHint"),
-                today: t("common.today"),
-                less: t("common.less"),
-                more: t("common.more"),
-                total: t("expenses.monthTotal"),
-                biggestDay: t("expenses.biggestDay"),
-                empty: t("expenses.noExpensesMonth"),
-                count: (n) => `${n} ${t("expenses.expensesCount")}`,
-              }}
-              aside={
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-xl bg-emerald-50 px-3 py-2">
-                    <p className="text-[10px] uppercase tracking-wide text-emerald-700/70">{t("expenses.paid")}</p>
-                    <p className="text-sm font-semibold tabular-nums text-emerald-700">{formatAmount(monthPaid)}</p>
-                  </div>
-                  <div className={`rounded-xl px-3 py-2 ${monthRemaining > 0 ? "bg-red-50" : "bg-gray-50"}`}>
-                    <p className={`text-[10px] uppercase tracking-wide ${monthRemaining > 0 ? "text-red-700/70" : "text-gray-400"}`}>{t("expenses.remaining")}</p>
-                    <p className={`text-sm font-semibold tabular-nums ${monthRemaining > 0 ? "text-red-700" : "text-gray-500"}`}>{formatAmount(monthRemaining)}</p>
-                  </div>
-                  {selectedDay === null && (
-                    <div className="col-span-2">
-                      <p className="mb-1 text-[10px] uppercase tracking-wide text-gray-400">{t("expenses.tableShows")}</p>
-                      {monthFilterOn ? (
-                        <button
-                          type="button"
-                          onClick={() => setMonthFilterOn(false)}
-                          title={t("expenses.showAllMonths")}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 text-xs font-medium capitalize text-brand transition hover:bg-brand/15"
-                        >
-                          {calMonth.toLocaleDateString(locale, { month: "long", year: "numeric" })}
-                          <span aria-hidden>×</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setMonthFilterOn(true)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 transition hover:border-gray-300 hover:bg-gray-50"
-                        >
-                          {t("expenses.allMonths")} · {t("expenses.onlyThisMonth")}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              }
-            />
-            <MonthTotalsList
-              items={calendarItems}
-              month={calMonth}
-              onPick={goToMonth}
-              locale={locale}
-              title={t("expenses.monthlyTotals")}
-              subtitle={t("expenses.last12Months")}
-              color="#eb6834"
-              formatter={formatAmount}
-            />
-          </div>
+          <PeriodLine />
 
           {/* Table */}
           <div ref={tableRef} className="scroll-mt-28 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -997,6 +1033,8 @@ export default function ExpensesPage() {
             <ShowMore shown={expenses.length} total={list.total} loading={list.loadingMore} onClick={list.loadMore} />
           </div>
           </>)}
+          </div>
+          </div>
           </>)}
         </main>
       </div>

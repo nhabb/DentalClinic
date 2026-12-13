@@ -75,7 +75,8 @@ export function homeStructuredData(language: Locale) {
         "@id": `${SITE_URL}/#organization`,
         name: "Basmaflow",
         url: SITE_URL,
-        logo: `${SITE_URL}/icon.svg`,
+        // Google takes a raster logo only (at least 112 px); the SVG is ignored there.
+        logo: `${SITE_URL}/icon1.png`,
         email: CONTACT.email,
         contactPoint: [
           { "@type": "ContactPoint", contactType: "customer support", email: CONTACT.supportEmail, availableLanguage: ["English", "Arabic", "French"] },

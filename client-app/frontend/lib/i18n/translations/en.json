@@ -862,7 +862,7 @@
     "title": "Expenses",
     "subtitle": "Track and manage clinic operating expenses",
     "addExpense": "Add Expense",
-    "totalThisMonth": "Total This Month",
+    "totalThisMonth": "Total expenses, all time",
     "paid": "Paid",
     "pending": "Pending",
     "searchPlaceholder": "Search expenses...",
@@ -1556,5 +1556,12 @@
     "sendCode": "Send me a code",
     "sending": "Sending…",
     "backToLogin": "Back to sign in"
+  },
+  "emailMenu": {
+    "gmail": "Gmail",
+    "outlook": "Outlook",
+    "app": "Mail app on this computer",
+    "copy": "Copy the address",
+    "copied": "Address copied"
   }
 }

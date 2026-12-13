@@ -6,7 +6,8 @@ import { Card, CardBody } from "@/components/ui/Card";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { SettingsSection } from "@/components/settings/SettingsSection";
-import { CONTACT, emailHref, whatsappHref } from "@/components/marketing/site";
+import { CONTACT, whatsappHref } from "@/components/marketing/site";
+import { EmailMenu } from "@/components/ui/EmailMenu";
 import { useTranslation } from "@/lib/i18n";
 import { formatDateBeirut } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
@@ -174,12 +175,13 @@ export default function SubscriptionSettings() {
               <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-600">{data.how_to_pay ?? w("howToPayDefault")}</p>
               {!data.card_payments && <p className="mt-2 text-xs text-ink-400">{w("cardSoon")}</p>}
               <div className="mt-4 flex flex-wrap gap-2">
-                <a
-                  href={emailHref(renewSubject, CONTACT.supportEmail)}
+                <EmailMenu
+                  to={CONTACT.supportEmail}
+                  subject={renewSubject}
                   className="inline-flex h-9 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700"
                 >
                   <FaEnvelope className="size-3.5" /> {w("contact")}
-                </a>
+                </EmailMenu>
                 {whatsapp && (
                   <a
                     href={whatsapp}

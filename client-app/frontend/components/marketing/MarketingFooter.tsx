@@ -8,7 +8,8 @@ import { PAGE_PATHS } from "./seo/paths";
 import { useTranslation } from "@/lib/i18n";
 import { Wordmark } from "@/components/brand/BrandMark";
 import { LanguagePicker } from "./LanguagePicker";
-import { CONTACT, SECTIONS, emailHref, whatsappHref } from "./site";
+import { CONTACT, SECTIONS, whatsappHref } from "./site";
+import { EmailMenu } from "@/components/ui/EmailMenu";
 
 function Column({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -58,8 +59,12 @@ export function MarketingFooter() {
           </Column>
 
           <Column title={t("marketing.footer.contact")}>
-            <li dir="ltr" className="text-start"><a href={emailHref(t("marketing.cta.emailSubject"))} className={linkClass}>{CONTACT.email}</a></li>
-            <li dir="ltr" className="text-start"><a href={emailHref(t("marketing.footer.support"), CONTACT.supportEmail)} className={linkClass}>{CONTACT.supportEmail}</a></li>
+            <li dir="ltr" className="text-start">
+              <EmailMenu to={CONTACT.email} subject={t("marketing.cta.emailSubject")} className={linkClass}>{CONTACT.email}</EmailMenu>
+            </li>
+            <li dir="ltr" className="text-start">
+              <EmailMenu to={CONTACT.supportEmail} subject={t("marketing.footer.support")} className={linkClass}>{CONTACT.supportEmail}</EmailMenu>
+            </li>
             {wa && (
               <li><a href={wa} target="_blank" rel="noopener noreferrer" className={linkClass}>WhatsApp</a></li>
             )}

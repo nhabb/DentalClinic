@@ -862,7 +862,7 @@
     "title": "Dépenses",
     "subtitle": "Suivez et gérez les dépenses opérationnelles de la clinique",
     "addExpense": "Ajouter une dépense",
-    "totalThisMonth": "Total ce mois",
+    "totalThisMonth": "Total des dépenses, depuis le début",
     "paid": "Payé",
     "pending": "En attente",
     "searchPlaceholder": "Rechercher des dépenses...",
@@ -1556,5 +1556,12 @@
     "sendCode": "M'envoyer un code",
     "sending": "Envoi…",
     "backToLogin": "Retour à la connexion"
+  },
+  "emailMenu": {
+    "gmail": "Gmail",
+    "outlook": "Outlook",
+    "app": "Application mail de cet ordinateur",
+    "copy": "Copier l’adresse",
+    "copied": "Adresse copiée"
   }
 }
