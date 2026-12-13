@@ -43,8 +43,7 @@ import {
   RECEIPT_STATUS_TONE,
   type ReceiptRow,
 } from "@/components/billing/receipt-doc";
-import type { PatientOption } from "@/components/billing/NewInvoiceModal";
-import { fetchAllPatients } from "@/lib/api/patients";
+import { PatientPicker } from "@/components/appointments/PatientPicker";
 import { ShowMore } from "@/components/ui/ShowMore";
 import { useDebounced, usePagedList } from "@/lib/api/paged";
 
@@ -152,8 +151,6 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
 
   /** Picking whose money it is, when no bill was named. */
   const [picking, setPicking] = useState(false);
-  const [patients, setPatients] = useState<PatientOption[]>([]);
-  const [pickSearch, setPickSearch] = useState("");
 
   const [moneyMoved, setMoneyMoved] = useState(0);
 
@@ -242,19 +239,6 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moneyMoved]);
 
-  const fetchPatients = useCallback(async () => {
-    try {
-      const list = await fetchAllPatients();
-      setPatients(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        list.map((p: any) => ({
-          id: Number(p.id),
-          label: `${p.users?.first_name ?? ""} ${p.users?.last_name ?? ""}`.trim(),
-        })),
-      );
-    } catch { /* the picker shows its own empty state */ }
-  }, []);
-
   const refresh = () => setMoneyMoved((n) => n + 1);
 
   /** The toast after money came in: the receipt, where it went, what stayed. */
@@ -268,10 +252,6 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
     toast.success(parts.join(" "));
   };
 
-  const pickMatches = patients
-    .filter((p) => p.label.toLowerCase().includes(pickSearch.trim().toLowerCase()))
-    .slice(0, 50);
-
   /** A row opens the patient's money page: plan, bills, payments, history. */
   const openFile = (id: number) => router.push(`/admin/billing/patient/${id}?section=payments`);
 
@@ -281,10 +261,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
         <div className="min-w-0">{heading}</div>
         {canTake && (
           <Button
-            onClick={() => {
-              setPicking(true);
-              void fetchPatients();
-            }}
+            onClick={() => setPicking(true)}
           >
             <FaCashRegister /> {MONEY_WORD.receivePayment}
           </Button>
@@ -659,37 +636,16 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
         description="It pays their unpaid invoices, oldest first; anything beyond that stays prepaid for their next invoice."
         maxWidth="max-w-lg"
       >
-        <div className="space-y-3">
-          <input
-            type="text"
-            autoFocus
-            value={pickSearch}
-            onChange={(e) => setPickSearch(e.target.value)}
-            placeholder="Search by name…"
-            className="w-full rounded-xl border border-ink-200 px-3 py-2 text-sm"
-          />
-          <div className="max-h-72 divide-y divide-ink-100 overflow-y-auto rounded-xl border border-ink-200">
-            {pickMatches.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => {
-                  setPicking(false);
-                  setReceiving({ patient: p, invoiceId: null });
-                }}
-                className="flex w-full items-center gap-3 px-3 py-2 text-start text-sm hover:bg-ink-50"
-              >
-                <Avatar name={p.label} size="sm" />
-                <span className="font-medium text-ink-900">{p.label}</span>
-              </button>
-            ))}
-            {pickMatches.length === 0 && (
-              <p className="px-3 py-6 text-center text-sm text-ink-500">
-                No patient matches that name.
-              </p>
-            )}
-          </div>
-        </div>
+        {/* The API searches, so a clinic of any size answers as fast. */}
+        <PatientPicker
+          value={null}
+          autoFocus
+          onChange={(p) => {
+            if (!p) return;
+            setPicking(false);
+            setReceiving({ patient: { id: p.id, label: p.name }, invoiceId: null });
+          }}
+        />
       </Modal>
 
       {/* Money in. */}

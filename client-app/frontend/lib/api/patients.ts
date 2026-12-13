@@ -41,3 +41,39 @@ export interface QuickPatientInput {
  */
 export const createQuickPatient = (input: QuickPatientInput) =>
   request<{ id: number | string }>("/api/patients", json("POST", input));
+
+/** New patients on one day of the clinic's calendar. */
+export interface PatientDay {
+  day: string;
+  count: number;
+}
+
+/** New patients per day, oldest first: the charts' source, without reading every patient. */
+export const fetchPatientRegistrations = () => request<PatientDay[]>("/api/patients/registrations");
+
+/** The clinic's patient totals and completed visits, counted by the API. */
+export async function fetchClinicPatientCounts(): Promise<{ patients: number; active: number; visits: number }> {
+  const res = await request<{ meta?: { counts?: { clinic?: { patients: number; active: number; visits: number } } } }>(
+    "/api/patients?limit=1&with_counts=true",
+  );
+  return res.meta?.counts?.clinic ?? { patients: 0, active: 0, visits: 0 };
+}
+
+/** One dental record as the analytics charts and the teeth report read it. */
+export interface RecordReportRow {
+  id: number;
+  date: string;
+  tooth: string;
+  procedure: string;
+  status: "completed" | "planned" | "missing";
+  patient_id: number;
+  doctor_id: number;
+}
+
+/** Every record of a period (days, both optional), with each patient's name once. */
+export const fetchRecordsReport = (from?: string | null, to?: string | null) => {
+  const q = new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) }).toString();
+  return request<{ rows: RecordReportRow[]; patients: Record<string, string> }>(
+    `/api/patient-records/report${q ? `?${q}` : ""}`,
+  );
+};

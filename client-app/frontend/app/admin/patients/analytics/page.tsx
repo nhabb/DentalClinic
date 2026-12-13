@@ -2,19 +2,16 @@
 
 // Patients analytics sub-page.
 //
-// Backend contract (NestJS):
-//   GET /api/patients?limit=N          → { data: PatientProfile[] }
-//   GET /api/appointments?limit=N      → { data: Appointment[] } (for visit counts)
-//   GET /api/patient-records?limit=N   → { data: PatientRecord[] } (for procedures + TeethReport)
-// No dedicated patients-analytics aggregate endpoint exists, so — same as
-// the cross-cutting dashboard — this page derives everything client-side
-// from the flat list payloads.
+// Backend contract (NestJS), so it stays exact however many patients there are:
+//   GET /api/patients?limit=1&with_counts=true → counts.clinic: patients, active, completed visits
+//   GET /api/patients/registrations           → new patients per day (the chart and "New patients")
+//   GET /api/patient-records/report?from&to   → the period's records, slim (procedures + TeethReport),
+//                                               read again when the period changes
 
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { FaUsers, FaUserCheck, FaUserPlus, FaCalendarCheck } from "react-icons/fa";
-import { apiFetch } from "@/lib/api/client";
 import AdminSidebar from "@/components/ui/AdminSidebar";
 import { AdminPageHeader } from "@/components/ui/AdminPageHeader";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -22,13 +19,12 @@ import { Card, Kpi, Donut, HBars, ChartTooltip, SERIES, INK, STATUS } from "@/co
 import { RangeKey, RANGES, rangeBounds, bucketsFor, granularityFor, within, pct } from "@/components/dashboard/date-range";
 import TeethReport, { type RecordRow } from "@/components/dashboard/TeethReport";
 import { useSignOut } from "@/lib/auth/useSignOut";
-import { fetchAllPatients } from "@/lib/api/patients";
-
-interface PatientRow {
-  id: number;
-  registeredDate: string;
-  active: boolean;
-}
+import {
+  fetchClinicPatientCounts,
+  fetchPatientRegistrations,
+  fetchRecordsReport,
+  type PatientDay,
+} from "@/lib/api/patients";
 
 const RANGE_LABEL: Record<RangeKey, string> = { "7d": "7D", "30d": "30D", "90d": "90D", "6m": "6M", "12m": "12M", all: "All" };
 
@@ -38,58 +34,28 @@ const bucketLabel = (b: { start: string; end: string }, g: ReturnType<typeof gra
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
 
+/** New patients registered between two days (inclusive). */
+const newWithin = (days: PatientDay[], start: string | null, end: string | null) =>
+  days.reduce((n, d) => n + (within(d.day, start, end) ? d.count : 0), 0);
+
 export default function PatientsAnalyticsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [range, setRange] = useState<RangeKey>("12m");
-  const [patients, setPatients] = useState<PatientRow[]>([]);
-  const [completedVisits, setCompletedVisits] = useState(0);
+  const [days, setDays] = useState<PatientDay[]>([]);
+  const [totals, setTotals] = useState<{ patients: number; active: number; visits: number } | null>(null);
   const [records, setRecords] = useState<RecordRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [selectedProcedure, setSelectedProcedure] = useState<string | null>(null);
 
+  // The totals and the new patients per day, once.
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    Promise.all([
-      fetchAllPatients().then((data) => ({ data })).catch(() => ({ data: [] })),
-      apiFetch("/api/appointments?limit=2000").then((r) => (r.ok ? r.json() : { data: [] })),
-      apiFetch("/api/patient-records?limit=1000").then((r) => (r.ok ? r.json() : { data: [] })),
-    ])
-      .then(([patientsJson, apptJson, recordsJson]) => {
+    Promise.all([fetchClinicPatientCounts(), fetchPatientRegistrations()])
+      .then(([counts, perDay]) => {
         if (cancelled) return;
-
-        const appts: any[] = Array.isArray(apptJson?.data) ? apptJson.data : [];
-        setCompletedVisits(appts.filter((a) => a.status === "completed").length);
-
-        setPatients(
-          (Array.isArray(patientsJson?.data) ? patientsJson.data : []).map((p: any) => {
-            const u = p.users;
-            const day = (v: any) => (typeof v === "string" ? v.slice(0, 10) : "");
-            return {
-              id: Number(p.id),
-              registeredDate: day(u?.created_at || p.created_at),
-              active: u ? u.is_active !== false : true,
-            };
-          }),
-        );
-
-        setRecords(
-          (Array.isArray(recordsJson?.data) ? recordsJson.data : []).map((r: any) => {
-            const pu = r.patient_profiles?.users;
-            const day = (v: any) => (typeof v === "string" ? v.slice(0, 10) : "");
-            return {
-              id: Number(r.id),
-              date: day(r.treatment_date || r.created_at),
-              tooth: r.tooth_number ? String(r.tooth_number) : "",
-              procedure: String(r.title || "—"),
-              status: (r.record_type === "treatment_plan" ? "planned" : r.record_type === "missing_tooth" ? "missing" : "completed") as RecordRow["status"],
-              patientId: Number(r.patient_id || r.patient_profiles?.id || 0),
-              patientName: pu ? `${pu.first_name ?? ""} ${pu.last_name ?? ""}`.trim() : `#${r.patient_id}`,
-              doctorId: Number(r.created_by || r.users?.id || 0),
-            };
-          }),
-        );
+        setTotals(counts);
+        setDays(perDay);
       })
       .catch(() => {
         if (!cancelled) toast.error("Failed to load patient analytics.");
@@ -102,29 +68,51 @@ export default function PatientsAnalyticsPage() {
     };
   }, []);
 
+  const bounds = useMemo(() => rangeBounds(range), [range]);
+
+  // The period's records, read again when the period changes.
+  useEffect(() => {
+    let cancelled = false;
+    fetchRecordsReport(bounds.start, bounds.end)
+      .then(({ rows, patients }) => {
+        if (cancelled) return;
+        setRecords(
+          rows.map((r) => ({
+            id: r.id,
+            date: r.date,
+            tooth: r.tooth,
+            procedure: r.procedure || "—",
+            status: r.status,
+            patientId: r.patient_id,
+            patientName: patients[String(r.patient_id)] || `#${r.patient_id}`,
+            doctorId: r.doctor_id,
+          })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("Failed to load the period's dental records.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bounds.start, bounds.end]);
+
   const handleLogout = useSignOut();
 
-  const bounds = useMemo(() => rangeBounds(range), [range]);
-  const earliest = useMemo(
-    () => patients.reduce<string | null>((min, p) => (p.registeredDate && (!min || p.registeredDate < min) ? p.registeredDate : min), null),
-    [patients],
-  );
+  const earliest = days[0]?.day ?? null;
+  const newInRange = newWithin(days, bounds.start, bounds.end);
+  const newInPrevRange = bounds.prevStart ? newWithin(days, bounds.prevStart, bounds.prevEnd) : 0;
 
-  const newInRange = useMemo(() => patients.filter((p) => within(p.registeredDate, bounds.start, bounds.end)), [patients, bounds]);
-  const newInPrevRange = useMemo(
-    () => (bounds.prevStart ? patients.filter((p) => within(p.registeredDate, bounds.prevStart, bounds.prevEnd)) : []),
-    [patients, bounds],
-  );
-
-  const activeCount = patients.filter((p) => p.active).length;
-  const inactiveCount = patients.length - activeCount;
-  const avgVisits = patients.length > 0 ? completedVisits / patients.length : 0;
+  const total = totals?.patients ?? 0;
+  const activeCount = totals?.active ?? 0;
+  const inactiveCount = total - activeCount;
+  const avgVisits = total > 0 ? (totals?.visits ?? 0) / total : 0;
 
   const granularity = granularityFor(range);
   const buckets = useMemo(() => bucketsFor(range, bounds.start, bounds.end, earliest), [range, bounds, earliest]);
   const registrationChart = buckets.map((b) => ({
     label: bucketLabel(b, granularity),
-    count: patients.filter((p) => within(p.registeredDate, b.start, b.end)).length,
+    count: newWithin(days, b.start, b.end),
   }));
 
   const statusSlices = [
@@ -132,7 +120,8 @@ export default function PatientsAnalyticsPage() {
     { key: "inactive", label: "Inactive", value: inactiveCount, color: INK.muted },
   ].filter((s) => s.value > 0);
 
-  const recordsInRange = useMemo(() => records.filter((r) => within(r.date, bounds.start, bounds.end)), [records, bounds]);
+  // The report holds only this period's records.
+  const recordsInRange = records;
   const procedureCounts: Record<string, number> = {};
   recordsInRange.forEach((r) => (procedureCounts[r.procedure] = (procedureCounts[r.procedure] ?? 0) + 1));
   const procedureRows = Object.entries(procedureCounts)
@@ -167,19 +156,19 @@ export default function PatientsAnalyticsPage() {
             ))}
           </div>
 
-          {loading && patients.length === 0 ? (
+          {loading && !totals ? (
             <LoadingSpinner label="Loading patient analytics" />
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Kpi icon={<FaUsers />} label="Total patients" value={patients.length.toLocaleString()} />
-                <Kpi icon={<FaUserCheck />} label="Active" value={`${activeCount.toLocaleString()} (${patients.length ? Math.round((activeCount / patients.length) * 100) : 0}%)`} tone="good" />
-                <Kpi icon={<FaUserPlus />} label="New patients" value={newInRange.length.toLocaleString()} delta={pct(newInRange.length, newInPrevRange.length)} />
+                <Kpi icon={<FaUsers />} label="Total patients" value={total.toLocaleString()} />
+                <Kpi icon={<FaUserCheck />} label="Active" value={`${activeCount.toLocaleString()} (${total ? Math.round((activeCount / total) * 100) : 0}%)`} tone="good" />
+                <Kpi icon={<FaUserPlus />} label="New patients" value={newInRange.toLocaleString()} delta={pct(newInRange, newInPrevRange)} />
                 <Kpi icon={<FaCalendarCheck />} label="Avg visits / patient" value={avgVisits.toFixed(1)} />
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
-                <Card title="New patient registrations" subtitle={`${newInRange.length} in this period`} className="lg:col-span-2">
+                <Card title="New patient registrations" subtitle={`${newInRange} in this period`} className="lg:col-span-2">
                   {registrationChart.every((b) => b.count === 0) ? (
                     <p className="flex h-64 items-center justify-center text-sm text-gray-400">No registrations in this period.</p>
                   ) : (

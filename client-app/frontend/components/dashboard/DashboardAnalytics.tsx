@@ -44,8 +44,13 @@ export interface ExpenseRow { id: number; date: string; category: string; amount
 export interface PaymentRow { id: number; date: string; amount: number; method: string }
 export interface InvoiceRow { id: number; date: string; status: "open" | "partial" | "paid"; total: number; remaining: number }
 export interface InventoryRow { id: number; name: string; category: string; quantity: number; minimum: number; status: "ok" | "low" | "out" }
-export interface PatientRow { id: number; registeredDate: string }
+/** New patients on one day of the clinic's calendar (GET /patients/registrations). */
+export interface PatientDay { day: string; count: number }
 export interface DoctorRef { id: number; name: string }
+
+/** New patients registered between two days (inclusive). */
+const newPatientsWithin = (days: PatientDay[], start: string | null, end: string | null) =>
+  days.reduce((n, d) => n + (within(d.day, start, end) ? d.count : 0), 0);
 
 export interface DashboardData {
   /** Dental records across all patients (tooth-level work). */
@@ -55,7 +60,7 @@ export interface DashboardData {
   payments: PaymentRow[];
   invoices: InvoiceRow[];
   inventory: InventoryRow[];
-  patients: PatientRow[];
+  patients: PatientDay[];
   doctors: DoctorRef[];
 }
 
@@ -422,7 +427,7 @@ export default function DashboardAnalytics({ data, pending = new Set(), operatio
     const income = data.payments.filter((p) => paymentPass(p)).reduce((s, p) => s + p.amount, 0);
     const expenses = data.expenses.filter((e) => expensePass(e)).reduce((s, e) => s + e.amount, 0);
     const outstanding = data.invoices.filter((i) => invoicePass(i)).reduce((s, i) => s + i.remaining, 0);
-    const newPatients = data.patients.filter((p) => within(p.registeredDate, start, end)).length;
+    const newPatients = newPatientsWithin(data.patients, start, end);
     const completed = appts.filter((a) => a.status === "completed").length;
 
     const hasPrev = !filters.bucket && bounds.prevStart !== null;
@@ -430,7 +435,7 @@ export default function DashboardAnalytics({ data, pending = new Set(), operatio
     const prevAppts = hasPrev ? data.appointments.filter((a) => within(a.date, ps, pe)).length : null;
     const prevIncome = hasPrev ? data.payments.filter((p) => within(p.date, ps, pe)).reduce((s, p) => s + p.amount, 0) : null;
     const prevExpenses = hasPrev ? data.expenses.filter((e) => within(e.date, ps, pe)).reduce((s, e) => s + e.amount, 0) : null;
-    const prevPatients = hasPrev ? data.patients.filter((p) => within(p.registeredDate, ps, pe)).length : null;
+    const prevPatients = hasPrev ? newPatientsWithin(data.patients, ps, pe) : null;
     return {
       appts: appts.length, completed, income, expenses, net: income - expenses, outstanding, newPatients,
       dAppts: pct(appts.length, prevAppts), dIncome: pct(income, prevIncome), dExpenses: pct(expenses, prevExpenses), dPatients: pct(newPatients, prevPatients),
@@ -453,7 +458,7 @@ export default function DashboardAnalytics({ data, pending = new Set(), operatio
     return buckets.map((b) => {
       const inc = data.payments.filter((p) => within(p.date, b.start, b.end) && (filters.paymentMethod === null || p.method === filters.paymentMethod)).reduce((s, p) => s + p.amount, 0);
       const exp = data.expenses.filter((e) => within(e.date, b.start, b.end) && (filters.expenseCategory === null || e.category === filters.expenseCategory)).reduce((s, e) => s + e.amount, 0);
-      const newP = data.patients.filter((p) => within(p.registeredDate, b.start, b.end)).length;
+      const newP = newPatientsWithin(data.patients, b.start, b.end);
       const appts = data.appointments.filter((a) => within(a.date, b.start, b.end) && apptPass({ ...a, date: a.date }, "bucket")).length;
       return { key: b.start, start: b.start, end: b.end, label: fmtLabel(b), income: inc, expenses: exp, net: inc - exp, newPatients: newP, appts };
     });

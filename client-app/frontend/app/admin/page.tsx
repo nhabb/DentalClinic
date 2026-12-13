@@ -37,7 +37,7 @@ import {
 } from "react-icons/fa";
 import { useSignOut } from "@/lib/auth/useSignOut";
 import { reschedule } from "@/lib/appointments/reschedule";
-import { fetchAllPatients } from "@/lib/api/patients";
+import { fetchPatientRegistrations } from "@/lib/api/patients";
 
 
 interface AdminUser {
@@ -216,9 +216,10 @@ export default function AdminDashboard() {
 
     const loadPatients = () =>
       load("patients", allowedTo("patients:read"), async () => {
-        const rows = await fetchAllPatients();
-        if (alive) setClinicStats((s) => ({ ...s, totalPatients: rows.length }));
-        return rows.map((p: any) => ({ id: Number(p.id), registeredDate: day(p.users?.created_at || p.created_at) }));
+        // New patients per day, counted by the API: every patient is in a day, so the days add up to the total.
+        const days = await fetchPatientRegistrations();
+        if (alive) setClinicStats((s) => ({ ...s, totalPatients: days.reduce((n, d) => n + d.count, 0) }));
+        return days;
       });
 
     const loadRecords = () =>

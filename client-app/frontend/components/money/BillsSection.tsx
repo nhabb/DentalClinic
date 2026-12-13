@@ -440,8 +440,7 @@ export function BillsSection({
       <NewInvoiceModal
         open={builder.open}
         onClose={() => setBuilder({ open: false, replacing: null })}
-        patients={[patient]}
-        initialPatientId={patient.id}
+        patient={patient}
         replacing={builder.replacing}
         onCreated={handleCreated}
       />

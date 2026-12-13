@@ -8,7 +8,7 @@ import { formatDateBeirut } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
 import { FormField, inputClass } from "@/components/ui/FormField";
-import { Avatar } from "@/components/ui/Avatar";
+import { PatientPicker } from "@/components/appointments/PatientPicker";
 import { clinicToday, money, readError } from "./quote-doc";
 import { MONEY_WORD } from "./money-words";
 import { replacementLines } from "./replace-bill";
@@ -78,9 +78,8 @@ type DraftLine = {
 interface NewInvoiceModalProps {
   open: boolean;
   onClose: () => void;
-  patients: PatientOption[];
-  /** Pre-selected patient (deep link from the chart), if any. */
-  initialPatientId?: number | null;
+  /** The patient, when the builder opens on one (their money file); else it starts by searching. */
+  patient?: PatientOption | null;
   /**
    * The bill being replaced. Its patient, lines, discount, VAT and note
    * pre-fill the builder; issuing cancels it and moves its money here.
@@ -116,13 +115,13 @@ function linesOfReplaced(inv: Invoice): DraftLine[] {
 export function NewInvoiceModal({
   open,
   onClose,
-  patients,
-  initialPatientId,
+  patient: given = null,
   replacing = null,
   onCreated,
 }: NewInvoiceModalProps) {
   const [patientId, setPatientId] = useState<number | null>(null);
-  const [search, setSearch] = useState("");
+  /** The patient found by searching, for their name on the bill. */
+  const [found, setFound] = useState<PatientOption | null>(null);
   const [lines, setLines] = useState<DraftLine[]>([]);
   // A charge that is not chart work still names one of the clinic's treatments.
   const treatments = useTreatmentNames();
@@ -141,7 +140,7 @@ export function NewInvoiceModal({
 
   const reset = useCallback(() => {
     setPatientId(null);
-    setSearch("");
+    setFound(null);
     setLines([]);
     setProcedureDate(clinicToday());
     setDueDate("");
@@ -168,10 +167,10 @@ export function NewInvoiceModal({
       setDiscountReason(replacing.discount_reason ?? "");
       setVatPercent(replacing.vat_percent > 0 ? String(replacing.vat_percent) : "");
       setNotes(replacing.notes ?? "");
-    } else if (initialPatientId) {
-      setPatientId(initialPatientId);
+    } else if (given) {
+      setPatientId(given.id);
     }
-  }, [open, initialPatientId, replacing, reset]);
+  }, [open, given, replacing, reset]);
 
   /**
    * The patient's unbilled plan work becomes the starting lines — after the
@@ -271,7 +270,7 @@ export function NewInvoiceModal({
   const taxable = Math.max(0, round2(subtotal - draftDiscount));
   const vatAmount = round2((taxable * draftVat) / 100);
   const total = round2(taxable + vatAmount);
-  const patient = patients.find((p) => p.id === patientId) ?? null;
+  const patient = given?.id === patientId ? given : found?.id === patientId ? found : null;
   const patientLabel = replacing
     ? `${replacing.patient.users.first_name} ${replacing.patient.users.last_name}`
     : (patient?.label ?? "patient");
@@ -360,42 +359,23 @@ export function NewInvoiceModal({
   // ── Patient first, then the bill ───────────────────────────────────────────
 
   if (!patientId) {
-    const matches = patients
-      .filter((p) => p.label.toLowerCase().includes(search.trim().toLowerCase()))
-      .slice(0, 50);
     return (
-      <Modal isOpen={open} onClose={onClose} title="New bill: choose the patient" maxWidth="max-w-lg">
+      <Modal isOpen={open} onClose={onClose} title="New invoice: choose the patient" maxWidth="max-w-lg">
         <div className="space-y-3">
           <p className="text-sm text-gray-500">
             Their done and in-progress work is loaded for you to tick, at the
             prices the quote set; you can add any other charge on top.
           </p>
-          <input
-            type="text"
+          {/* The API searches, so a clinic of any size answers as fast. */}
+          <PatientPicker
+            value={null}
             autoFocus
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name…"
-            className={inputClass}
+            onChange={(p) => {
+              if (!p) return;
+              setFound({ id: p.id, label: p.name });
+              setPatientId(p.id);
+            }}
           />
-          <div className="max-h-72 divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-200">
-            {matches.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setPatientId(p.id)}
-                className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-gray-50"
-              >
-                <Avatar name={p.label} size="sm" />
-                <span className="font-medium text-gray-900">{p.label}</span>
-              </button>
-            ))}
-            {matches.length === 0 && (
-              <p className="px-3 py-6 text-center text-sm text-gray-500">
-                No patient matches that name.
-              </p>
-            )}
-          </div>
         </div>
       </Modal>
     );
@@ -431,13 +411,16 @@ export function NewInvoiceModal({
               Ticked chart work is attached to this invoice, so it can never be
               invoiced twice.
             </p>
-            <button
-              type="button"
-              onClick={() => setPatientId(null)}
-              className="shrink-0 text-xs font-medium text-brand hover:underline"
-            >
-              Change patient
-            </button>
+            {/* Opened on a patient (their money file): the invoice is theirs. */}
+            {!given && (
+              <button
+                type="button"
+                onClick={() => setPatientId(null)}
+                className="shrink-0 text-xs font-medium text-brand hover:underline"
+              >
+                Change patient
+              </button>
+            )}
           </div>
         )}
 

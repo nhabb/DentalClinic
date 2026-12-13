@@ -36,7 +36,6 @@ import {
   FaChartLine,
   FaPlus,
 } from "react-icons/fa";
-import { fetchAllPatients } from "@/lib/api/patients";
 
 /*
  * Invoices (a section of Money): the register of every bill in the clinic, and the one place a
@@ -45,8 +44,6 @@ import { fetchAllPatients } from "@/lib/api/patients";
  * quote, their bills with the corrections a bill can take, their payments —
  * lives on that patient's money page, which a row opens.
  */
-
-type PatientOption = { id: number; label: string };
 
 function StatusBadge({ status }: { status: string }) {
   const known = status as InvoiceStatus;
@@ -63,7 +60,6 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
   const { t } = useTranslation();
   const { can } = usePermissions();
 
-  const [patients, setPatients] = useState<PatientOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("All");
@@ -88,18 +84,6 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
   });
   const invoices = list.rows;
 
-  const fetchPatients = async () => {
-    try {
-      const all = await fetchAllPatients();
-      setPatients(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        all.map((p: any) => ({
-          id: Number(p.id),
-          label: `${p.users?.first_name ?? ""} ${p.users?.last_name ?? ""}`.trim(),
-        })),
-      );
-    } catch { /* the builder shows its own empty state */ }
-  };
 
   const fetchClinicFigures = async () => {
     try {
@@ -117,7 +101,7 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
   };
 
   useEffect(() => {
-    Promise.all([fetchPatients(), fetchClinicFigures()]).finally(() => setIsLoading(false));
+    fetchClinicFigures().finally(() => setIsLoading(false));
   }, []);
 
   /** A new bill is listed at once; the toast opens the patient's page. */
@@ -297,7 +281,6 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
       <NewInvoiceModal
         open={showBuilder}
         onClose={() => setShowBuilder(false)}
-        patients={patients}
         onCreated={handleInvoiceCreated}
       />
     </>
