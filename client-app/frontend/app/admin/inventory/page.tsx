@@ -637,7 +637,7 @@ export default function InventoryManagement() {
                             selectedIds.has(item.id) && "bg-brand-50/50 hover:bg-brand-50/70",
                           )}
                         >
-                          <td className="py-3 ps-5 pe-2" onClick={(e) => e.stopPropagation()}>
+                          <td className="card-select py-3 ps-5 pe-2" onClick={(e) => e.stopPropagation()}>
                             <input
                               type="checkbox"
                               aria-label={`Select ${item.name}`}
@@ -646,7 +646,7 @@ export default function InventoryManagement() {
                               className="size-4 rounded border-gray-300 accent-accent-blue-500"
                             />
                           </td>
-                          <td className="py-3.5 px-5">
+                          <td className="card-title py-3.5 px-5">
                             <div className="flex items-center gap-3">
                               {item.image_url && (
                                 <img src={item.image_url} alt="" className="size-9 shrink-0 rounded-md object-cover ring-1 ring-ink-200" />

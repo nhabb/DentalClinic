@@ -51,7 +51,7 @@ export function StaffRolesTable({ staff, roles, canAssign, canSendLink, selfId, 
             const editable = canAssign && !isSelf;
             return (
               <tr key={member.id} className="hover:bg-ink-50/60">
-                <td className="px-4 py-3 font-medium text-ink-900">
+                <td className="card-title px-4 py-3 font-medium text-ink-900">
                   {member.first_name} {member.last_name}
                   {isSelf && <span className="ms-2 text-xs text-ink-400">({t("roles.you")})</span>}
                 </td>

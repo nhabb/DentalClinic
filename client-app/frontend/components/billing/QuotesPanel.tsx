@@ -107,7 +107,7 @@ export function QuotesPanel({
                   }}
                   className="cursor-pointer transition-colors hover:bg-brand-50/60 focus-visible:bg-brand-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-400"
                 >
-                  <td className="px-4 py-3">
+                  <td className="card-title px-4 py-3">
                     <span className="block font-medium text-gray-900">{nameOf(r)}</span>
                     {r.patient?.users.phone && (
                       <span className="block text-xs text-gray-500" dir="ltr">
@@ -125,7 +125,7 @@ export function QuotesPanel({
                   <td className="px-4 py-3 text-gray-600">
                     {r.accepted_at ? formatDateBeirut(r.accepted_at) : "—"}
                   </td>
-                  <td className="px-4 py-3 text-end text-xs text-ink-400">
+                  <td className="card-hide px-4 py-3 text-end text-xs text-ink-400">
                     {/* The row itself opens the patient's money page. */}
                     Open ›
                   </td>

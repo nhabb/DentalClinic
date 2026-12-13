@@ -267,7 +267,7 @@ export function RemindersPanel({
             <tbody className="divide-y divide-gray-100">
               {reminders.map((r) => (
                 <tr key={r.id} className={r.is_active ? "" : "opacity-60"}>
-                  <td className="px-4 py-3">
+                  <td className="card-title px-4 py-3">
                     <p className="font-medium text-gray-900">{r.title}</p>
                     <p className="text-xs text-gray-500">
                       {categoryName(r.category)}

@@ -13,6 +13,8 @@
     "submit": "Submit",
     "edit": "Edit",
     "delete": "Delete",
+    "retry": "Try again",
+    "remove": "Remove",
     "add": "Add",
     "close": "Close",
     "confirm": "Confirm",
@@ -1491,6 +1493,9 @@
     "linkCopied": "Link copied",
     "copyFailed": "Could not copy; select the link and copy it manually.",
     "linkExpires": "The link expires on",
+    "sendLink": "Send new link",
+    "sendLinkHint": "Email them a new link to set their password",
+    "linkIssued": "New set-password link ready",
     "done": "Done"
   },
   "session": {

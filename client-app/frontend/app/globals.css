@@ -1203,13 +1203,15 @@
  * Each row becomes a card and each cell a line: its column's heading on the
  * left, the value on the right. The headings are copied onto the cells as
  * data-label by TableCardLabels (components/ui/TableCardLabels.tsx), so a
- * table only adds the class. A cell with no heading (the actions) spans the
- * card. Desktop is untouched.
+ * table only adds the class. Three optional cell classes shape the card:
+ * `card-title` (the patient, the item) opens the card without its heading,
+ * `card-select` (a select box) sits before the title, and `card-hide` (a
+ * chevron or "Open ›" the whole card already does) is left out. A cell with
+ * no heading (the actions) lines up at the end. Desktop is untouched.
  * ======================================================================= */
 @media (max-width: 767px) {
   table.table-cards,
   table.table-cards tbody,
-  table.table-cards tr,
   table.table-cards td {
     display: block;
     width: 100%;
@@ -1221,11 +1223,16 @@
     display: none;
   }
   table.table-cards tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     padding: 0.75rem 1rem;
     border-bottom: 1px solid var(--color-ink-100);
   }
   table.table-cards tbody td {
-    padding: 0.3rem 0 !important;
+    flex: 1 1 100%;
+    min-width: 0;
+    padding: 0.15rem 0 !important;
     text-align: end !important;
     border: 0;
   }
@@ -1234,22 +1241,63 @@
     display: block;
     clear: both;
   }
+  /* The heading. Its own font, whatever the cell's (an invoice number is
+   * monospace); left and right rather than inline-start, which older phone
+   * browsers ignore, running the heading into the value. */
   table.table-cards tbody td[data-label]::before {
     content: attr(data-label);
-    float: inline-start;
+    float: left;
     max-width: 45%;
     padding-inline-end: 0.75rem;
     text-align: start;
+    font-family: var(--font-sans);
     font-size: 12px;
+    font-style: normal;
     font-weight: 400;
-    line-height: 1.6rem;
+    letter-spacing: normal;
+    text-transform: none;
+    line-height: 1.5rem;
     color: var(--color-ink-500);
+  }
+  [dir="rtl"] table.table-cards tbody td[data-label]::before {
+    float: right;
   }
   /* A cell laid out as a row (an avatar and a name, a status and a date) lines up on the right like text does. */
   table.table-cards tbody td > :is(.flex, .inline-flex) {
     justify-content: flex-end;
   }
+  /* A block centred for the desktop column (the stock bar) moves to the end too. */
+  table.table-cards tbody td[data-label] > .mx-auto {
+    margin-inline: auto 0;
+  }
   table.table-cards tbody td:not([data-label]) > * {
     margin-inline-start: auto;
+  }
+
+  table.table-cards tbody td.card-title {
+    order: -1;
+    /* The whole line but room for a select box, so the next cell never joins it. */
+    flex: 1 1 calc(100% - 3rem);
+    padding-bottom: 0.4rem !important;
+    text-align: start !important;
+  }
+  table.table-cards tbody td.card-title::before {
+    content: none;
+  }
+  table.table-cards tbody td.card-title > :is(.flex, .inline-flex) {
+    justify-content: flex-start;
+  }
+  table.table-cards tbody td.card-select {
+    order: -2;
+    flex: 0 0 auto;
+    width: auto;
+    padding-inline-end: 0.75rem !important;
+    padding-bottom: 0.4rem !important;
+  }
+  table.table-cards tbody td.card-select > * {
+    margin-inline-start: 0;
+  }
+  table.table-cards tbody td.card-hide {
+    display: none;
   }
 }

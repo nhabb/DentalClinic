@@ -946,7 +946,7 @@ export default function ExpensesPage() {
                         <td className="py-3.5 px-5 text-sm text-gray-600">
                           {formatDate(expense.date)}
                         </td>
-                        <td className="py-3.5 px-5">
+                        <td className="card-title py-3.5 px-5">
                           <p className="font-medium text-gray-900">
                             {expense.description}
                             {expense.attachmentsCount > 0 && (

@@ -13,6 +13,8 @@
     "submit": "Soumettre",
     "edit": "Modifier",
     "delete": "Supprimer",
+    "retry": "Réessayer",
+    "remove": "Retirer",
     "add": "Ajouter",
     "close": "Fermer",
     "confirm": "Confirmer",
@@ -1491,6 +1493,9 @@
     "linkCopied": "Lien copié",
     "copyFailed": "Copie impossible ; sélectionnez le lien et copiez-le manuellement.",
     "linkExpires": "Le lien expire le",
+    "sendLink": "Envoyer un nouveau lien",
+    "sendLinkHint": "Lui envoyer par e-mail un nouveau lien pour choisir son mot de passe",
+    "linkIssued": "Nouveau lien de mot de passe prêt",
     "done": "Terminé"
   },
   "session": {

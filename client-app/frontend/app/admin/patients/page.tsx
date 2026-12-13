@@ -1730,7 +1730,7 @@ export default function PatientsPage() {
                                 selectedIds.has(patient.id) && "bg-brand-50/50 hover:bg-brand-50/70",
                               )}
                             >
-                              <td className="py-2.5 ps-5 pe-2" onClick={(e) => e.stopPropagation()}>
+                              <td className="card-select py-2.5 ps-5 pe-2" onClick={(e) => e.stopPropagation()}>
                                 <input
                                   type="checkbox"
                                   aria-label={`Select ${patient.name}`}
@@ -1739,7 +1739,7 @@ export default function PatientsPage() {
                                   className="size-4 rounded border-gray-300 accent-accent-blue-500"
                                 />
                               </td>
-                              <td className="py-2.5 px-5">
+                              <td className="card-title py-2.5 px-5">
                                 <div className="flex items-center gap-3 min-w-0">
                                   <Avatar name={patient.name} size="sm" src={patient.photoUrl} />
                                   <div className="min-w-0">
@@ -1772,7 +1772,7 @@ export default function PatientsPage() {
                                 )}
                               </td>
                               <td className="py-2.5 px-5 text-center text-sm text-ink-900 tabular-nums">{patient.totalVisits}</td>
-                              <td className="py-2.5 px-5 text-end">
+                              <td className="card-hide py-2.5 px-5 text-end">
                                 <FaChevronRight aria-hidden className="inline text-[10px] text-ink-300 group-hover:text-ink-500 rtl:rotate-180" />
                               </td>
                             </tr>

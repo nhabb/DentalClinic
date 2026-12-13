@@ -412,7 +412,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                             }}
                             className="cursor-pointer transition-colors hover:bg-brand-50/60 focus-visible:bg-brand-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-400"
                           >
-                            <td className="px-4 py-3">
+                            <td className="card-title px-4 py-3">
                               <div className="flex items-center gap-2">
                                 <Avatar name={r.patient_name} size="sm" />
                                 <span className="font-medium text-ink-900">{r.patient_name}</span>
@@ -597,7 +597,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                             }}
                             className="cursor-pointer transition-colors hover:bg-brand-50/60 focus-visible:bg-brand-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-400"
                           >
-                            <td className="px-4 py-3">
+                            <td className="card-title px-4 py-3">
                               <div className="flex items-center gap-2">
                                 <Avatar name={r.patient_name} size="sm" />
                                 <span className="font-medium text-ink-900">{r.patient_name}</span>

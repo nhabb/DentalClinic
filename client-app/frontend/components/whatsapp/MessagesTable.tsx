@@ -235,7 +235,7 @@ export function MessagesTable({ enabled, connected, anyRuleOn, canSend, status, 
                 return (
                   <tr key={String(m.id)} className="align-top">
                     <td className="whitespace-nowrap px-4 py-2.5 tabular-nums text-ink-700">{formatDateBeirut(when)}</td>
-                    <td className="px-4 py-2.5">
+                    <td className="card-title px-4 py-2.5">
                       <div className="flex items-center gap-1.5 font-medium text-ink-900">
                         {m.recipient_kind === "staff" && <FaUserMd className="text-ink-400" aria-label="Staff" />}
                         {m.patient_id ? (
