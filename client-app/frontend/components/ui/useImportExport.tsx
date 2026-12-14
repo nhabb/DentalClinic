@@ -2,7 +2,6 @@
 
 import { useRef, type ChangeEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import * as XLSX from "xlsx";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any>;
@@ -48,6 +47,9 @@ function sanitizeRow(row: Row): Row {
   return safe;
 }
 
+/** The spreadsheet library, fetched the first time someone exports or imports: it is large, and the menu holding these actions is on every page. */
+const loadXlsx = () => import("xlsx");
+
 function triggerDownload(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -84,6 +86,7 @@ export function useImportExport({ data, filename, onImport }: ImportExportOption
     const all = await rows();
     if (!all) return;
     const sanitized = all.map(sanitizeRow);
+    const XLSX = await loadXlsx();
     const ws = XLSX.utils.json_to_sheet(sanitized);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, filename.slice(0, 31));
@@ -114,6 +117,7 @@ export function useImportExport({ data, filename, onImport }: ImportExportOption
     const reader = new FileReader();
     reader.onload = async (ev) => {
       try {
+        const XLSX = await loadXlsx();
         const wb = XLSX.read(ev.target?.result, { type: "binary" });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const rows: Row[] = XLSX.utils.sheet_to_json(ws);

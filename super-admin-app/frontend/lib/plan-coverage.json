@@ -1,0 +1,1017 @@
+{
+  "features": [
+    {
+      "feature": "expenses",
+      "api": [
+        {
+          "where": "GET /expense-categories",
+          "needs": [
+            "expenses:read"
+          ]
+        },
+        {
+          "where": "POST /expense-categories",
+          "needs": [
+            "expenses:create"
+          ]
+        },
+        {
+          "where": "PATCH /expense-categories/:id",
+          "needs": [
+            "expenses:edit"
+          ]
+        },
+        {
+          "where": "POST /expenses",
+          "needs": [
+            "expenses:create"
+          ]
+        },
+        {
+          "where": "GET /expenses/analytics",
+          "needs": [
+            "expenses:read"
+          ]
+        },
+        {
+          "where": "GET /expenses",
+          "needs": [
+            "expenses:read"
+          ]
+        },
+        {
+          "where": "GET /expenses/calendar",
+          "needs": [
+            "expenses:read"
+          ]
+        },
+        {
+          "where": "GET /expenses/:id",
+          "needs": [
+            "expenses:read"
+          ]
+        },
+        {
+          "where": "PATCH /expenses/:id",
+          "needs": [
+            "expenses:edit"
+          ]
+        },
+        {
+          "where": "POST /expenses/:id/attachments",
+          "needs": [
+            "expenses:edit"
+          ]
+        },
+        {
+          "where": "DELETE /expenses/:id/attachments/:attachmentId",
+          "needs": [
+            "expenses:edit"
+          ]
+        },
+        {
+          "where": "GET /expenses/:id/payments",
+          "needs": [
+            "expenses:read"
+          ]
+        },
+        {
+          "where": "POST /expenses/:id/payments",
+          "needs": [
+            "expenses:create"
+          ]
+        },
+        {
+          "where": "DELETE /expenses/:id/payments/:paymentId",
+          "needs": [
+            "expenses:delete"
+          ]
+        },
+        {
+          "where": "DELETE /expenses/:id",
+          "needs": [
+            "expenses:delete"
+          ]
+        },
+        {
+          "where": "GET /expense-reminders",
+          "needs": [
+            "expenses:read"
+          ]
+        },
+        {
+          "where": "POST /expense-reminders",
+          "needs": [
+            "expenses:create"
+          ]
+        },
+        {
+          "where": "PATCH /expense-reminders/:id",
+          "needs": [
+            "expenses:edit"
+          ]
+        },
+        {
+          "where": "DELETE /expense-reminders/:id",
+          "needs": [
+            "expenses:delete"
+          ]
+        },
+        {
+          "where": "GET /expense-suppliers",
+          "needs": [
+            "expenses:read"
+          ]
+        },
+        {
+          "where": "POST /expense-suppliers",
+          "needs": [
+            "expenses:create"
+          ]
+        },
+        {
+          "where": "PATCH /expense-suppliers/:id",
+          "needs": [
+            "expenses:edit"
+          ]
+        }
+      ],
+      "ui": [
+        {
+          "where": "app/admin/expenses/page.tsx:611",
+          "needs": [
+            "expenses:create"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:725",
+          "needs": [
+            "expenses:create"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:764",
+          "needs": [
+            "expenses:create"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:765",
+          "needs": [
+            "expenses:edit"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:766",
+          "needs": [
+            "expenses:delete"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:799",
+          "needs": [
+            "expenses:edit"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:923",
+          "needs": [
+            "expenses:create"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:997",
+          "needs": [
+            "expenses:edit"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:1006",
+          "needs": [
+            "expenses:delete"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:1188",
+          "needs": [
+            "expenses:edit"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:1230",
+          "needs": [
+            "expenses:create"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:1231",
+          "needs": [
+            "expenses:edit"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:1306",
+          "needs": [
+            "expenses:create"
+          ]
+        },
+        {
+          "where": "app/admin/expenses/page.tsx:1344",
+          "needs": [
+            "expenses:delete"
+          ]
+        },
+        {
+          "where": "app/admin/page.tsx:157",
+          "needs": [
+            "expenses:read"
+          ]
+        },
+        {
+          "where": "screen /admin/expenses",
+          "needs": [
+            "expenses:read"
+          ]
+        }
+      ]
+    },
+    {
+      "feature": "inventory",
+      "api": [
+        {
+          "where": "POST /inventory",
+          "needs": [
+            "inventory:create"
+          ]
+        },
+        {
+          "where": "GET /inventory",
+          "needs": [
+            "inventory:read"
+          ]
+        },
+        {
+          "where": "GET /inventory/low-stock",
+          "needs": [
+            "inventory:read"
+          ]
+        },
+        {
+          "where": "GET /inventory/movements",
+          "needs": [
+            "inventory:read"
+          ]
+        },
+        {
+          "where": "GET /inventory/:id",
+          "needs": [
+            "inventory:read"
+          ]
+        },
+        {
+          "where": "PATCH /inventory/:id",
+          "needs": [
+            "inventory:edit"
+          ]
+        },
+        {
+          "where": "DELETE /inventory/:id",
+          "needs": [
+            "inventory:delete"
+          ]
+        },
+        {
+          "where": "POST /inventory/:id/image",
+          "needs": [
+            "inventory:edit"
+          ]
+        },
+        {
+          "where": "POST /inventory/:id/movements",
+          "needs": [
+            "inventory:create"
+          ]
+        },
+        {
+          "where": "GET /inventory/:id/movements",
+          "needs": [
+            "inventory:read"
+          ]
+        }
+      ],
+      "ui": [
+        {
+          "where": "app/admin/inventory/page.tsx:531",
+          "needs": [
+            "inventory:create"
+          ]
+        },
+        {
+          "where": "app/admin/inventory/page.tsx:586",
+          "needs": [
+            "inventory:create"
+          ]
+        },
+        {
+          "where": "app/admin/inventory/page.tsx:701",
+          "needs": [
+            "inventory:edit"
+          ]
+        },
+        {
+          "where": "app/admin/inventory/page.tsx:711",
+          "needs": [
+            "inventory:delete"
+          ]
+        },
+        {
+          "where": "app/admin/inventory/page.tsx:821",
+          "needs": [
+            "inventory:delete"
+          ]
+        },
+        {
+          "where": "app/admin/page.tsx:159",
+          "needs": [
+            "inventory:read"
+          ]
+        },
+        {
+          "where": "screen /admin/inventory",
+          "needs": [
+            "inventory:read"
+          ]
+        }
+      ]
+    },
+    {
+      "feature": "lab",
+      "api": [
+        {
+          "where": "GET /clinic-lists/lab-work-types",
+          "needs": [
+            "lab:read"
+          ]
+        },
+        {
+          "where": "GET /clinic-lists/lab-materials",
+          "needs": [
+            "lab:read"
+          ]
+        },
+        {
+          "where": "POST /lab-orders/:id/files/upload-url",
+          "needs": [
+            "lab:edit"
+          ]
+        },
+        {
+          "where": "POST /lab-orders/:id/files",
+          "needs": [
+            "lab:edit"
+          ]
+        },
+        {
+          "where": "GET /lab-orders/:id/files/:fileId/download",
+          "needs": [
+            "lab:read"
+          ]
+        },
+        {
+          "where": "DELETE /lab-orders/:id/files/:fileId",
+          "needs": [
+            "lab:edit"
+          ]
+        },
+        {
+          "where": "GET /lab-orders",
+          "needs": [
+            "lab:read"
+          ]
+        },
+        {
+          "where": "GET /lab-orders/:id",
+          "needs": [
+            "lab:read"
+          ]
+        },
+        {
+          "where": "POST /lab-orders",
+          "needs": [
+            "lab:create"
+          ]
+        },
+        {
+          "where": "PATCH /lab-orders/:id",
+          "needs": [
+            "lab:edit"
+          ]
+        },
+        {
+          "where": "DELETE /lab-orders/:id",
+          "needs": [
+            "lab:delete"
+          ]
+        },
+        {
+          "where": "POST /lab-orders/:id/send/preview",
+          "needs": [
+            "lab:edit"
+          ]
+        },
+        {
+          "where": "POST /lab-orders/:id/send",
+          "needs": [
+            "lab:edit"
+          ]
+        },
+        {
+          "where": "GET /labs",
+          "needs": [
+            "lab:read"
+          ]
+        },
+        {
+          "where": "GET /labs/:id",
+          "needs": [
+            "lab:read"
+          ]
+        },
+        {
+          "where": "POST /labs",
+          "needs": [
+            "lab:create"
+          ]
+        },
+        {
+          "where": "PATCH /labs/:id",
+          "needs": [
+            "lab:edit"
+          ]
+        },
+        {
+          "where": "DELETE /labs/:id",
+          "needs": [
+            "lab:delete"
+          ]
+        }
+      ],
+      "ui": [
+        {
+          "where": "app/admin/patients/page.tsx:678",
+          "needs": [
+            "lab:read"
+          ]
+        },
+        {
+          "where": "app/admin/settings/lists/page.tsx:65",
+          "needs": [
+            "lab:read"
+          ]
+        },
+        {
+          "where": "app/admin/settings/lists/page.tsx:101",
+          "needs": [
+            "lab:create"
+          ]
+        },
+        {
+          "where": "app/admin/settings/lists/page.tsx:102",
+          "needs": [
+            "lab:edit"
+          ]
+        },
+        {
+          "where": "app/admin/settings/lists/page.tsx:103",
+          "needs": [
+            "lab:delete"
+          ]
+        },
+        {
+          "where": "components/chart/WorkCasePanel.tsx:125",
+          "needs": [
+            "lab:read"
+          ]
+        },
+        {
+          "where": "components/chart/WorkCasePanel.tsx:243",
+          "needs": [
+            "lab:create"
+          ]
+        },
+        {
+          "where": "components/chart/WorkCasePanel.tsx:685",
+          "needs": [
+            "lab:delete"
+          ]
+        },
+        {
+          "where": "components/chart/WorkCasePanel.tsx:698",
+          "needs": [
+            "lab:edit"
+          ]
+        },
+        {
+          "where": "components/chart/WorkCasePanel.tsx:703",
+          "needs": [
+            "lab:edit"
+          ]
+        },
+        {
+          "where": "components/chart/WorkCasePanel.tsx:950",
+          "needs": [
+            "lab:edit"
+          ]
+        }
+      ]
+    },
+    {
+      "feature": "specialists",
+      "api": [
+        {
+          "where": "GET /consultations",
+          "needs": [
+            "specialists:read"
+          ]
+        },
+        {
+          "where": "GET /consultations/:id",
+          "needs": [
+            "specialists:read"
+          ]
+        },
+        {
+          "where": "POST /consultations",
+          "needs": [
+            "specialists:create"
+          ]
+        },
+        {
+          "where": "PATCH /consultations/:id",
+          "needs": [
+            "specialists:edit"
+          ]
+        },
+        {
+          "where": "DELETE /consultations/:id",
+          "needs": [
+            "specialists:delete"
+          ]
+        },
+        {
+          "where": "GET /specialists",
+          "needs": [
+            "specialists:read"
+          ]
+        },
+        {
+          "where": "GET /specialists/:id",
+          "needs": [
+            "specialists:read"
+          ]
+        },
+        {
+          "where": "POST /specialists",
+          "needs": [
+            "specialists:create"
+          ]
+        },
+        {
+          "where": "PATCH /specialists/:id",
+          "needs": [
+            "specialists:edit"
+          ]
+        },
+        {
+          "where": "DELETE /specialists/:id",
+          "needs": [
+            "specialists:delete"
+          ]
+        }
+      ],
+      "ui": [
+        {
+          "where": "app/admin/patients/page.tsx:677",
+          "needs": [
+            "specialists:read"
+          ]
+        },
+        {
+          "where": "app/admin/settings/lists/page.tsx:114",
+          "needs": [
+            "specialists:read"
+          ]
+        },
+        {
+          "where": "app/admin/settings/lists/page.tsx:144",
+          "needs": [
+            "specialists:create"
+          ]
+        },
+        {
+          "where": "app/admin/settings/lists/page.tsx:145",
+          "needs": [
+            "specialists:edit"
+          ]
+        },
+        {
+          "where": "app/admin/settings/lists/page.tsx:146",
+          "needs": [
+            "specialists:delete"
+          ]
+        },
+        {
+          "where": "components/chart/WorkCasePanel.tsx:124",
+          "needs": [
+            "specialists:read"
+          ]
+        },
+        {
+          "where": "components/chart/WorkCasePanel.tsx:190",
+          "needs": [
+            "specialists:create"
+          ]
+        },
+        {
+          "where": "components/chart/WorkCasePanel.tsx:205",
+          "needs": [
+            "specialists:create"
+          ]
+        },
+        {
+          "where": "components/chart/WorkCasePanel.tsx:479",
+          "needs": [
+            "specialists:edit"
+          ]
+        },
+        {
+          "where": "components/chart/WorkCasePanel.tsx:501",
+          "needs": [
+            "specialists:delete"
+          ]
+        }
+      ]
+    },
+    {
+      "feature": "rooms",
+      "api": [
+        {
+          "where": "GET /floor",
+          "needs": [
+            "rooms:read"
+          ]
+        },
+        {
+          "where": "POST /floor/check-in",
+          "needs": [
+            "rooms:move"
+          ]
+        },
+        {
+          "where": "POST /floor/visits/:id/move",
+          "needs": [
+            "rooms:move"
+          ]
+        },
+        {
+          "where": "POST /floor/visits/:id/finish",
+          "needs": [
+            "rooms:move"
+          ]
+        },
+        {
+          "where": "POST /floor/visits/:id/leave",
+          "needs": [
+            "rooms:move"
+          ]
+        },
+        {
+          "where": "GET /rooms",
+          "needs": [
+            "rooms:read"
+          ]
+        },
+        {
+          "where": "POST /rooms",
+          "needs": [
+            "rooms:create"
+          ]
+        },
+        {
+          "where": "PUT /rooms/order",
+          "needs": [
+            "rooms:edit"
+          ]
+        },
+        {
+          "where": "PATCH /rooms/:id",
+          "needs": [
+            "rooms:edit"
+          ]
+        },
+        {
+          "where": "DELETE /rooms/:id",
+          "needs": [
+            "rooms:delete"
+          ]
+        }
+      ],
+      "ui": [
+        {
+          "where": "app/admin/settings/lists/page.tsx:161",
+          "needs": [
+            "rooms:read"
+          ]
+        },
+        {
+          "where": "app/admin/settings/lists/page.tsx:162",
+          "needs": [
+            "rooms:create"
+          ]
+        },
+        {
+          "where": "app/admin/settings/lists/page.tsx:162",
+          "needs": [
+            "rooms:edit"
+          ]
+        },
+        {
+          "where": "app/admin/settings/lists/page.tsx:162",
+          "needs": [
+            "rooms:delete"
+          ]
+        },
+        {
+          "where": "components/floor/FloorBoard.tsx:49",
+          "needs": [
+            "rooms:move"
+          ]
+        },
+        {
+          "where": "screen /admin/appointments/rooms",
+          "needs": [
+            "rooms:read"
+          ]
+        }
+      ]
+    },
+    {
+      "feature": "whatsapp",
+      "api": [
+        {
+          "where": "GET /whatsapp/connection",
+          "needs": [
+            "whatsapp:read"
+          ]
+        },
+        {
+          "where": "PUT /whatsapp/connection",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "DELETE /whatsapp/connection",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "POST /whatsapp/connection/test",
+          "needs": [
+            "whatsapp:send"
+          ]
+        },
+        {
+          "where": "GET /whatsapp/email",
+          "needs": [
+            "whatsapp:read"
+          ]
+        },
+        {
+          "where": "PUT /whatsapp/email",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "DELETE /whatsapp/email",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "POST /whatsapp/email/test",
+          "needs": [
+            "whatsapp:send"
+          ]
+        },
+        {
+          "where": "GET /whatsapp/templates",
+          "needs": [
+            "whatsapp:read"
+          ]
+        },
+        {
+          "where": "PUT /whatsapp/templates/:id",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "POST /whatsapp/templates/submit",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "POST /whatsapp/templates/refresh-status",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "GET /whatsapp/rules",
+          "needs": [
+            "whatsapp:read"
+          ]
+        },
+        {
+          "where": "PUT /whatsapp/rules/:kind",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "GET /whatsapp/custom-reminders",
+          "needs": [
+            "whatsapp:read"
+          ]
+        },
+        {
+          "where": "GET /whatsapp/custom-reminders/vocabulary",
+          "needs": [
+            "whatsapp:read"
+          ]
+        },
+        {
+          "where": "POST /whatsapp/custom-reminders/draft",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "POST /whatsapp/custom-reminders/chat",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "POST /whatsapp/custom-reminders/audience-preview",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "POST /whatsapp/custom-reminders",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "PUT /whatsapp/custom-reminders/:id",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "DELETE /whatsapp/custom-reminders/:id",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "GET /whatsapp/messages",
+          "needs": [
+            "whatsapp:read"
+          ]
+        },
+        {
+          "where": "POST /whatsapp/run",
+          "needs": [
+            "whatsapp:send"
+          ]
+        },
+        {
+          "where": "POST /whatsapp/messages/:id/retry",
+          "needs": [
+            "whatsapp:send"
+          ]
+        }
+      ],
+      "ui": [
+        {
+          "where": "app/admin/settings/email/page.tsx:22",
+          "needs": [
+            "whatsapp:read"
+          ]
+        },
+        {
+          "where": "app/admin/settings/email/page.tsx:35",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "app/admin/settings/email/page.tsx:35",
+          "needs": [
+            "whatsapp:send"
+          ]
+        },
+        {
+          "where": "app/admin/settings/whatsapp/page.tsx:25",
+          "needs": [
+            "whatsapp:read"
+          ]
+        },
+        {
+          "where": "app/admin/settings/whatsapp/page.tsx:44",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "app/admin/settings/whatsapp/page.tsx:45",
+          "needs": [
+            "whatsapp:send"
+          ]
+        },
+        {
+          "where": "app/admin/whatsapp/page.tsx:43",
+          "needs": [
+            "whatsapp:edit"
+          ]
+        },
+        {
+          "where": "app/admin/whatsapp/page.tsx:44",
+          "needs": [
+            "whatsapp:send"
+          ]
+        },
+        {
+          "where": "components/settings/SettingsNav.tsx:38",
+          "needs": [
+            "whatsapp:read"
+          ]
+        },
+        {
+          "where": "screen /admin/whatsapp",
+          "needs": [
+            "whatsapp:read"
+          ]
+        }
+      ]
+    },
+    {
+      "feature": "agent",
+      "api": [
+        {
+          "where": "GET /agent/chat",
+          "needs": [
+            "agent:use"
+          ]
+        },
+        {
+          "where": "POST /agent/chat",
+          "needs": [
+            "agent:use"
+          ]
+        },
+        {
+          "where": "DELETE /agent/chat",
+          "needs": [
+            "agent:use"
+          ]
+        }
+      ],
+      "ui": [
+        {
+          "where": "app/admin/layout.tsx:110",
+          "needs": [
+            "agent:use"
+          ]
+        }
+      ]
+    }
+  ],
+  "core": {
+    "api": 152,
+    "ui": 76
+  },
+  "problems": [],
+  "exceptions": [
+    "GET /whatsapp/webhook/:hook: Meta's webhook handshake; sends nothing",
+    "POST /whatsapp/webhook/:hook: Meta's delivery receipts; sends nothing",
+    "GET /whatsapp/cron: the scheduled run (CRON_SECRET); it checks each clinic's plan before sending"
+  ]
+}

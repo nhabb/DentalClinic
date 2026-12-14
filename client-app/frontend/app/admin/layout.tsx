@@ -15,6 +15,8 @@ import { AdminScreenGuard } from "@/components/ui/AdminScreenGuard";
 import { SubscriptionNotice } from "@/components/settings/SubscriptionNotice";
 import { TableCardLabels } from "@/components/ui/TableCardLabels";
 import { clearPreferences, useStaffPreferences } from "@/lib/preferences";
+import { usePermissions } from "@/lib/permissions";
+import { PAUSED_PAGE } from "@/lib/plan";
 
 export default function AdminLayout({
   children,
@@ -92,12 +94,20 @@ export default function AdminLayout({
   // The signed-in staff member's own look: light or dark, and an accent.
   useStaffPreferences(authChecked && showChat);
 
-  if (!authChecked) return null;
+  // A frozen clinic (trial ended, payment too late) has one page: why, and how to continue.
+  const { user, can } = usePermissions();
+  const frozen = user?.access?.mode === "frozen";
+  useEffect(() => {
+    if (frozen) router.replace(PAUSED_PAGE);
+  }, [frozen, router]);
+
+  if (!authChecked || frozen) return null;
 
   return (
     <>
       <AdminScreenGuard>{children}</AdminScreenGuard>
-      {showChat && <AgentChat doctorName={doctorName} doctorId={doctorId} />}
+      {/* The assistant only for a role, and a plan, that include it. */}
+      {showChat && can("agent:use") && <AgentChat doctorName={doctorName} doctorId={doctorId} />}
       {showChat && <CommandPalette />}
       {showChat && <SubscriptionNotice />}
       {showChat && <TableCardLabels />}

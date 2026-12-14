@@ -16,7 +16,7 @@ import {
   type StaffInput,
   type StaffMember,
 } from "@/lib/api/roles";
-import { AddStaffModal } from "@/app/admin/roles/components/AddStaffModal";
+import { AddStaffModal } from "@/components/roles/AddStaffModal";
 
 /** The built-in role assistants hold (the API's ASSISTANT_ROLE_KEY). */
 const ASSISTANT = "assistant";
@@ -103,7 +103,7 @@ export function AssistantsSection({ canRead, canCreate }: { canRead: boolean; ca
 
       {canRead && (
         <Link
-          href="/admin/roles"
+          href="/admin/settings/roles"
           className="group flex items-center gap-2 border-t border-ink-100 px-5 py-2.5 text-xs font-medium text-brand-700"
         >
           What assistants may do, deactivating one, and every other staff account: Roles &amp; access

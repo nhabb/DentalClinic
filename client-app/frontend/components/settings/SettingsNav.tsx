@@ -4,8 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
 import {
-  FaArrowRight,
-  FaBell,
   FaBuilding,
   FaCodeBranch,
   FaCreditCard,
@@ -25,8 +23,6 @@ interface NavItem {
   href: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
-  /** Another page, not a section of Settings: marked with an arrow. */
-  leaves?: boolean;
   show: boolean;
 }
 
@@ -96,13 +92,6 @@ export function useSettingsSections(): NavGroup[] {
           icon: FaEnvelope,
           show: messaging,
         },
-        {
-          href: "/admin/whatsapp",
-          label: t("settings.reminders"),
-          icon: FaBell,
-          leaves: true,
-          show: messaging,
-        },
       ],
     },
     {
@@ -116,10 +105,9 @@ export function useSettingsSections(): NavGroup[] {
       label: t("settings.nav.people"),
       items: [
         {
-          href: "/admin/roles",
+          href: "/admin/settings/roles",
           label: t("settings.access"),
           icon: FaUserShield,
-          leaves: true,
           show: can("staff:read"),
         },
       ],
@@ -131,7 +119,7 @@ export function useSettingsSections(): NavGroup[] {
 /**
  * The Settings menu: a column of grouped sections beside the page on a wide
  * screen, a scrolling row of chips above it on a phone. One section shows at
- * a time; items that lead to another page carry an arrow.
+ * a time, inside Settings: every item is a section of it.
  */
 export function SettingsNav() {
   const pathname = usePathname();
@@ -158,7 +146,6 @@ export function SettingsNav() {
                   )}
                 >
                   {item.label}
-                  {item.leaves && <FaArrowRight className="size-2.5 opacity-60 rtl:rotate-180" />}
                 </Link>
               </li>
             ))}
@@ -191,9 +178,6 @@ export function SettingsNav() {
                         )}
                       />
                       <span className="flex-1">{item.label}</span>
-                      {item.leaves && (
-                        <FaArrowRight className="size-2.5 text-ink-300 rtl:rotate-180" />
-                      )}
                     </Link>
                   </li>
                 ))}

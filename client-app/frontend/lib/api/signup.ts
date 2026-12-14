@@ -24,5 +24,8 @@ export interface SignupAnswer {
 
 export const signUpClinic = (body: ClinicSignup) => request<SignupAnswer>(ENDPOINTS.AUTH.SIGNUP, json("POST", body));
 
+/** Whether clinics may start a free trial by themselves (opened in the platform console). */
+export const fetchSignupStatus = () => request<{ open: boolean }>(ENDPOINTS.AUTH.SIGNUP_STATUS);
+
 export const resendSignupEmail = (email: string) =>
   request<{ ok: true }>(ENDPOINTS.AUTH.SIGNUP_RESEND, json("POST", { email }));

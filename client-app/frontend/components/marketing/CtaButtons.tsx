@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { CONTACT, whatsappHref } from "./site";
 import { EmailMenu } from "@/components/ui/EmailMenu";
+import { useSignupsOpen } from "@/lib/useSignupsOpen";
 
 type Tone = "onDark" | "onLight";
 
@@ -13,7 +14,9 @@ const ARROW =
 
 /**
  * The main action: start a free trial (/signup). Solid white on dark, solid
- * ink on light: one quiet, confident button rather than a gradient.
+ * ink on light: one quiet, confident button rather than a gradient. While
+ * sign-ups are closed (the console's switch) it reads "Get started" and the
+ * sign-up page offers the ways to reach us instead of the form.
  */
 export function TrialButton({
   tone,
@@ -27,6 +30,7 @@ export function TrialButton({
   className?: string;
 }) {
   const { t } = useTranslation();
+  const open = useSignupsOpen();
   const sizing = size === "sm" ? "h-10 px-5 text-sm" : "h-[3.25rem] px-7 text-[15px]";
   const colours =
     tone === "onDark"
@@ -37,7 +41,7 @@ export function TrialButton({
       href="/signup"
       className={`group inline-flex items-center justify-center gap-2.5 rounded-full font-semibold transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent ${sizing} ${colours} ${className}`}
     >
-      {label ?? t("marketing.cta.trial")}
+      {open === false ? t("marketing.cta.getStarted") : (label ?? t("marketing.cta.trial"))}
       <ArrowRight className={ARROW} aria-hidden />
     </Link>
   );

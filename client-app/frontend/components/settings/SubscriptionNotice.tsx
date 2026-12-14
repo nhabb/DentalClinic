@@ -7,8 +7,15 @@ import { X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
 import { fetchSubscription, type ClinicSubscription, type SubscriptionStatus } from "@/lib/api/subscription";
+import { formatDateBeirut } from "@/lib/utils";
 
 const SHOWN_FOR: SubscriptionStatus[] = ["trial", "trial_ended", "overdue"];
+
+/** 90% of the plan's patients used: say so before the desk meets the limit with a patient in front of it. */
+function nearPatientLimit(s: ClinicSubscription): boolean {
+  const limit = s.access?.max_patients;
+  return !!limit && !!s.usage && s.usage.patients >= limit * 0.9;
+}
 /** Dismissed for the rest of this browser session. */
 const DISMISSED_KEY = "bs_subscription_notice_dismissed";
 
@@ -34,7 +41,7 @@ export function SubscriptionNotice() {
       // Storage blocked: show it, it can still be closed for this page view.
     }
     fetchSubscription()
-      .then((s) => SHOWN_FOR.includes(s.status) && setState(s))
+      .then((s) => (SHOWN_FOR.includes(s.status) || nearPatientLimit(s)) && setState(s))
       .catch(() => {});
   }, [loading, can]);
 
@@ -50,6 +57,7 @@ export function SubscriptionNotice() {
   };
 
   const w = (key: string) => t(`settings.subscription.${key}`);
+  const late = state.status === "overdue" || state.status === "trial_ended";
   const message =
     state.status === "trial"
       ? state.days_left === 0
@@ -59,9 +67,16 @@ export function SubscriptionNotice() {
           : w("bannerTrial").replace("{n}", String(state.days_left ?? 0))
       : state.status === "trial_ended"
         ? w("bannerTrialEnded")
-        : w("bannerOverdue");
+        : state.status === "overdue"
+          ? state.access?.freezes_on
+            ? w("bannerPauses").replace("{date}", formatDateBeirut(state.access.freezes_on))
+            : w("bannerOverdue")
+          : t("plan.nearLimit")
+              .replace("{used}", state.usage.patients.toLocaleString("en-US"))
+              .replace("{limit}", (state.access.max_patients ?? 0).toLocaleString("en-US"))
+              .replace("{plan}", state.access.plan_name ?? "");
   // A floating note is an overlay, so it keeps a shadow; its colour says only how urgent it is.
-  const tone = state.status === "trial" ? "border-ink-200 bg-card text-ink-800" : "border-brick-200 bg-brick-50 text-brick-800";
+  const tone = late ? "border-brick-200 bg-brick-50 text-brick-800" : "border-ink-200 bg-card text-ink-800";
 
   return (
     <div

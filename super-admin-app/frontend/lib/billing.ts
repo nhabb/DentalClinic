@@ -19,6 +19,66 @@ export interface Plan {
   description: string | null;
   is_active: boolean;
   sort_order: number;
+  /** Parts beyond the core the plan includes (PLAN_FEATURES). */
+  features: string[];
+  /** Limits; null = no limit. */
+  max_patients: number | null;
+  max_staff: number | null;
+  max_branches: number | null;
+  /** Price for twelve months paid at once; null = not offered yearly. */
+  yearly_price: number | null;
+}
+
+/**
+ * The parts of Basmaflow a plan may include beyond the core, in the order
+ * the API's catalog lists them (backend catalog/plan-features.ts).
+ */
+export const PLAN_FEATURES: { key: string; label: string }[] = [
+  { key: "expenses", label: "Expenses" },
+  { key: "inventory", label: "Inventory" },
+  { key: "lab", label: "Lab cases" },
+  { key: "specialists", label: "Outside doctors" },
+  { key: "rooms", label: "Rooms board" },
+  { key: "whatsapp", label: "WhatsApp and email reminders" },
+  { key: "agent", label: "AI assistant" },
+];
+
+/** What a clinic may use now, by the same rule the clinic API enforces (billing/clinic-access.ts). */
+export interface ClinicAccess {
+  mode: "full" | "plan" | "frozen";
+  plan_name: string | null;
+  features: string[] | null;
+  max_patients: number | null;
+  max_staff: number | null;
+  max_branches: number | null;
+  frozen_reason: "trial_ended" | "overdue" | "canceled" | null;
+  frozen_since: string | null;
+  freezes_on: string | null;
+}
+
+/** Active patients, staff accounts and branches: what a plan's limits count. */
+export interface ClinicUsage {
+  patients: number;
+  staff: number;
+  branches: number;
+}
+
+/** "Full (trial)", "Clinic plan", "Frozen since 2026-12-28". */
+export function accessLabel(access: ClinicAccess): string {
+  if (access.mode === "frozen") return access.frozen_since ? `Frozen since ${access.frozen_since}` : "Frozen";
+  if (access.mode === "plan") return access.plan_name ? `${access.plan_name} plan` : "Plan";
+  return "Everything";
+}
+
+/** A plan's limits in one line: "300 patients · 3 staff · 1 branch". */
+export function limitsLine(plan: Pick<Plan, "max_patients" | "max_staff" | "max_branches">): string {
+  const one = (n: number | null, singular: string, plural: string) =>
+    n === null ? `unlimited ${plural}` : `${n.toLocaleString("en-US")} ${n === 1 ? singular : plural}`;
+  return [
+    one(plan.max_patients, "patient", "patients"),
+    one(plan.max_staff, "staff account", "staff accounts"),
+    one(plan.max_branches, "branch", "branches"),
+  ].join(" · ");
 }
 
 export interface SubscriptionState {
@@ -30,6 +90,7 @@ export interface SubscriptionState {
 export interface SubscriptionRow extends SubscriptionState {
   organization: { id: string; name: string; slug: string; is_active: boolean };
   plan: Plan | null;
+  access: ClinicAccess;
   last_payment: { amount: number; currency: string; paid_at: string } | null;
 }
 
@@ -53,6 +114,8 @@ export interface ClinicSubscription extends SubscriptionState {
   canceled_at: string | null;
   /** The platform does not charge this clinic (status reads "free" unless canceled). */
   is_free: boolean;
+  access: ClinicAccess;
+  usage: ClinicUsage;
   payments: SubscriptionPayment[];
 }
 

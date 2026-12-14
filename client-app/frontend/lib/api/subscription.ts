@@ -1,5 +1,6 @@
 import { ENDPOINTS } from "./endpoints";
 import { request } from "./request";
+import type { ClinicAccess } from "@/lib/plan";
 
 /**
  * What the clinic pays Basmaflow (read-only; the platform console records
@@ -17,6 +18,21 @@ export interface PublicPlan {
   interval: "month" | "year";
   interval_count: number;
   description: string | null;
+  /** Parts beyond the core the plan includes (lib/plan.ts PLAN_FEATURES). */
+  features: string[];
+  /** Limits; null = no limit. */
+  max_patients: number | null;
+  max_staff: number | null;
+  max_branches: number | null;
+  /** Price for twelve months paid at once; null = not offered yearly. */
+  yearly_price: number | null;
+}
+
+/** Active patients, staff accounts and branches: what the plan's limits count. */
+export interface ClinicUsage {
+  patients: number;
+  staff: number;
+  branches: number;
 }
 
 export interface ClinicSubscription {
@@ -40,6 +56,9 @@ export interface ClinicSubscription {
   how_to_pay: string | null;
   /** True once a card gateway is connected. */
   card_payments: boolean;
+  /** What the plan lets the clinic use now, and how much of it is used. */
+  access: ClinicAccess;
+  usage: ClinicUsage;
 }
 
 export const fetchSubscription = () => request<ClinicSubscription>(ENDPOINTS.SUBSCRIPTION.MINE);

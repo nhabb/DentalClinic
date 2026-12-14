@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import Link from "next/link";
-import { FaKey, FaSignOutAlt, FaChevronDown, FaCog } from "react-icons/fa";
+import { FaKey, FaSignOutAlt, FaChevronDown } from "react-icons/fa";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Avatar } from "@/components/ui/Avatar";
 import { fetchMyPhoto, uploadMyPhoto } from "@/lib/profilePhoto";
@@ -13,12 +12,28 @@ import { safeStorage } from "@/lib/browser-compat";
 import ChangePasswordModal from "@/components/ui/ChangePasswordModal";
 import { useTranslation } from "@/lib/i18n";
 import { useSignOut } from "@/lib/auth/useSignOut";
+import { useImportExport, type ExportData, type Row } from "@/components/ui/useImportExport";
+import { HeaderMenuItems, MENU_DIVIDER, MENU_ITEM, type HeaderAction } from "@/components/ui/HeaderMenuItems";
 
 /**
- * Avatar trigger + account menu, mounted in AdminPageHeader so it's present
- * on every admin page. Owns sign-out and change-password directly.
+ * The header's one menu, opened from the name and avatar on every admin page
+ * (AdminPageHeader): who is signed in, then the page's own actions and
+ * export / import, Go to, Language and Settings (HeaderMenuItems), then
+ * Change password and Log out. It replaced a separate "…" menu beside it.
  */
-export function ProfileMenu() {
+export function ProfileMenu({
+  actions,
+  data,
+  filename,
+  onImport,
+}: {
+  /** Page-specific actions, listed first. */
+  actions?: HeaderAction[];
+  /** When all three are given, Export / Import rows are shown. */
+  data?: ExportData;
+  filename?: string;
+  onImport?: (rows: Row[]) => void | Promise<void>;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
@@ -28,8 +43,9 @@ export function ProfileMenu() {
   const [userId, setUserId] = useState<number>(0);
   const [isOAuth, setIsOAuth] = useState(false);
   const [userRole, setUserRole] = useState("");
-  // Every staff member has a section there: Appearance, their own look.
-  const showSettings = true;
+  const hasIo = data !== undefined && !!filename && !!onImport;
+  const io = useImportExport({ data: data ?? [], filename: filename ?? "export", onImport: onImport ?? (() => {}) });
+  const close = () => setOpen(false);
 
   useEffect(() => {
     setUserRole(safeStorage.getItem("userRole") ?? "");
@@ -87,6 +103,8 @@ export function ProfileMenu() {
 
   return (
     <>
+      {/* Outside the popover, so an import's file chooser still lands after the menu closes. */}
+      {hasIo && io.inputs}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
@@ -102,7 +120,7 @@ export function ProfileMenu() {
         <PopoverContent
           align="end"
           sideOffset={8}
-          className="w-64 p-0"
+          className="w-72 p-0"
         >
           <div className="flex items-center gap-3 border-b border-ink-200 px-4 py-3">
             <Avatar
@@ -118,16 +136,8 @@ export function ProfileMenu() {
           </div>
 
           <div className="p-1">
-            {showSettings && (
-              <Link
-                href="/admin/settings"
-                onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-ink-800 hover:bg-ink-100"
-              >
-                <FaCog aria-hidden className="shrink-0 text-ink-500" />
-                {t("settings.settings")}
-              </Link>
-            )}
+            <HeaderMenuItems actions={actions} io={hasIo ? io : null} onDone={close} />
+            {MENU_DIVIDER}
             {!isOAuth && (
               <button
                 type="button"
@@ -135,7 +145,7 @@ export function ProfileMenu() {
                   setOpen(false);
                   setShowChangePassword(true);
                 }}
-                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-ink-800 hover:bg-ink-100"
+                className={MENU_ITEM}
               >
                 <FaKey aria-hidden className="shrink-0 text-ink-500" />
                 {t("common.changePassword")}
@@ -147,7 +157,7 @@ export function ProfileMenu() {
                 setOpen(false);
                 handleLogout();
               }}
-              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-ink-800 hover:bg-ink-100"
+              className={MENU_ITEM}
             >
               <FaSignOutAlt aria-hidden className="shrink-0 text-ink-500" />
               {t("common.logout")}

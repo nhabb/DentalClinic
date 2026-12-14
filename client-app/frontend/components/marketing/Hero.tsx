@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { DemoLink, TrialButton } from "./CtaButtons";
+import { useSignupsOpen } from "@/lib/useSignupsOpen";
 import { ProductMockup } from "./ProductMockup";
 
 function Backdrop() {
@@ -61,6 +62,7 @@ function usePointerDepth(section: React.RefObject<HTMLElement | null>, tilt: Rea
 
 export function Hero() {
   const { t } = useTranslation();
+  const signupsOpen = useSignupsOpen();
   const sectionRef = useRef<HTMLElement>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
   usePointerDepth(sectionRef, tiltRef);
@@ -94,9 +96,12 @@ export function Hero() {
             <TrialButton tone="onDark" />
             <DemoLink tone="onDark" />
           </div>
-          <p className="mk-rise mt-4 text-sm text-white/50" style={{ animationDelay: "320ms" }}>
-            {t("marketing.cta.trialNote")}
-          </p>
+          {/* "14 days free" only while clinics can start a trial by themselves. */}
+          {signupsOpen !== false && (
+            <p className="mk-rise mt-4 text-sm text-white/50" style={{ animationDelay: "320ms" }}>
+              {t("marketing.cta.trialNote")}
+            </p>
+          )}
         </div>
 
         <div className="mk-rise mt-20 [perspective:2200px] sm:mt-24" style={{ animationDelay: "380ms" }}>

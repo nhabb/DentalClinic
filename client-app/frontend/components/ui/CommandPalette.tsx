@@ -95,12 +95,16 @@ export function CommandPalette() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const router = useRouter();
-  const { can } = usePermissions();
+  const { can, lockedByPlan } = usePermissions();
   const allowed = (href: string) => {
     const needed = screenPermission(href.split("?")[0]);
     return !needed || can(needed);
   };
-  const navCommands = NAV_COMMANDS.filter((c) => allowed(c.href));
+  // The clinic's admin still finds a section its plan leaves out: it opens on the page saying so.
+  const navCommands = NAV_COMMANDS.filter((c) => {
+    const needed = screenPermission(c.href.split("?")[0]);
+    return allowed(c.href) || (needed !== null && lockedByPlan(needed));
+  });
   const actionCommands = ACTION_COMMANDS.filter(
     (c) => allowed(c.href) && (!ACTION_PERMISSION[c.key] || can(ACTION_PERMISSION[c.key])),
   );

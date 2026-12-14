@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { sessionUserId } from "@/lib/auth/session-keys";
+import { featureOfPermission, planIncludes, type ClinicAccess } from "@/lib/plan";
 
 /**
  * What the signed-in user may do, as the API decides it.
@@ -19,6 +20,8 @@ export interface Me {
   firstName: string;
   lastName: string;
   email: string;
+  /** What the clinic's plan allows; null for a platform admin (never limited). */
+  access: ClinicAccess | null;
 }
 
 // The answer is cached per signed-in account. Signing in and out never reloads the page,
@@ -68,6 +71,7 @@ export function fetchMe(): Promise<Me | null> {
             firstName: String(u.first_name ?? ""),
             lastName: String(u.last_name ?? ""),
             email: String(u.email ?? ""),
+            access: u.access ?? null,
           }
         : null,
     )
@@ -90,14 +94,25 @@ export function resetMe(): void {
 }
 
 /**
- * True when the user holds the permission. Platform superadmins and clinic
- * admins hold everything: the API grants an admin the whole catalog in code
- * (RolesService.permissionsFor), so the screens must not depend on the list.
+ * True when the user holds the permission. Platform superadmins hold
+ * everything. A clinic admin holds what the API lists: the whole catalog,
+ * narrowed to what the clinic's plan includes (RolesService.permissionsFor).
  */
 export function can(user: Me | null, permission: string): boolean {
   if (!user) return false;
-  if (user.role === "superadmin" || user.role === "admin") return true;
+  if (user.role === "superadmin") return true;
   return user.permissions.includes(permission);
+}
+
+/**
+ * True when only the clinic's plan stands between its admin and the
+ * permission: the screen is shown to them locked, with the way to a bigger
+ * plan. Other staff are not told; they simply do not see it.
+ */
+export function lockedByPlan(user: Me | null, permission: string): boolean {
+  if (!user || user.role !== "admin" || can(user, permission)) return false;
+  const feature = featureOfPermission(permission);
+  return feature !== null && !planIncludes(user.access, feature);
 }
 
 export interface Permissions {
@@ -105,6 +120,8 @@ export interface Permissions {
   loading: boolean;
   user: Me | null;
   can: (permission: string) => boolean;
+  /** Not in the clinic's plan, shown locked to its admin (see lockedByPlan). */
+  lockedByPlan: (permission: string) => boolean;
 }
 
 /** The current user's permissions for screens: `const { can } = usePermissions();` */
@@ -126,5 +143,10 @@ export function usePermissions(): Permissions {
     };
   }, []);
 
-  return { loading, user, can: (permission) => can(user, permission) };
+  return {
+    loading,
+    user,
+    can: (permission) => can(user, permission),
+    lockedByPlan: (permission) => lockedByPlan(user, permission),
+  };
 }

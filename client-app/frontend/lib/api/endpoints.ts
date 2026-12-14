@@ -24,6 +24,8 @@ export const ENDPOINTS = {
     SIGNUP: "/api/auth/signup",
     /** POST - { email } send that confirmation link again; same answer whether or not one was sent (public) */
     SIGNUP_RESEND: "/api/auth/signup/resend",
+    /** Public: whether clinics may sign up by themselves right now. */
+    SIGNUP_STATUS: "/api/auth/signup/status",
     /** GET - Check authentication status / get current user */
     ME: "/api/auth/me",
     /** POST - Patient logout */

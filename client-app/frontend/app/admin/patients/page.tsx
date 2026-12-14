@@ -73,6 +73,7 @@ import { ShowMore } from "@/components/ui/ShowMore";
 import { useDebounced, usePagedList } from "@/lib/api/paged";
 import { fetchAllPatients } from "@/lib/api/patients";
 import { AddAppointmentModal } from "@/components/patients/AddAppointmentModal";
+import { DeletePatientModal, DeletePatientsModal } from "@/components/patients/DeletePatientModal";
 import { SectionMenu, type MenuItem } from "@/components/ui/SectionMenu";
 
 type FileSection = "info" | "appointments" | "treatments" | "chart" | "documents";
@@ -488,6 +489,11 @@ export default function PatientsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [showPatientModal, setShowPatientModal] = useState(false);
+  // Deleting: one patient (reviewed, then signed) or the selected ones (signed once).
+  const [deletingPatientId, setDeletingPatientId] = useState<number | null>(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleteBusy, setBulkDeleteBusy] = useState(false);
+  const [bulkDeleteError, setBulkDeleteError] = useState("");
   const [activeTab, setActiveTab] = useState<
     "info" | "appointments" | "treatments" | "chart" | "documents"
   >("info");
@@ -835,22 +841,13 @@ export default function PatientsPage() {
     }
   };
 
-  const handleDeletePatient = async (patient: Patient) => {
-    if (!window.confirm(`Delete ${patient.name}? This will permanently remove their account and all records.`)) return;
-    try {
-      const res = await apiFetch(`/api/patients/${patient.id}`, { method: "DELETE" });
-      if (res.ok) {
-        void fetchPatients();
-        setShowPatientModal(false);
-        toast.success("Patient deleted.");
-      } else {
-        // 409 = they have invoices or payments, which are never deleted.
-        const body = await res.json().catch(() => null);
-        toast.error(body?.message || "Failed to delete patient.");
-      }
-    } catch {
-      toast.error("Failed to delete patient.");
-    }
+  // Deleting is a dialog: what goes and what stays first, then the person's own password (DeletePatientModal).
+  const handleDeletePatient = (patient: Patient) => setDeletingPatientId(patient.id);
+  const afterPatientDeleted = () => {
+    setDeletingPatientId(null);
+    void fetchPatients();
+    setShowPatientModal(false);
+    toast.success(t("patients.deletion.deleted"));
   };
 
   const toggleSelect = (id: number) => {
@@ -862,12 +859,30 @@ export default function PatientsPage() {
     });
   };
 
-  const handleBulkDeletePatients = async () => {
+  const handleBulkDeletePatients = () => {
+    if (selectedIds.size === 0) return;
+    setBulkDeleteError("");
+    setBulkDeleteOpen(true);
+  };
+
+  /** Signed once with the password; a wrong one stops at the first patient, not one wrong try per patient. */
+  const runBulkDelete = async (password: string) => {
     const ids = [...selectedIds];
-    if (ids.length === 0) return;
-    if (!window.confirm(`Delete ${ids.length} patient${ids.length === 1 ? "" : "s"}? This will permanently remove their accounts and all records.`)) return;
+    const url = (id: number) => `/api/patients/${id}`;
+    const headers = confirmPasswordHeaders(password);
+    setBulkDeleteBusy(true);
+    setBulkDeleteError("");
     try {
-      const { done, failed } = await deleteEach(ids, (id) => `/api/patients/${id}`);
+      const first = await deleteEach(ids.slice(0, 1), url, headers);
+      const refusal = first.failed[0];
+      if (refusal?.code?.startsWith("password_confirmation")) {
+        setBulkDeleteError(refusal.message);
+        return;
+      }
+      const rest = ids.length > 1 ? await deleteEach(ids.slice(1), url, headers) : { done: [], failed: [] };
+      const done = [...first.done, ...rest.done];
+      const failed = [...first.failed, ...rest.failed];
+      setBulkDeleteOpen(false);
       if (done.length > 0) void fetchPatients();
       if (done.length > 0) toast.success(`${done.length} patient${done.length === 1 ? "" : "s"} deleted.`);
       if (failed.length > 0) {
@@ -877,6 +892,8 @@ export default function PatientsPage() {
       setSelectedIds(new Set(failed.map((f) => f.id)));
     } catch {
       toast.error("Failed to delete selected patients.");
+    } finally {
+      setBulkDeleteBusy(false);
     }
   };
 
@@ -1519,6 +1536,8 @@ export default function PatientsPage() {
           filename="patients"
           onImport={async (rows) => {
             let ok = 0; let fail = 0;
+            // The plan's patient limit stops the import: the rest are left out, and the API's words say why.
+            let limitMessage = "";
             for (const row of rows as Record<string, unknown>[]) {
               try {
                 const fullName = String(row.name ?? "");
@@ -1532,11 +1551,23 @@ export default function PatientsPage() {
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({ email, first_name, last_name, phone: String(row.phone ?? ""), role: "patient" }),
                 });
-                if (res.ok) ok++; else fail++;
+                if (res.ok) ok++;
+                else {
+                  const body = await res.json().catch(() => null);
+                  if (body?.code === "plan_limit") {
+                    limitMessage = String(body.message ?? "");
+                    break;
+                  }
+                  fail++;
+                }
               } catch { fail++; }
             }
             await fetchPatients();
             if (ok > 0) toast.success(`${ok} patient${ok > 1 ? "s" : ""} imported.`);
+            if (limitMessage) {
+              const left = rows.length - ok - fail;
+              toast.error(`${t("patients.importLeftOut").replace("{n}", String(left))} ${limitMessage}`);
+            }
             if (fail > 0) toast.error(`${fail} row${fail > 1 ? "s" : ""} failed (missing email or duplicate).`);
           }}
           onAdd={can("patients:create") ? handleOpenAddPatient : undefined}
@@ -2563,6 +2594,20 @@ export default function PatientsPage() {
           </div>
         </div>
       )}
+
+      <DeletePatientModal
+        patientId={deletingPatientId}
+        onClose={() => setDeletingPatientId(null)}
+        onDeleted={afterPatientDeleted}
+      />
+      <DeletePatientsModal
+        count={selectedIds.size}
+        open={bulkDeleteOpen}
+        busy={bulkDeleteBusy}
+        error={bulkDeleteError}
+        onConfirm={(password) => void runBulkDelete(password)}
+        onClose={() => setBulkDeleteOpen(false)}
+      />
 
       {/* Add appointment: no free slot needed */}
       {selectedPatient && (

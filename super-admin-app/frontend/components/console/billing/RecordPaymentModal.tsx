@@ -44,6 +44,8 @@ export function RecordPaymentModal({
 }) {
   const offered = plans.filter((p) => p.is_active || p.id === subscription.plan?.id);
   const [planId, setPlanId] = useState("");
+  // A plan with a yearly price can be paid for twelve months at once.
+  const [yearly, setYearly] = useState(false);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [method, setMethod] = useState<PaymentMethod>("bank_transfer");
@@ -55,15 +57,18 @@ export function RecordPaymentModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const choosePlan = (id: string) => {
+  const choosePlan = (id: string, byYear = yearly) => {
     setPlanId(id);
     const plan = plans.find((p) => p.id === id);
+    const year = byYear && plan?.yearly_price != null;
+    setYearly(year);
     if (plan) {
-      setAmount(String(plan.price));
+      setAmount(String(year ? plan.yearly_price : plan.price));
       setCurrency(plan.currency);
-      setMonths(String(planMonths(plan)));
+      setMonths(String(year ? 12 : planMonths(plan)));
     }
   };
+  const chosenPlan = plans.find((p) => p.id === planId);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -74,7 +79,7 @@ export function RecordPaymentModal({
     setPaidAt(platformToday());
     setMethod("bank_transfer");
     const start = subscription.plan?.id ?? offered[0]?.id ?? "";
-    if (start) choosePlan(start);
+    if (start) choosePlan(start, false);
     else {
       setPlanId("");
       setAmount("");
@@ -167,6 +172,24 @@ export function RecordPaymentModal({
             ))}
           </select>
         </FormField>
+        {chosenPlan?.yearly_price != null && (
+          <FormField label="Paying for" className="sm:col-span-2">
+            <div role="radiogroup" className="inline-flex rounded-lg border border-ink-200 p-0.5 text-sm">
+              {[false, true].map((y) => (
+                <button
+                  key={String(y)}
+                  type="button"
+                  role="radio"
+                  aria-checked={yearly === y}
+                  onClick={() => choosePlan(planId, y)}
+                  className={`rounded-md px-3 py-1.5 ${yearly === y ? "bg-brand-600 font-medium text-white" : "text-ink-700 hover:bg-ink-50"}`}
+                >
+                  {y ? `A year · ${chosenPlan.yearly_price} ${chosenPlan.currency}` : `A month · ${chosenPlan.price} ${chosenPlan.currency}`}
+                </button>
+              ))}
+            </div>
+          </FormField>
+        )}
         <FormField label="Amount received" required>
           <Input type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
         </FormField>

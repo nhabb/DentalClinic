@@ -11,6 +11,8 @@ import { DataTable, type Column } from "@/components/console/DataTable";
 import { ErrorNote } from "@/components/console/ErrorNote";
 import { SubscriptionBadge } from "@/components/console/billing/SubscriptionBadge";
 import { PlanModal } from "@/components/console/billing/PlanModal";
+import { PlanCoverage } from "@/components/console/billing/PlanCoverage";
+import { SignupsSwitch } from "@/components/console/billing/SignupsSwitch";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,7 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { useApi } from "@/lib/useApi";
 import { ApiError, patch } from "@/lib/api";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
-import { intervalLabel, type Plan, type SubscriptionRow } from "@/lib/billing";
+import { intervalLabel, limitsLine, PLAN_FEATURES, type Plan, type SubscriptionRow } from "@/lib/billing";
 
 /** Basmaflow's plans and what every clinic pays, the ones to chase first. */
 export default function BillingPage() {
@@ -52,7 +54,30 @@ export default function BillingPage() {
         </span>
       ),
     },
-    { key: "price", header: "Price", render: (p) => `${formatMoney(p.price, p.currency)} ${intervalLabel(p)}` },
+    {
+      key: "price",
+      header: "Price",
+      render: (p) => (
+        <span className="block whitespace-nowrap">
+          {formatMoney(p.price, p.currency)} {intervalLabel(p)}
+          {p.yearly_price !== null && (
+            <span className="block text-xs text-ink-500">{formatMoney(p.yearly_price, p.currency)} per year</span>
+          )}
+        </span>
+      ),
+    },
+    {
+      key: "includes",
+      header: "Includes",
+      render: (p) => (
+        <span className="block min-w-0 text-xs leading-relaxed text-ink-600">
+          <span className="block text-ink-800">{limitsLine(p)}</span>
+          {PLAN_FEATURES.filter((f) => p.features.includes(f.key))
+            .map((f) => f.label)
+            .join(", ") || "The core only"}
+        </span>
+      ),
+    },
     {
       key: "offered",
       header: "Price list",
@@ -86,7 +111,16 @@ export default function BillingPage() {
         </span>
       ),
     },
-    { key: "status", header: "Status", render: (r) => <SubscriptionBadge state={r} /> },
+    {
+      key: "status",
+      header: "Status",
+      render: (r) => (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <SubscriptionBadge state={r} />
+          {r.access.mode === "frozen" && <Badge tone="brick">{r.access.frozen_since ? `Frozen since ${formatDate(r.access.frozen_since)}` : "Frozen"}</Badge>}
+        </span>
+      ),
+    },
     { key: "plan", header: "Plan", render: (r) => r.plan?.name ?? <span className="text-ink-400">—</span> },
     { key: "paid_until", header: "Paid until", render: (r) => (r.paid_until ? formatDate(r.paid_until) : "—") },
     {
@@ -125,6 +159,10 @@ export default function BillingPage() {
           />
         )}
 
+        <Section title="Free-trial sign-ups" description="Whether clinics can start by themselves on basmaflow.com." divider={false}>
+          <SignupsSwitch />
+        </Section>
+
         <Section
           title="Plans"
           description="Offered plans show on basmaflow.com and on each clinic's Subscription page."
@@ -160,6 +198,14 @@ export default function BillingPage() {
               )}
             </Card>
           )}
+        </Section>
+
+        <Section
+          title="What each plan unlocks"
+          description="Every feature with the API routes and the clinic app's screens and buttons it covers."
+          divider={false}
+        >
+          <PlanCoverage plans={plans.data ?? []} />
         </Section>
 
         <Section

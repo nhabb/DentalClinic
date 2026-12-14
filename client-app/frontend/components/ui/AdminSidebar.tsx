@@ -5,6 +5,8 @@ import { ClinicName } from "@/components/ui/ClinicName";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
+import { usePlans, planWithFeature } from "@/lib/usePlans";
+import { featureOfPermission } from "@/lib/plan";
 import { useClinicIdentity } from "@/lib/clinic";
 import { screenPermission } from "@/lib/adminAccess";
 import {
@@ -17,6 +19,7 @@ import {
   FaBars,
   FaEllipsisH,
   FaDoorOpen,
+  FaLock,
   FaPaperPlane } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/brand/BrandMark";
@@ -83,13 +86,28 @@ export default function AdminSidebar({
   const clinic = useClinicIdentity();
   const [moreOpen, setMoreOpen] = useState(false);
 
-  // Sections the role may not open are not listed (lib/adminAccess.ts).
-  const { can } = usePermissions();
-  const allowed = (href: string) => {
+  // Sections the role may not open are not listed (lib/adminAccess.ts). One
+  // only the clinic's plan leaves out is listed to its admin, locked, with the
+  // plan that has it: opening it says so and leads to Settings, Subscription.
+  const { can, lockedByPlan } = usePermissions();
+  // The price list is read only when something is shown locked: most staff never need it.
+  const anyLocked = navItems.some((i) => {
+    const needed = screenPermission(i.href);
+    return needed !== null && !can(needed) && lockedByPlan(needed);
+  });
+  const { plans } = usePlans(anyLocked);
+  const lockOf = (href: string): string | null | false => {
     const needed = screenPermission(href);
-    return !needed || can(needed);
+    if (!needed || can(needed) || !lockedByPlan(needed)) return false;
+    const feature = featureOfPermission(needed);
+    return (feature && planWithFeature(plans, feature)?.name) ?? null;
   };
-  const visibleNav = navItems.filter((i) => allowed(i.href));
+  const visibleNav = navItems
+    .filter((i) => {
+      const needed = screenPermission(i.href);
+      return !needed || can(needed) || lockedByPlan(needed);
+    })
+    .map((i) => ({ ...i, lock: lockOf(i.href) }));
 
   const badgeFor = (id: ActivePage) => {
     const n = badges?.[id];
@@ -147,9 +165,10 @@ export default function AdminSidebar({
 
         {/* Navigation */}
         <nav className="relative flex-1 space-y-px overflow-y-auto overflow-x-hidden p-3">
-          {visibleNav.map(({ id, href, icon: Icon, labelKey }) => {
+          {visibleNav.map(({ id, href, icon: Icon, labelKey, lock }) => {
             const isActive = activePage === id;
             const badge = badgeFor(id);
+            const locked = lock !== false;
             return (
               <Link
                 key={id}
@@ -159,6 +178,7 @@ export default function AdminSidebar({
                 className={cn(
                   "group flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
                   isActive ? "bg-brand-50 font-medium text-brand-700" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
+                  locked && !isActive && "text-ink-400",
                   !sidebarOpen && "justify-center py-2.5",
                 )}
               >
@@ -174,7 +194,13 @@ export default function AdminSidebar({
                 </span>
 
                 {sidebarOpen && <span className="min-w-0 flex-1 truncate">{t(labelKey)}</span>}
-                {sidebarOpen && badge && <span className={COUNT_CLASS}>{badge}</span>}
+                {sidebarOpen && locked && (
+                  <span className="flex shrink-0 items-center gap-1 text-xs text-ink-400" title={t("plan.notInPlan")}>
+                    <FaLock aria-hidden className="text-[10px]" />
+                    {lock}
+                  </span>
+                )}
+                {sidebarOpen && !locked && badge && <span className={COUNT_CLASS}>{badge}</span>}
               </Link>
             );
           })}
@@ -259,7 +285,7 @@ export default function AdminSidebar({
             <div aria-hidden className="mx-auto mb-2 h-1 w-10 rounded-full bg-ink-300" />
 
             <div className="space-y-px">
-              {sheetItems.map(({ id, href, icon: Icon, labelKey }) => {
+              {sheetItems.map(({ id, href, icon: Icon, labelKey, lock }) => {
                 const isActive = activePage === id;
                 const badge = badgeFor(id);
                 return (
@@ -276,7 +302,14 @@ export default function AdminSidebar({
                   >
                     <Icon aria-hidden className={cn("shrink-0 text-base", isActive ? "text-brand-600" : "text-ink-400")} />
                     <span className="min-w-0 flex-1 truncate">{t(labelKey)}</span>
-                    {badge && <span className={COUNT_CLASS}>{badge}</span>}
+                    {lock !== false ? (
+                      <span className="flex shrink-0 items-center gap-1 text-xs text-ink-400">
+                        <FaLock aria-hidden className="text-[10px]" />
+                        {lock}
+                      </span>
+                    ) : (
+                      badge && <span className={COUNT_CLASS}>{badge}</span>
+                    )}
                   </Link>
                 );
               })}

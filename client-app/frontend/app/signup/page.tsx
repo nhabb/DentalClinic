@@ -8,6 +8,10 @@ import { resendSignupEmail, signUpClinic, type ClinicSignup } from "@/lib/api/si
 import { AUTH_INPUT, AUTH_LABEL, AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthShell, AuthSubmit } from "@/components/auth/AuthShell";
 import { CodeStep } from "@/components/auth/CodeStep";
 import { ProductPreview } from "@/components/auth/ProductPreview";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { EmailMenu } from "@/components/ui/EmailMenu";
+import { CONTACT, whatsappHref } from "@/components/marketing/site";
+import { useSignupsOpen } from "@/lib/useSignupsOpen";
 
 const EMPTY: ClinicSignup = {
   clinic_name: "",
@@ -32,6 +36,9 @@ export default function SignupPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; signIn?: boolean } | null>(null);
   const [sent, setSent] = useState<{ email: string; emailed: boolean } | null>(null);
+  // Sign-ups are opened by a platform admin in the console; closed, the page offers a way to reach us.
+  const open = useSignupsOpen();
+  const [closedNow, setClosedNow] = useState(false);
 
   const set = <K extends keyof ClinicSignup>(key: K, value: ClinicSignup[K]) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -44,7 +51,8 @@ export default function SignupPage() {
       setSent({ email: answer.email, emailed: answer.emailed });
       window.scrollTo({ top: 0 });
     } catch (err) {
-      if (err instanceof ApiError && err.code === "email_taken") setError({ text: t("trial.emailTaken"), signIn: true });
+      if (err instanceof ApiError && err.code === "signup_closed") setClosedNow(true);
+      else if (err instanceof ApiError && err.code === "email_taken") setError({ text: t("trial.emailTaken"), signIn: true });
       else if (err instanceof ApiError && err.status === 429) setError({ text: t("auth.tooMany") });
       else if (err instanceof ApiError && err.status === 400) setError({ text: err.message });
       else setError({ text: t("trial.failed") });
@@ -63,6 +71,10 @@ export default function SignupPage() {
           onResend={() => resendSignupEmail(sent.email)}
           onBack={() => setSent(null)}
         />
+      ) : open === null ? (
+        <LoadingSpinner />
+      ) : open === false || closedNow ? (
+        <SignupsClosed />
       ) : (
         <>
           <h1 className={AUTH_TITLE}>{t("trial.title")}</h1>
@@ -221,5 +233,36 @@ export default function SignupPage() {
         </>
       )}
     </AuthShell>
+  );
+}
+
+/** While sign-ups are closed: why, and the way to reach us (WhatsApp when a number is set, else email). */
+function SignupsClosed() {
+  const { t } = useTranslation();
+  const whatsapp = whatsappHref(t("marketing.cta.whatsappMessage"));
+  const button =
+    "inline-flex h-11 items-center justify-center rounded-lg bg-ink-950 px-5 text-sm font-semibold text-white transition-colors hover:bg-ink-800";
+  return (
+    <>
+      <h1 className={AUTH_TITLE}>{t("trial.closedTitle")}</h1>
+      <p className={AUTH_SUBTITLE}>{t("trial.closedText")}</p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        {whatsapp ? (
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={button}>
+            {t("trial.closedContact")}
+          </a>
+        ) : (
+          <EmailMenu to={CONTACT.email} subject={t("marketing.cta.emailSubject")} className={button}>
+            {t("trial.closedContact")}
+          </EmailMenu>
+        )}
+      </div>
+      <p className="mt-8 text-sm text-ink-600">
+        {t("trial.haveAccount")}{" "}
+        <Link href="/login" className="font-semibold text-ink-950 underline underline-offset-4">
+          {t("login.signIn")}
+        </Link>
+      </p>
+    </>
   );
 }

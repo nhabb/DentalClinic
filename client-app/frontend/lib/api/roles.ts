@@ -15,7 +15,8 @@
 import { apiFetch } from "./client";
 import { fetchMe as fetchSharedMe } from "@/lib/permissions";
 
-export type Permission = { key: string; label: string };
+/** `feature`: the plan feature the permission belongs to (lib/plan.ts); null = in every plan. */
+export type Permission = { key: string; label: string; feature?: string | null };
 export type PermissionGroup = { key: string; label: string; permissions: Permission[] };
 
 export type Role = {

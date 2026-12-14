@@ -762,6 +762,32 @@
     "instruments": "Instruments"
   },
   "patients": {
+    "deletion": {
+      "title": "Supprimer {name} ?",
+      "checking": "Vérification de ce que ce patient possède…",
+      "blocked": "Ce patient a {invoices} facture(s) et {payments} paiement(s). Les écritures d’argent ne sont jamais supprimées, donc le patient non plus. Désactivez-le plutôt : son dossier reste et il ne peut plus se connecter.",
+      "deletes": "Supprimé définitivement",
+      "account": "Son compte et son dossier patient",
+      "appointments": "Rendez-vous : {n}",
+      "chart": "Entrées du plan dentaire : {n}",
+      "documents": "Documents : {n}",
+      "labCases": "Travaux de laboratoire : {n}",
+      "consultations": "Consultations de médecins extérieurs : {n}",
+      "quotes": "Devis : {n}",
+      "files": "Fichiers retirés du stockage (radios, scans, photo) : {n}",
+      "keeps": "Conservé",
+      "messages": "Rappels déjà envoyés : {n}, gardés dans le journal des messages, sans lien avec le patient",
+      "auditKept": "Une trace de cette suppression, avec votre nom et l’heure",
+      "password": "Votre mot de passe",
+      "passwordHint": "Supprimer un patient se signe avec votre propre mot de passe.",
+      "confirm": "Supprimer le patient",
+      "deleting": "Suppression…",
+      "deleted": "Patient supprimé.",
+      "bulkTitle": "Supprimer {n} patients ?",
+      "bulkText": "Leurs rendez-vous, plan dentaire, documents, travaux de laboratoire, consultations extérieures et devis sont supprimés définitivement, et leurs fichiers retirés du stockage. Les patients avec des factures ou des paiements sont conservés : désactivez-les plutôt.",
+      "failed": "Impossible de supprimer le patient."
+    },
+    "importLeftOut": "{n} lignes n’ont pas été importées.",
     "patientFile": "Dossier patient",
     "file": {
       "workPhone": "Téléphone professionnel",
@@ -1139,6 +1165,7 @@
       "bannerTrialLastDay": "Aujourd'hui est le dernier jour de votre essai gratuit.",
       "bannerTrialEnded": "Votre essai gratuit est terminé.",
       "bannerOverdue": "Votre abonnement Basmaflow est en retard.",
+      "bannerPauses": "Votre paiement Basmaflow est en retard. La clinique sera mise en pause le {date}.",
       "bannerAction": "Choisir une formule",
       "noteFree": "Votre cabinet utilise Basmaflow gratuitement. Il n’y a rien à payer.",
       "notCharged": "Non facturé"
@@ -1609,6 +1636,7 @@
       "pricing": "Tarifs"
     },
     "cta": {
+      "getStarted": "Commencer",
       "demo": "Réserver une démo",
       "demoWhatsapp": "Réserver une démo sur WhatsApp",
       "whatsappMessage": "Bonjour Basmaflow, je souhaite une démo pour ma clinique.",
@@ -1778,8 +1806,9 @@
       "eyebrow": "Sécurité et confidentialité"
     },
     "pricing": {
+      "subtitleClosed": "Choisissez la formule qui convient à votre clinique. Contactez-nous et nous la mettrons en place pour vous.",
       "title": "Des tarifs simples et clairs",
-      "subtitle": "Un seul produit, toutes les fonctionnalités. Choisissez à quelle fréquence vous payez.",
+      "subtitle": "Commencez par 14 jours de tout, gratuitement. Puis choisissez la formule qui convient à votre clinique.",
       "perMonth": "/ mois",
       "perYear": "/ an",
       "everyMonths": "tous les {n} mois",
@@ -1789,7 +1818,12 @@
       "included3": "Rappels WhatsApp et e-mail",
       "included4": "Rôles du personnel pour chaque site de votre cabinet",
       "included5": "Arabe, anglais et français, avec mise en place et assistance par notre équipe",
-      "footnote": "Paiement par virement, Whish, OMT ou espèces. Le paiement par carte en ligne arrive bientôt.",
+      "monthly": "Mensuel",
+      "yearly": "Annuel",
+      "yearlySave": "{n} mois offerts",
+      "billedYearly": "facturé {price} par an",
+      "everythingIn": "Tout ce qu’offre {plan}, plus :",
+      "footnote": "Prix en dollars US. Paiement par virement, Whish, OMT ou espèces. Le paiement par carte en ligne arrive bientôt.",
       "eyebrow": "Tarifs",
       "cta": "Commencer"
     },
@@ -1806,7 +1840,7 @@
       "q5": "Pouvons-nous reprendre nos dossiers patients existants ?",
       "a5": "Dites-nous ce que vous utilisez aujourd'hui et nous préparerons la migration avec vous.",
       "q6": "Combien ça coûte ?",
-      "a6": "Chaque clinique commence par 14 jours gratuits, avec toutes les fonctions et sans carte. Ensuite, vous choisissez la fréquence de paiement, par virement, Whish, OMT ou en espèces. Écrivez-nous pour connaître le prix pour votre clinique.",
+      "a6": "Chaque clinique commence par 14 jours gratuits, avec toutes les fonctions et sans carte. Ensuite, vous choisissez la formule qui convient à votre clinique, payée au mois ou à l'année par virement, Whish, OMT ou en espèces.",
       "eyebrow": "Questions"
     },
     "final": {
@@ -1944,6 +1978,9 @@
     "s5Body": "Pendant 30 jours après votre dernier jour payé, vous pouvez nous demander un export des données de votre cabinet. Elles sont ensuite supprimées comme décrit dans notre Politique de confidentialité."
   },
   "trial": {
+    "closedTitle": "Les inscriptions ouvrent bientôt",
+    "closedText": "Pour l’instant, nous ouvrons les cliniques une par une. Parlez-nous de votre clinique et nous ouvrirons votre Basmaflow pour vous.",
+    "closedContact": "Nous contacter",
     "title": "Commencez votre essai gratuit",
     "next": "Ensuite, nous vous envoyons par e-mail un code à 6 chiffres pour confirmer votre adresse.",
     "subtitle": "Le Basmaflow de votre cabinet, avec toutes les fonctionnalités, gratuit pendant 14 jours. Aucune carte requise.",
@@ -2001,5 +2038,65 @@
     "app": "Application mail de cet ordinateur",
     "copy": "Copier l’adresse",
     "copied": "Adresse copiée"
+  },
+  "plan": {
+    "notInPlan": "Pas dans votre formule",
+    "lockedTitle": "{feature} fait partie de la formule {plan}",
+    "lockedTitleAny": "{feature} n'est pas dans votre formule",
+    "seePlans": "Voir les formules",
+    "askUs": "Écrivez-nous",
+    "current": "Votre formule",
+    "choose": "Choisir {plan}",
+    "perMonth": "par mois",
+    "yearly": "ou {price} par an",
+    "patients": "Jusqu'à {n} patients",
+    "patientsUnlimited": "Patients illimités",
+    "staff": "{n} comptes équipe",
+    "staff1": "1 compte équipe",
+    "staffUnlimited": "Comptes équipe illimités",
+    "branches": "{n} sites",
+    "branches1": "1 site",
+    "branchesUnlimited": "Sites illimités",
+    "core": "Rendez-vous, patients, plan dentaire, documents, devis, factures et paiements",
+    "features": {
+      "expenses": "Dépenses",
+      "inventory": "Inventaire",
+      "lab": "Travaux de laboratoire",
+      "specialists": "Médecins extérieurs",
+      "rooms": "Tableau des salles",
+      "whatsapp": "Rappels WhatsApp et e-mail",
+      "agent": "Assistant IA"
+    },
+    "featureDesc": {
+      "expenses": "Notez ce que la clinique paie à ses fournisseurs, avec les factures récurrentes et un calendrier.",
+      "inventory": "Suivez votre stock et voyez ce qui va manquer.",
+      "lab": "Envoyez les travaux à vos laboratoires avec leurs fichiers et suivez-les jusqu'à la pose.",
+      "specialists": "Gardez les médecins à qui vous adressez des patients, et ceux qui vous en adressent.",
+      "rooms": "Suivez chaque patient de salle en salle dans la journée : en attente, en salle, terminé.",
+      "whatsapp": "Rappelez aux patients leurs rendez-vous, factures impayées et contrôles par WhatsApp et e-mail.",
+      "agent": "Posez vos questions sur la clinique en langage simple, avec la réponse tirée de vos propres données."
+    },
+    "usageTitle": "Ce que votre clinique utilise",
+    "usagePatients": "Patients",
+    "usageStaff": "Comptes équipe",
+    "usageBranches": "Sites",
+    "usageOf": "{used} sur {limit}",
+    "usageNoLimit": "{used}, sans limite",
+    "wantPlan": "Bonjour, nous souhaitons la formule {plan} pour notre clinique.",
+    "nearLimit": "Vous avez {used} patients sur {limit} avec la formule {plan}.",
+    "plansTitle": "Formules",
+    "trialEverything": "Votre essai comprend toutes les fonctions. Choisissez votre formule avant sa fin."
+  },
+  "paused": {
+    "titlePaused": "Le compte de cette clinique est en pause",
+    "titleTrial": "Votre essai gratuit est terminé",
+    "titleOverdue": "Votre paiement Basmaflow est en retard",
+    "titleCanceled": "Votre abonnement Basmaflow est terminé",
+    "safe": "Les données de votre clinique sont en sécurité. Choisissez une formule et payez pour reprendre là où vous en étiez.",
+    "since": "En pause depuis le {date}",
+    "staff": "Le compte de votre clinique est en pause. Demandez à l'administrateur de la clinique de choisir une formule.",
+    "patient": "Le compte en ligne de votre clinique est en pause. Veuillez contacter la clinique.",
+    "logout": "Se déconnecter",
+    "howToPay": "Comment payer"
   }
 }

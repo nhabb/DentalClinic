@@ -1,21 +1,15 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import type { HeaderAction } from "@/components/ui/HeaderSpeedDial";
+import type { HeaderAction } from "@/components/ui/HeaderMenuItems";
 import { useTranslation } from "@/lib/i18n";
 import type { ExportData, Row } from "@/components/ui/useImportExport";
 import { NotificationsBell } from "@/components/ui/NotificationsBell";
 import { ProfileMenu } from "@/components/ui/ProfileMenu";
 
 export type { HeaderAction };
-
-const HeaderSpeedDial = dynamic(() => import("@/components/ui/HeaderSpeedDial"), {
-  ssr: false,
-  loading: () => <div className="h-9 w-9 shrink-0 rounded-lg border border-ink-200" aria-hidden />,
-});
 
 interface AdminPageHeaderProps {
   title: string;
@@ -25,7 +19,7 @@ interface AdminPageHeaderProps {
   onImport?: (rows: Row[]) => void;
   onAdd?: () => void;
   addLabel?: string;
-  /** Page-specific actions, listed in the header's actions menu. */
+  /** Page-specific actions, listed first in the menu under the name and avatar. */
   actions?: HeaderAction[];
   /** Small marker before the title — a count, a status chip, a date range. */
   eyebrow?: ReactNode;
@@ -99,9 +93,9 @@ export function AdminPageHeader({
             </button>
           )}
           <NotificationsBell />
-          <HeaderSpeedDial actions={actions} data={data} filename={filename} onImport={onImport} />
           <span aria-hidden className="mx-0.5 hidden h-5 w-px shrink-0 bg-ink-200 sm:block" />
-          <ProfileMenu />
+          {/* One menu under the name: the page's actions, export / import, Go to, Language, Settings, the account. */}
+          <ProfileMenu actions={actions} data={data} filename={filename} onImport={onImport} />
         </div>
       </div>
       {below && <div className="px-4 pb-2.5 sm:px-6 lg:px-8">{below}</div>}

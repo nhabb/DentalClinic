@@ -16,6 +16,7 @@ export const ADMIN_SCREEN_PERMISSION: Readonly<Record<string, string>> = {
   "/admin/billing": "billing:read",
   "/admin/payments": "billing:read",
   "/admin/roles": "staff:read",
+  "/admin/settings/roles": "staff:read",
   "/admin/settings/subscription": "clinic:settings",
   "/admin/whatsapp": "whatsapp:read",
 };

@@ -5,6 +5,7 @@ import {
   SESSION_USER_HEADER,
   sessionUserId,
 } from "@/lib/auth/session-keys";
+import { PAUSED_PAGE } from "@/lib/plan";
 
 // The browser always calls the API on this site's own origin (/api/...): the
 // session lives in a first-party cookie, which the browser only sends there.
@@ -49,6 +50,20 @@ async function handleLostSession(path: string, res: Response): Promise<void> {
   window.location.href = `/login?reason=${reason}`;
 }
 
+/**
+ * A 403 saying the clinic is frozen (its trial ended or its Basmaflow
+ * payment is two weeks late): every screen would fail the same way, so the
+ * tab goes to the page that says why and how to continue.
+ */
+async function handleFrozenClinic(res: Response): Promise<void> {
+  if (res.status !== 403 || typeof window === "undefined") return;
+  if (window.location.pathname === PAUSED_PAGE) return;
+  try {
+    const body = await res.clone().json();
+    if (body?.code === "clinic_frozen") window.location.href = PAUSED_PAGE;
+  } catch {}
+}
+
 export async function apiFetch(
   path: string,
   options: RequestInit = {}
@@ -63,5 +78,6 @@ export async function apiFetch(
     },
   });
   await handleLostSession(path, res);
+  await handleFrozenClinic(res);
   return res;
 }

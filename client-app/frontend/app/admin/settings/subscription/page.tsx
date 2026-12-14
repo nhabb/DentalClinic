@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { FaWhatsapp } from "react-icons/fa";
+import { useEffect, useRef, useState } from "react";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { SettingsSection } from "@/components/settings/SettingsSection";
-import { CONTACT, whatsappHref } from "@/components/marketing/site";
-import { EmailMenu } from "@/components/ui/EmailMenu";
+import { PlanCards } from "@/components/plans/PlanCards";
+import { PayContact } from "@/components/plans/PayContact";
 import { useTranslation } from "@/lib/i18n";
 import { formatDateBeirut } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
@@ -14,9 +13,11 @@ import {
   fetchPublicPlans,
   fetchSubscription,
   type ClinicSubscription,
+  type ClinicUsage,
   type PublicPlan,
   type SubscriptionStatus,
 } from "@/lib/api/subscription";
+import type { ClinicAccess } from "@/lib/plan";
 
 const STATUS_TONE: Record<SubscriptionStatus, BadgeTone> = {
   free: "leaf",
@@ -28,9 +29,6 @@ const STATUS_TONE: Record<SubscriptionStatus, BadgeTone> = {
   canceled: "neutral",
   none: "neutral",
 };
-
-/** States where the plans on offer are shown, to choose one. */
-const SHOW_PLANS: SubscriptionStatus[] = ["trial", "trial_ended", "none", "canceled"];
 
 /** The note above everything, for the states that ask the clinic to act. */
 const STATUS_NOTE: Partial<Record<SubscriptionStatus, { key: string; className: string }>> = {
@@ -62,6 +60,13 @@ export default function SubscriptionSettings() {
   const [data, setData] = useState<ClinicSubscription | null>(null);
   const [plans, setPlans] = useState<PublicPlan[]>([]);
   const [error, setError] = useState("");
+  // The plan the clinic says it wants: the message to Basmaflow names it.
+  const [chosen, setChosen] = useState<PublicPlan | null>(null);
+  const payRef = useRef<HTMLElement>(null);
+  const choose = (plan: PublicPlan) => {
+    setChosen(plan);
+    payRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   useEffect(() => {
     fetchSubscription()
@@ -91,9 +96,6 @@ export default function SubscriptionSettings() {
     if (s.days_left === 0) return w("lastDayToday");
     return s.days_left === 1 ? w("oneDayLeft") : w("daysLeft").replace("{n}", String(s.days_left));
   };
-
-  const renewSubject = "Basmaflow subscription";
-  const whatsapp = whatsappHref(renewSubject);
 
   return (
     <SettingsSection title={w("title")} description={w("desc")}>
@@ -139,48 +141,23 @@ export default function SubscriptionSettings() {
             </div>
           </dl>
 
-          {SHOW_PLANS.includes(data.status) && plans.length > 0 && (
+          {data.access && data.usage && <Usage access={data.access} usage={data.usage} />}
+
+          {/* A free clinic has everything and pays nothing: no plans to choose, no instructions. */}
+          {data.status !== "free" && plans.length > 0 && (
             <section className="border-t border-ink-200 pt-5">
-              <h3 className="text-sm font-semibold text-ink-900">{w("plansTitle")}</h3>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {plans.map((plan) => (
-                  <li key={plan.id} className="rounded-lg border border-ink-200 p-4">
-                    <p className="text-sm font-semibold text-ink-900">{plan.name}</p>
-                    <p className="mt-1 text-base font-semibold tabular-nums text-ink-950">
-                      {money(plan.price, plan.currency)} <span className="text-sm font-normal text-ink-500">{interval(plan)}</span>
-                    </p>
-                    {plan.description && <p className="mt-1 text-xs text-ink-500">{plan.description}</p>}
-                  </li>
-                ))}
-              </ul>
+              <h3 className="text-sm font-semibold text-ink-900">{t("plan.plansTitle")}</h3>
+              {data.status === "trial" && <p className="mt-0.5 text-[13px] text-ink-500">{t("plan.trialEverything")}</p>}
+              <div className="mt-3">
+                <PlanCards plans={plans} currentId={data.plan?.id ?? null} onChoose={choose} />
+              </div>
             </section>
           )}
 
-          {/* A free clinic has nothing to pay, so no instructions for paying. */}
           {data.status !== "free" && (
-            <section className="border-t border-ink-200 pt-5">
-              <h3 className="text-sm font-semibold text-ink-900">{w("howToPay")}</h3>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-600">{data.how_to_pay ?? w("howToPayDefault")}</p>
-              {!data.card_payments && <p className="mt-2 text-xs text-ink-500">{w("cardSoon")}</p>}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <EmailMenu
-                  to={CONTACT.supportEmail}
-                  subject={renewSubject}
-                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
-                >
-                  {w("contact")}
-                </EmailMenu>
-                {whatsapp && (
-                  <a
-                    href={whatsapp}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex h-9 items-center gap-2 rounded-lg border border-ink-200 px-4 text-sm font-semibold text-ink-700 transition-colors hover:bg-ink-50"
-                  >
-                    <FaWhatsapp className="size-4 text-ink-500" /> WhatsApp
-                  </a>
-                )}
-              </div>
+            <section ref={payRef} className="scroll-mt-6 border-t border-ink-200 pt-5">
+              <h3 className="mb-2 text-sm font-semibold text-ink-900">{w("howToPay")}</h3>
+              <PayContact howToPay={data.how_to_pay} cardPayments={data.card_payments} plan={chosen} />
             </section>
           )}
 
@@ -221,5 +198,47 @@ export default function SubscriptionSettings() {
         </>
       )}
     </SettingsSection>
+  );
+}
+
+/**
+ * How much of the plan the clinic uses: patients, staff accounts, branches.
+ * A bar where the plan sets a limit, the plain count where it does not.
+ */
+function Usage({ access, usage }: { access: ClinicAccess; usage: ClinicUsage }) {
+  const { t } = useTranslation();
+  const rows: { label: string; used: number; limit: number | null }[] = [
+    { label: t("plan.usagePatients"), used: usage.patients, limit: access.max_patients },
+    { label: t("plan.usageStaff"), used: usage.staff, limit: access.max_staff },
+    { label: t("plan.usageBranches"), used: usage.branches, limit: access.max_branches },
+  ];
+  const n = (value: number) => value.toLocaleString("en-US");
+  return (
+    <section className="border-t border-ink-200 pt-5">
+      <h3 className="text-sm font-semibold text-ink-900">{t("plan.usageTitle")}</h3>
+      <dl className="mt-3 space-y-3">
+        {rows.map((row) => {
+          const share = row.limit ? Math.min(1, row.used / row.limit) : 0;
+          const tone = share >= 1 ? "bg-brick-500" : share >= 0.9 ? "bg-honey-500" : "bg-brand-500";
+          return (
+            <div key={row.label} className="grid grid-cols-[8.5rem_1fr] items-center gap-3 sm:grid-cols-[10rem_1fr_8rem]">
+              <dt className="text-sm text-ink-600">{row.label}</dt>
+              {row.limit !== null ? (
+                <div className="hidden h-2 overflow-hidden rounded-full bg-ink-100 sm:block" aria-hidden>
+                  <div className={"h-full rounded-full " + tone} style={{ width: share * 100 + "%" }} />
+                </div>
+              ) : (
+                <span className="hidden sm:block" />
+              )}
+              <dd className="text-sm tabular-nums text-ink-900 sm:text-end">
+                {row.limit !== null
+                  ? t("plan.usageOf").replace("{used}", n(row.used)).replace("{limit}", n(row.limit))
+                  : t("plan.usageNoLimit").replace("{used}", n(row.used))}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </section>
   );
 }

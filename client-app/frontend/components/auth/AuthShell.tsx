@@ -57,7 +57,8 @@ export function AuthShell({
   aside,
   children,
 }: {
-  width?: "sm" | "md";
+  /** sm: a sign-in form; md: a longer form; lg: room for plans side by side (the paused page). */
+  width?: "sm" | "md" | "lg";
   /** Shown beside the form on a wide screen (the clickable product preview). */
   aside?: ReactNode;
   children: ReactNode;
@@ -74,7 +75,7 @@ export function AuthShell({
 
       <main className="flex flex-1 justify-center gap-14 px-4 pb-10 pt-2 sm:items-center sm:pt-0">
         <div
-          className={`w-full ${width === "md" ? "max-w-lg" : "max-w-md"} shrink-0 rounded-xl border border-ink-200 bg-white px-5 py-8 sm:px-10 sm:py-10`}
+          className={`w-full ${width === "lg" ? "max-w-4xl" : width === "md" ? "max-w-lg" : "max-w-md"} shrink-0 rounded-xl border border-ink-200 bg-white px-5 py-8 sm:px-10 sm:py-10`}
         >
           {children}
         </div>

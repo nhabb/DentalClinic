@@ -5,7 +5,9 @@ import { FaLock } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { PermissionGroup, Role } from "@/lib/api/roles";
+import type { Permission, PermissionGroup, Role } from "@/lib/api/roles";
+import { usePermissions } from "@/lib/permissions";
+import { planIncludes } from "@/lib/plan";
 
 type Props = {
   role: Role;
@@ -39,6 +41,9 @@ export function PermissionMatrix({
   onDelete,
 }: Props) {
   const { t } = useTranslation();
+  const { user } = usePermissions();
+  // What the clinic's plan leaves out is shown, locked, and never selected.
+  const inPlan = (p: Permission) => !p.feature || planIncludes(user?.access, p.feature);
   const [selected, setSelected] = useState<string[]>(role.permissions);
 
   // Switching roles (or a save landing) resets the draft to what the server holds.
@@ -54,7 +59,7 @@ export function PermissionMatrix({
     );
 
   const setGroup = (group: PermissionGroup, on: boolean) => {
-    const keys = group.permissions.map((p) => p.key);
+    const keys = group.permissions.filter(inPlan).map((p) => p.key);
     setSelected((current) =>
       on ? Array.from(new Set([...current, ...keys])) : current.filter((k) => !keys.includes(k)),
     );
@@ -92,13 +97,13 @@ export function PermissionMatrix({
 
       <div className="flex-1 divide-y divide-ink-100 overflow-auto px-5">
         {catalog.map((group) => {
-          const keys = group.permissions.map((p) => p.key);
+          const keys = group.permissions.filter(inPlan).map((p) => p.key);
           const checked = keys.filter((k) => selected.includes(k)).length;
           return (
             <fieldset key={group.key} disabled={!editable} className="min-w-0 py-4">
               <legend className="flex w-full items-center justify-between gap-3 pb-2">
                 <span className="text-sm font-semibold text-ink-900">{group.label}</span>
-                {editable && (
+                {editable && keys.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setGroup(group, checked < keys.length)}
@@ -110,6 +115,23 @@ export function PermissionMatrix({
               </legend>
               <div className="grid gap-x-6 sm:grid-cols-2">
                 {group.permissions.map((permission) => {
+                  if (!inPlan(permission)) {
+                    return (
+                      <div
+                        key={permission.key}
+                        title={permission.key}
+                        className="-mx-2 flex items-start gap-3 rounded-md px-2 py-1.5 text-sm text-ink-400"
+                      >
+                        <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={false} disabled readOnly />
+                        <span className="min-w-0">
+                          {permission.label}
+                          <span className="ms-2 inline-flex items-center gap-1 text-xs">
+                            <FaLock aria-hidden className="text-[9px]" /> {t("plan.notInPlan")}
+                          </span>
+                        </span>
+                      </div>
+                    );
+                  }
                   const on = selected.includes(permission.key);
                   return (
                     // The API's code name (appointments:read) stays out of sight, as a tooltip for whoever needs it.

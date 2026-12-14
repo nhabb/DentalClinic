@@ -1,8 +1,9 @@
 "use client";
 
 // Clinic settings, one section at a time: the clinic (details, address and
-// hours, branches), its lists, its messaging channels, and ways into the
-// reminders and Roles & access pages. Opened from the profile menu.
+// hours, branches, subscription), its lists, its messaging channels, the
+// person's own look and language, and Roles & access. Opened from the menu
+// under the name. Reminders are not here: they are work, in the sidebar.
 //
 // Every section is shown to the staff who may see it and editable only with
 // the permission its API needs; the API refuses the rest anyway.

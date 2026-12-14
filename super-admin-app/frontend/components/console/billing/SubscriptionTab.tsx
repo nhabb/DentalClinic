@@ -10,7 +10,7 @@ import { ErrorNote } from "@/components/console/ErrorNote";
 import { Section } from "@/components/console/Section";
 import { useApi } from "@/lib/useApi";
 import { formatDate, formatMoney } from "@/lib/format";
-import { METHOD_LABEL, intervalLabel, type ClinicSubscription, type Plan, type SubscriptionPayment } from "@/lib/billing";
+import { METHOD_LABEL, accessLabel, intervalLabel, type ClinicSubscription, type Plan, type SubscriptionPayment } from "@/lib/billing";
 import { SubscriptionBadge } from "./SubscriptionBadge";
 import { RecordPaymentModal } from "./RecordPaymentModal";
 import { EditSubscriptionModal } from "./EditSubscriptionModal";
@@ -79,6 +79,29 @@ export function SubscriptionTab({ org }: { org: { id: string; name: string } }) 
               {s.status === "free" ? "Not charged" : s.paid_until ? formatDate(s.paid_until) : "—"}
             </dd>
           </div>
+          <div>
+            <dt className="text-[13px] text-ink-500">Access</dt>
+            <dd className={`mt-1 text-sm font-medium ${s.access.mode === "frozen" ? "text-brick-700" : "text-ink-900"}`}>
+              {accessLabel(s.access)}
+              {s.access.freezes_on && s.access.mode !== "frozen" && (
+                <span className="block text-xs font-normal text-ink-500">Freezes on {formatDate(s.access.freezes_on)} if unpaid</span>
+              )}
+            </dd>
+          </div>
+          {(
+            [
+              ["Patients", s.usage.patients, s.access.max_patients],
+              ["Staff accounts", s.usage.staff, s.access.max_staff],
+              ["Branches", s.usage.branches, s.access.max_branches],
+            ] as const
+          ).map(([label, used, limit]) => (
+            <div key={label}>
+              <dt className="text-[13px] text-ink-500">{label}</dt>
+              <dd className={`mt-1 text-sm tabular-nums ${limit !== null && used >= limit ? "font-medium text-brick-700" : "text-ink-900"}`}>
+                {limit === null ? `${used.toLocaleString("en-US")}, no limit` : `${used.toLocaleString("en-US")} of ${limit.toLocaleString("en-US")}`}
+              </dd>
+            </div>
+          ))}
         </dl>
         {s.note && (
           <p className="mt-5 text-sm text-ink-700">

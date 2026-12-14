@@ -762,6 +762,32 @@
     "instruments": "Instruments"
   },
   "patients": {
+    "deletion": {
+      "title": "Delete {name}?",
+      "checking": "Checking what this patient has…",
+      "blocked": "This patient has {invoices} invoice(s) and {payments} payment(s). Money records are never deleted, so the patient cannot be. Deactivate them instead: their file stays and they can no longer sign in.",
+      "deletes": "Deleted for good",
+      "account": "Their account and patient file",
+      "appointments": "Appointments: {n}",
+      "chart": "Dental Plan entries: {n}",
+      "documents": "Documents: {n}",
+      "labCases": "Lab cases: {n}",
+      "consultations": "Outside doctor consultations: {n}",
+      "quotes": "Quotes: {n}",
+      "files": "Files removed from storage (X-rays, scans, photo): {n}",
+      "keeps": "Kept",
+      "messages": "Reminders already sent to them: {n}, kept in the message log, no longer linked to the patient",
+      "auditKept": "A record of this deletion, with your name and the time",
+      "password": "Your password",
+      "passwordHint": "Deleting a patient is signed with your own password.",
+      "confirm": "Delete patient",
+      "deleting": "Deleting…",
+      "deleted": "Patient deleted.",
+      "bulkTitle": "Delete {n} patients?",
+      "bulkText": "Their appointments, Dental Plan, documents, lab cases, outside doctor consultations and quotes are deleted for good, and their files are removed from storage. Patients with invoices or payments are kept: deactivate them instead.",
+      "failed": "Could not delete the patient."
+    },
+    "importLeftOut": "{n} rows were left out.",
     "patientFile": "Patient file",
     "file": {
       "workPhone": "Work phone",
@@ -1139,6 +1165,7 @@
       "bannerTrialLastDay": "Today is the last day of your free trial.",
       "bannerTrialEnded": "Your free trial has ended.",
       "bannerOverdue": "Your Basmaflow subscription is overdue.",
+      "bannerPauses": "Your Basmaflow payment is late. The clinic pauses on {date}.",
       "bannerAction": "Choose a plan",
       "noteFree": "Your clinic uses Basmaflow free of charge. There is nothing to pay.",
       "notCharged": "Not charged"
@@ -1609,6 +1636,7 @@
       "pricing": "Pricing"
     },
     "cta": {
+      "getStarted": "Get started",
       "demo": "Book a demo",
       "demoWhatsapp": "Book a demo on WhatsApp",
       "whatsappMessage": "Hi Basmaflow, I'd like a demo for my clinic.",
@@ -1778,8 +1806,9 @@
       "eyebrow": "Security and privacy"
     },
     "pricing": {
+      "subtitleClosed": "Choose the plan that fits your clinic. Contact us and we will set it up for you.",
       "title": "Simple, clear pricing",
-      "subtitle": "One product with every feature. Choose how often you pay.",
+      "subtitle": "Start with 14 days of everything, free. Then choose the plan that fits your clinic.",
       "perMonth": "/ month",
       "perYear": "/ year",
       "everyMonths": "every {n} months",
@@ -1789,7 +1818,12 @@
       "included3": "WhatsApp and email reminders",
       "included4": "Staff roles for every branch of your clinic",
       "included5": "Arabic, English and French, with setup and support from our team",
-      "footnote": "Pay by bank transfer, Whish, OMT or cash. Card payment online is coming soon.",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "yearlySave": "{n} months free",
+      "billedYearly": "billed {price} a year",
+      "everythingIn": "Everything in {plan}, plus:",
+      "footnote": "Prices in US dollars. Pay by bank transfer, Whish, OMT or cash. Card payment online is coming soon.",
       "eyebrow": "Pricing",
       "cta": "Get started"
     },
@@ -1806,7 +1840,7 @@
       "q5": "Can we bring our existing patient records?",
       "a5": "Tell us what you use today and we will plan the move with you.",
       "q6": "How much does it cost?",
-      "a6": "Every clinic starts with 14 days free, with every feature and no card needed. After that you choose how often to pay, by bank transfer, Whish, OMT or cash. Send us a message for your clinic's price.",
+      "a6": "Every clinic starts with 14 days free, with every feature and no card needed. After that you choose the plan that fits your clinic, paid monthly or yearly by bank transfer, Whish, OMT or cash.",
       "eyebrow": "Questions"
     },
     "final": {
@@ -1944,6 +1978,9 @@
     "s5Body": "For 30 days after your last paid day, you can ask us for an export of your clinic's data. After that it is deleted as described in our Privacy Policy."
   },
   "trial": {
+    "closedTitle": "Sign-ups open soon",
+    "closedText": "We are setting clinics up one by one for now. Tell us about your clinic and we will open your Basmaflow for you.",
+    "closedContact": "Contact us",
     "title": "Start your free trial",
     "next": "Next, we email you a 6-digit code to confirm your address.",
     "subtitle": "Your clinic's own Basmaflow, with every feature, free for 14 days. No card needed.",
@@ -2001,5 +2038,65 @@
     "app": "Mail app on this computer",
     "copy": "Copy the address",
     "copied": "Address copied"
+  },
+  "plan": {
+    "notInPlan": "Not in your plan",
+    "lockedTitle": "{feature} is in the {plan} plan",
+    "lockedTitleAny": "{feature} is not in your plan",
+    "seePlans": "See plans",
+    "askUs": "Message us",
+    "current": "Your plan",
+    "choose": "Choose {plan}",
+    "perMonth": "a month",
+    "yearly": "or {price} a year",
+    "patients": "Up to {n} patients",
+    "patientsUnlimited": "Unlimited patients",
+    "staff": "{n} staff accounts",
+    "staff1": "1 staff account",
+    "staffUnlimited": "Unlimited staff accounts",
+    "branches": "{n} branches",
+    "branches1": "1 branch",
+    "branchesUnlimited": "Unlimited branches",
+    "core": "Appointments, patients, Dental Plan, documents, quotes, invoices and payments",
+    "features": {
+      "expenses": "Expenses",
+      "inventory": "Inventory",
+      "lab": "Lab cases",
+      "specialists": "Outside doctors",
+      "rooms": "Rooms board",
+      "whatsapp": "WhatsApp and email reminders",
+      "agent": "AI assistant"
+    },
+    "featureDesc": {
+      "expenses": "Record what the clinic pays its suppliers, with repeating bills and a calendar.",
+      "inventory": "Keep stock counts and see what is running low.",
+      "lab": "Send cases to your labs with their files and follow them until they are fitted.",
+      "specialists": "Keep the outside doctors you refer patients to, and those who refer patients to you.",
+      "rooms": "Follow each patient room by room through the day: waiting, in a room, done.",
+      "whatsapp": "Remind patients of appointments, unpaid invoices and check-ups by WhatsApp and email.",
+      "agent": "Ask about your clinic in plain words and get the answer from your own data."
+    },
+    "usageTitle": "What your clinic uses",
+    "usagePatients": "Patients",
+    "usageStaff": "Staff accounts",
+    "usageBranches": "Branches",
+    "usageOf": "{used} of {limit}",
+    "usageNoLimit": "{used}, no limit",
+    "wantPlan": "Hello, we would like the {plan} plan for our clinic.",
+    "nearLimit": "You have {used} of {limit} patients on the {plan} plan.",
+    "plansTitle": "Plans",
+    "trialEverything": "Your trial has every feature. Choose the plan you want before it ends."
+  },
+  "paused": {
+    "titlePaused": "This clinic's account is paused",
+    "titleTrial": "Your free trial has ended",
+    "titleOverdue": "Your Basmaflow payment is late",
+    "titleCanceled": "Your Basmaflow subscription has ended",
+    "safe": "Your clinic's data is safe and waiting. Choose a plan and pay to pick up where you left off.",
+    "since": "Paused since {date}",
+    "staff": "Your clinic's account is paused. Ask your clinic's administrator to choose a plan.",
+    "patient": "Your clinic's online account is paused. Please contact the clinic.",
+    "logout": "Log out",
+    "howToPay": "How to pay"
   }
 }
