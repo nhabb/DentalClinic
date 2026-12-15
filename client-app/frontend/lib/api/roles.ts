@@ -7,7 +7,7 @@
 //   PATCH  /api/roles/:key           → Role                (rename / replace permissions)
 //   DELETE /api/roles/:key           → { message }        (custom role nobody holds)
 //   GET    /api/users                → StaffMember[] (+ patients, filtered out here)
-//   PATCH  /api/users/:id/assignment → StaffMember         ({ role })
+//   PATCH  /api/users/:id/assignment → StaffMember         ({ role } or { is_active })
 //   POST   /api/users/staff          → StaffCreated        (account + set-password invite)
 //   POST   /api/users/:id/password-setup → StaffInvite     (a fresh set-password link)
 //   POST   /api/users/:id/unlock-login → { message }      (sign-in locked by wrong passwords)
@@ -89,6 +89,10 @@ export async function fetchStaff(): Promise<StaffMember[]> {
 
 export const assignStaffRole = (userId: string, role: string) =>
   request<StaffMember>(`/api/users/${userId}/assignment`, json("PATCH", { role }));
+
+/** Switch a staff account off (it cannot sign in; everything it did stays) or back on. */
+export const setStaffActive = (userId: string, isActive: boolean) =>
+  request<StaffMember>(`/api/users/${userId}/assignment`, json("PATCH", { is_active: isActive }));
 
 export type StaffInput = {
   first_name: string;

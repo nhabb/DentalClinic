@@ -1476,6 +1476,12 @@
     "s10Body": "We will post any change to this policy on this page with a new date, and tell clinics directly about changes that matter."
   },
   "roles": {
+    "deactivate": "Deactivate",
+    "reactivate": "Reactivate",
+    "deactivateTitle": "Deactivate {name}?",
+    "deactivateBody": "They can no longer sign in, and are signed out within a minute. Everything they did stays, under their name: appointments, Dental Plan work, invoices and payments. You can reactivate them at any time.",
+    "deactivated": "{name} can no longer sign in. Everything they did stays.",
+    "reactivated": "{name} can sign in again.",
     "title": "Roles & permissions",
     "subtitle": "Decide what each role may do in the clinic",
     "tabRoles": "Roles",

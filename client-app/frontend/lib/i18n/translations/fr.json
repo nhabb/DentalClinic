@@ -1476,6 +1476,12 @@
     "s10Body": "Toute modification de cette politique sera publiée sur cette page avec une nouvelle date, et les cabinets seront prévenus directement des changements importants."
   },
   "roles": {
+    "deactivate": "Désactiver",
+    "reactivate": "Réactiver",
+    "deactivateTitle": "Désactiver {name} ?",
+    "deactivateBody": "Cette personne ne peut plus se connecter et sera déconnectée d’ici une minute. Tout ce qu’elle a fait reste, à son nom : rendez-vous, travaux du plan dentaire, factures et paiements. Vous pouvez la réactiver à tout moment.",
+    "deactivated": "{name} ne peut plus se connecter. Tout ce qu’elle a fait reste.",
+    "reactivated": "{name} peut de nouveau se connecter.",
     "title": "Rôles et permissions",
     "subtitle": "Décidez ce que chaque rôle peut faire dans la clinique",
     "tabRoles": "Rôles",

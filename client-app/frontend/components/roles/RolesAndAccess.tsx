@@ -14,6 +14,7 @@ import { Plus } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Tabs } from "@/components/ui/Tabs";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { SettingsSection } from "@/components/settings/SettingsSection";
@@ -24,6 +25,7 @@ import {
   createStaff,
   deleteRole,
   issueSetupLink,
+  setStaffActive,
   unlockLogin,
   fetchMe,
   fetchPermissionCatalog,
@@ -62,6 +64,8 @@ export function RolesAndAccess() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  /** The member about to be switched off, asked to confirm first. */
+  const [deactivating, setDeactivating] = useState<StaffMember | null>(null);
   const [form, setForm] = useState<{ open: boolean; role: Role | null }>({ open: false, role: null });
   const [addStaffOpen, setAddStaffOpen] = useState(false);
   const [sentLink, setSentLink] = useState<{ member: StaffMember; invite: StaffInvite } | null>(null);
@@ -208,6 +212,27 @@ export function RolesAndAccess() {
     }
   };
 
+  /**
+   * Switch an account off or back on. Off, it cannot sign in (its sessions
+   * stop within a minute) and everything it did stays, under its name:
+   * appointments, Dental Plan work, invoices, payments. On again counts
+   * against the plan's staff accounts.
+   */
+  const setActive = async (member: StaffMember, active: boolean) => {
+    setBusyUserId(member.id);
+    try {
+      const updated = await setStaffActive(member.id, active);
+      setStaff((prev) => prev.map((m) => (m.id === member.id ? { ...m, is_active: updated.is_active } : m)));
+      const name = `${member.first_name} ${member.last_name}`.trim();
+      toast.success((active ? t("roles.reactivated") : t("roles.deactivated")).replace("{name}", name));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusyUserId(null);
+      setDeactivating(null);
+    }
+  };
+
   const selectedRole = roles.find((r) => r.key === selectedKey) ?? null;
   const tabs = [
     { id: "roles" as const, label: t("roles.tabRoles") },
@@ -273,6 +298,7 @@ export function RolesAndAccess() {
                   onAssign={assignRole}
                   onSendLink={sendLink}
                   onUnlock={unlock}
+                  onSetActive={(member, active) => (active ? void setActive(member, true) : setDeactivating(member))}
                 />
               </Card>
             </div>
@@ -303,6 +329,34 @@ export function RolesAndAccess() {
         onClose={() => setForm({ open: false, role: null })}
         onSubmit={submitRoleForm}
       />
+
+      {deactivating && (
+        <Modal
+          isOpen
+          onClose={() => setDeactivating(null)}
+          title={t("roles.deactivateTitle").replace(
+            "{name}",
+            `${deactivating.first_name} ${deactivating.last_name}`.trim(),
+          )}
+          maxWidth="max-w-md"
+          footer={
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setDeactivating(null)}>
+                {t("common.cancel")}
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={busyUserId === deactivating.id}
+                onClick={() => void setActive(deactivating, false)}
+              >
+                {t("roles.deactivate")}
+              </Button>
+            </div>
+          }
+        >
+          <p className="text-sm text-ink-700">{t("roles.deactivateBody")}</p>
+        </Modal>
+      )}
     </SettingsSection>
   );
 }

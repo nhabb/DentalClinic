@@ -23,10 +23,12 @@ type Props = {
   onSendLink: (user: StaffMember) => void;
   /** Let a member locked by wrong passwords sign in again (needs staff:edit). */
   onUnlock: (user: StaffMember) => void;
+  /** Switch a member's account off or back on (needs staff:edit). */
+  onSetActive: (user: StaffMember, active: boolean) => void;
 };
 
 /** Every staff account with its role, and a selector to move it to another role. */
-export function StaffRolesTable({ staff, roles, canAssign, canSendLink, selfId, busyUserId, onAssign, onSendLink, onUnlock }: Props) {
+export function StaffRolesTable({ staff, roles, canAssign, canSendLink, selfId, busyUserId, onAssign, onSendLink, onUnlock, onSetActive }: Props) {
   const { t } = useTranslation();
   const assignable = roles.filter((r) => r.key !== PATIENT_ROLE_KEY);
   const roleName = (key: string) => roles.find((r) => r.key === key)?.name ?? key;
@@ -111,6 +113,16 @@ export function StaffRolesTable({ staff, roles, canAssign, canSendLink, selfId, 
                         title={t("roles.sendLinkHint")}
                       >
                         {t("roles.sendLink")}
+                      </Button>
+                    )}
+                    {editable && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={busyUserId === member.id}
+                        onClick={() => onSetActive(member, !member.is_active)}
+                      >
+                        {member.is_active ? t("roles.deactivate") : t("roles.reactivate")}
                       </Button>
                     )}
                   </td>
