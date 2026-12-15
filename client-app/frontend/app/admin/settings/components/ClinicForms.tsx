@@ -16,6 +16,7 @@ import {
   type ClinicProfile,
   type Organization,
 } from "@/lib/api/settings";
+import { PhoneField } from "@/components/ui/PhoneField";
 
 const textareaClass = inputClass.replace("h-11", "min-h-24 py-2.5");
 
@@ -100,7 +101,7 @@ export function ClinicDetailsForm({
               <input className={inputClass} type="email" value={form.email} onChange={set("email")} maxLength={255} />
             </FormField>
             <FormField label={t("settings.phone")}>
-              <input className={inputClass} type="tel" value={form.phone} onChange={set("phone")} maxLength={30} />
+              <PhoneField value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} />
             </FormField>
             <FormField label={t("settings.website")} className="sm:col-span-2">
               <input className={inputClass} value={form.website_url} onChange={set("website_url")} maxLength={500} />

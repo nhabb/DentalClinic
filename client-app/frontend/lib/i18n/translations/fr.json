@@ -2138,5 +2138,13 @@
     "patient": "Le compte en ligne de votre clinique est en pause. Veuillez contacter la clinique.",
     "logout": "Se déconnecter",
     "howToPay": "Comment payer"
+  },
+  "phone": {
+    "country": "Pays",
+    "chooseCountry": "Choisir un pays",
+    "searchCountry": "Rechercher un pays ou un indicatif",
+    "searchCountryName": "Rechercher un pays",
+    "noCountry": "Aucun pays trouvé",
+    "keptAsTyped": "Gardé tel qu’il a été saisi. Choisissez un pays pour le remplacer."
   }
 }

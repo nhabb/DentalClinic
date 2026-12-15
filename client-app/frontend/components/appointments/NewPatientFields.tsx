@@ -5,6 +5,8 @@ import { FaUserPlus } from "react-icons/fa";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { useDebounced } from "@/lib/api/paged";
 import { searchPatients, type PatientOption } from "@/lib/api/appointments";
+import { PhoneField } from "@/components/ui/PhoneField";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 
 /** Someone new, as typed: enough to book them, nothing more. */
 export interface NewPatientDraft {
@@ -61,7 +63,9 @@ export function NewPatientFields({
       return;
     }
     let alive = true;
-    searchPatients(phone)
+    // The number within its country ("70123456"): numbers saved before the
+    // country picker have no dialling code, and the search matches either.
+    searchPatients(parsePhoneNumberFromString(phone)?.nationalNumber ?? digits)
       .then((found) => alive && setSame(found.filter((p) => digitsOf(p.phone).endsWith(digits.slice(-6)))))
       .catch(() => alive && setSame([]));
     return () => {
@@ -99,15 +103,7 @@ export function NewPatientFields({
         </FormField>
       </div>
       <FormField label="Phone" required>
-        <input
-          type="tel"
-          dir="ltr"
-          value={value.phone}
-          maxLength={30}
-          placeholder="+961 70 000 000"
-          onChange={(e) => onChange({ ...value, phone: e.target.value })}
-          className={inputClass}
-        />
+        <PhoneField value={value.phone} onChange={(v) => onChange({ ...value, phone: v })} />
       </FormField>
       {same.length > 0 && (
         <div className="rounded-lg bg-honey-50 px-3 py-2 text-xs text-honey-800">

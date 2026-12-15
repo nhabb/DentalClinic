@@ -76,6 +76,8 @@ import { fetchAllPatients } from "@/lib/api/patients";
 import { AddAppointmentModal } from "@/components/patients/AddAppointmentModal";
 import { DeletePatientModal, DeletePatientsModal } from "@/components/patients/DeletePatientModal";
 import { SectionMenu, type MenuItem } from "@/components/ui/SectionMenu";
+import { PhoneField } from "@/components/ui/PhoneField";
+import { CountryNameField } from "@/components/ui/CountryNameField";
 
 type FileSection = "info" | "appointments" | "treatments" | "chart" | "documents";
 
@@ -221,13 +223,18 @@ function TextField({
   return (
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
-      />
+      {type === "tel" ? (
+        // A phone number with its country (flag and dialling code).
+        <PhoneField value={value} onChange={onChange} />
+      ) : (
+        <input
+          type={type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
+        />
+      )}
     </div>
   );
 }
@@ -2903,12 +2910,7 @@ export default function PatientsPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t("patients.phone")}</label>
-                  <input
-                    type="tel"
-                    value={newPatient.phone}
-                    onChange={(e) => setNewPatient((f) => ({ ...f, phone: e.target.value }))}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
-                  />
+                  <PhoneField value={newPatient.phone} onChange={(v) => setNewPatient((f) => ({ ...f, phone: v }))} />
                 </div>
               </div>
               <p className="text-xs text-gray-500 -mt-2">{t("patients.emailOrPhoneHint")}</p>
@@ -3075,12 +3077,10 @@ export default function PatientsPage() {
                     value={newPatient.nationalId}
                     onChange={(v) => setNewPatient((f) => ({ ...f, nationalId: v }))}
                   />
-                  <TextField
-                    label="Nationality"
-                    value={newPatient.nationality}
-                    onChange={(v) => setNewPatient((f) => ({ ...f, nationality: v }))}
-                    placeholder="e.g. Lebanese"
-                  />
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Nationality</label>
+                    <CountryNameField value={newPatient.nationality} onChange={(v) => setNewPatient((f) => ({ ...f, nationality: v }))} />
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -3163,12 +3163,7 @@ export default function PatientsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                  <input
-                    type="tel"
-                    value={editPatientForm.phone}
-                    onChange={(e) => setEditPatientForm((f) => ({ ...f, phone: e.target.value }))}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
-                  />
+                  <PhoneField value={editPatientForm.phone} onChange={(v) => setEditPatientForm((f) => ({ ...f, phone: v }))} />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t("patients.dateOfBirth")}</label>
@@ -3309,12 +3304,10 @@ export default function PatientsPage() {
                     value={editPatientForm.nationalId}
                     onChange={(v) => setEditPatientForm((f) => ({ ...f, nationalId: v }))}
                   />
-                  <TextField
-                    label="Nationality"
-                    value={editPatientForm.nationality}
-                    onChange={(v) => setEditPatientForm((f) => ({ ...f, nationality: v }))}
-                    placeholder="e.g. Lebanese"
-                  />
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Nationality</label>
+                    <CountryNameField value={editPatientForm.nationality} onChange={(v) => setEditPatientForm((f) => ({ ...f, nationality: v }))} />
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>

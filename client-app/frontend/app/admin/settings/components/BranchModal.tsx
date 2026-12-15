@@ -7,6 +7,7 @@ import { FormField, inputClass } from "@/components/ui/FormField";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n";
 import { createBranch, orNull, updateBranch, type Branch, type BranchInput } from "@/lib/api/settings";
+import { PhoneField } from "@/components/ui/PhoneField";
 
 const FIELDS = ["name", "code", "address", "city", "governate", "phone", "email", "opening_hours"] as const;
 type Field = (typeof FIELDS)[number];
@@ -85,7 +86,7 @@ export function BranchModal({
           <input className={inputClass} value={form.governate} onChange={set("governate")} maxLength={100} />
         </FormField>
         <FormField label={t("settings.phone")}>
-          <input className={inputClass} type="tel" value={form.phone} onChange={set("phone")} maxLength={30} />
+          <PhoneField value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} />
         </FormField>
         <FormField label={t("settings.email")}>
           <input className={inputClass} type="email" value={form.email} onChange={set("email")} maxLength={255} />

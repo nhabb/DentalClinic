@@ -2138,5 +2138,13 @@
     "patient": "Your clinic's online account is paused. Please contact the clinic.",
     "logout": "Log out",
     "howToPay": "How to pay"
+  },
+  "phone": {
+    "country": "Country",
+    "chooseCountry": "Choose a country",
+    "searchCountry": "Search a country or a code",
+    "searchCountryName": "Search a country",
+    "noCountry": "No country found",
+    "keptAsTyped": "Kept as it was typed. Choose a country to replace it."
   }
 }

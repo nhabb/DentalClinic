@@ -13,6 +13,7 @@ import { FormField } from "@/components/ui/FormField";
 import { ApiError, post } from "@/lib/api";
 import { slugify } from "@/lib/format";
 import type { OnboardResult } from "@/lib/types";
+import { PhoneField } from "@/components/ui/PhoneField";
 
 interface FormState {
   name: string;
@@ -183,7 +184,7 @@ export default function OnboardClinicPage() {
                 <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="contact@clinic.com" />
               </FormField>
               <FormField label="Phone">
-                <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+961 1 234 567" />
+                <PhoneField value={form.phone} onChange={(v) => set("phone", v)} />
               </FormField>
               <div className="grid grid-cols-2 gap-4">
                 <FormField label="Currency">

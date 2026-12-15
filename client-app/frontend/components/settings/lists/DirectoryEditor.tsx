@@ -10,6 +10,7 @@ import { inputClass } from "@/components/ui/FormField";
 import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
 import { HIDDEN_WORD } from "./lists-words";
+import { PhoneField } from "@/components/ui/PhoneField";
 
 const field = cn(inputClass, "h-9 rounded-lg px-2.5 text-sm");
 
@@ -17,7 +18,8 @@ const field = cn(inputClass, "h-9 rounded-lg px-2.5 text-sm");
 export interface DirectoryField {
   key: string;
   label: string;
-  type?: "text" | "number";
+  /** "phone": a number with its country (flag and dialling code). */
+  type?: "text" | "number" | "phone";
   required?: boolean;
   placeholder?: string;
 }
@@ -296,10 +298,16 @@ function RowForm({
       {fields.map((f) => (
         <label
           key={f.key}
-          className={cn("text-xs text-ink-600", f.type === "number" ? "w-28" : "min-w-[150px] flex-1")}
+          className={cn(
+            "text-xs text-ink-600",
+            f.type === "number" ? "w-28" : f.type === "phone" ? "min-w-[230px] flex-1" : "min-w-[150px] flex-1",
+          )}
         >
           {f.label}
           {f.required && <span className="text-brick-500"> *</span>}
+          {f.type === "phone" ? (
+            <PhoneField size="sm" value={values[f.key] ?? ""} onChange={(v) => setValues((s) => ({ ...s, [f.key]: v }))} />
+          ) : (
           <input
             className={field}
             type={f.type === "number" ? "number" : "text"}
@@ -309,6 +317,7 @@ function RowForm({
             maxLength={255}
             onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
           />
+          )}
         </label>
       ))}
       <Button type="submit" size="sm" className="h-9" disabled={busy}>

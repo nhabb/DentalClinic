@@ -78,7 +78,7 @@ export default function ListsPage() {
                   {
                     key: "phone",
                     label: "Phone / WhatsApp",
-                    placeholder: "+961 1 234 567",
+                    type: "phone",
                   },
                   { key: "email", label: "Email", placeholder: "cases@dentalartlab.com" },
                   {
@@ -129,7 +129,7 @@ export default function ListsPage() {
                   required: true,
                   placeholder: "Oral surgeon",
                 },
-                { key: "phone", label: "Phone", placeholder: "+961 3 123 456" },
+                { key: "phone", label: "Phone", type: "phone" },
                 {
                   key: "clinic_name",
                   label: "Their clinic",

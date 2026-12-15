@@ -370,17 +370,6 @@ export const CONNECTION_ERROR_TEXT: Record<string, string> = {
   whatsapp_not_enabled: "WhatsApp is not enabled on this server yet (no sealing key). Ask whoever runs the server to set WHATSAPP_TOKEN_KEY.",
 };
 
-export const COUNTRY_CODES: { code: string; label: string }[] = [
-  { code: "961", label: "Lebanon (+961)" },
-  { code: "971", label: "United Arab Emirates (+971)" },
-  { code: "966", label: "Saudi Arabia (+966)" },
-  { code: "962", label: "Jordan (+962)" },
-  { code: "20", label: "Egypt (+20)" },
-  { code: "974", label: "Qatar (+974)" },
-  { code: "965", label: "Kuwait (+965)" },
-  { code: "33", label: "France (+33)" },
-  { code: "1", label: "United States / Canada (+1)" },
-];
 
 export const KIND_OF_RULE: Record<MessageKind, TemplateKind> = {
   custom: "custom",

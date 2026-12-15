@@ -29,6 +29,7 @@ import { ApiError, patch, post } from "@/lib/api";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Branch, OrganizationDetail } from "@/lib/types";
+import { PhoneField } from "@/components/ui/PhoneField";
 
 type Tab = "overview" | "branches" | "accounts" | "roles" | "subscription" | "settings";
 const TABS: Tab[] = ["overview", "branches", "accounts", "roles", "subscription", "settings"];
@@ -426,7 +427,7 @@ function BranchModal({
           <Input value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Al Bass Street, Tyre" />
         </FormField>
         <FormField label="Phone">
-          <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+961 7 123 456" />
+          <PhoneField value={form.phone} onChange={(v) => set("phone", v)} />
         </FormField>
         <FormField label="Opening hours">
           <Input value={form.opening_hours} onChange={(e) => set("opening_hours", e.target.value)} placeholder="Mon-Sat 9:00-17:00" />
@@ -505,7 +506,7 @@ function SettingsTab({ org, onChanged }: { org: OrganizationDetail; onChanged: (
           <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
         </FormField>
         <FormField label="Phone">
-          <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+          <PhoneField value={form.phone} onChange={(v) => set("phone", v)} />
         </FormField>
         <FormField label="Timezone">
           <Input value={form.timezone} onChange={(e) => set("timezone", e.target.value)} />

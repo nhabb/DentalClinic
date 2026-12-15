@@ -7,6 +7,7 @@ import { FormField, inputClass } from "@/components/ui/FormField";
 import { useTranslation } from "@/lib/i18n";
 import { PATIENT_ROLE_KEY, type Role, type StaffCreated, type StaffInput } from "@/lib/api/roles";
 import { InviteLinkModal } from "./InviteLinkModal";
+import { PhoneField } from "@/components/ui/PhoneField";
 
 type Props = {
   isOpen: boolean;
@@ -116,7 +117,7 @@ export function AddStaffModal({ isOpen, roles, saving, onClose, onSubmit }: Prop
           <input type="email" className={inputClass} required value={form.email} onChange={field("email")} />
         </FormField>
         <FormField label={t("roles.phone")}>
-          <input type="tel" className={inputClass} value={form.phone ?? ""} onChange={field("phone")} />
+          <PhoneField value={form.phone ?? ""} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} />
         </FormField>
         <FormField label={t("roles.role")} required className="sm:col-span-2" hint={t("roles.roleHint")}>
           <select className={inputClass} value={form.role} onChange={field("role")}>

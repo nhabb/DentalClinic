@@ -12,6 +12,7 @@ import { FormField, inputClass } from "@/components/ui/FormField";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import LanguageSwitcher from "@/components/ui/LanguageSwitcher";
 import { useTranslation } from "@/lib/i18n";
+import { PhoneField } from "@/components/ui/PhoneField";
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -186,7 +187,7 @@ export default function CompleteProfilePage() {
                 <input name="last_name" value={form.last_name} onChange={handleChange} required className={inputClass} autoComplete="family-name" />
               </FormField>
               <FormField label={w("phone")} required>
-                <input name="phone" type="tel" value={form.phone} onChange={handleChange} required className={inputClass} placeholder="+961 71 000 000" dir="ltr" autoComplete="tel" />
+                <PhoneField value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} required />
               </FormField>
               <FormField label={w("dob")} required>
                 <input name="date_of_birth" type="date" value={form.date_of_birth} onChange={handleChange} required className={inputClass} />
@@ -227,7 +228,7 @@ export default function CompleteProfilePage() {
                 <input name="emergency_contact_name" value={form.emergency_contact_name} onChange={handleChange} className={inputClass} />
               </FormField>
               <FormField label={w("contactPhone")}>
-                <input name="emergency_contact_phone" type="tel" value={form.emergency_contact_phone} onChange={handleChange} className={inputClass} placeholder="+961 70 000 000" dir="ltr" />
+                <PhoneField value={form.emergency_contact_phone} onChange={(v) => setForm((f) => ({ ...f, emergency_contact_phone: v }))} />
               </FormField>
             </div>
           </Section>

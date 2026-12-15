@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/Modal";
 import { ApiError, patch } from "@/lib/api";
 import type { Account, Branch, Role } from "@/lib/types";
+import { PhoneField } from "@/components/ui/PhoneField";
 
 /** Edit one account: contact details for everyone; role, branch and restriction for staff. */
 export function AccountModal({
@@ -124,7 +125,7 @@ export function AccountModal({
           />
         </FormField>
         <FormField label="Phone">
-          <Input value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+          <PhoneField value={form.phone} onChange={(v) => set("phone", v)} />
         </FormField>
 
         {!isPatient && (

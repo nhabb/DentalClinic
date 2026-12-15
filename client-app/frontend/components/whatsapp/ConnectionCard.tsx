@@ -16,8 +16,11 @@ import {
   type MessageLanguage,
   type WhatsAppConnection,
 } from "@/lib/api/whatsapp";
-import { cleanPasted, CONNECTION_ERROR_TEXT, COUNTRY_CODES } from "./whatsapp-words";
+import { cleanPasted, CONNECTION_ERROR_TEXT } from "./whatsapp-words";
 import { DeliveryReceipts, GoodToKnow, NumberInApp, WhereToFind } from "./MetaHelp";
+import { getCountryCallingCode } from "libphonenumber-js";
+import { CountryPicker } from "@/components/ui/CountryPicker";
+import { countryOfDial, PhoneField } from "@/components/ui/PhoneField";
 
 /*
  * The clinic's number. Not connected: a guided form with the values Meta
@@ -176,14 +179,12 @@ function ConnectForm({
             <input type="password" autoComplete="off" dir="ltr" value={secret} onChange={(e) => setSecret(cleanPasted(e.target.value))} className={`${inputClass} font-mono text-xs`} placeholder={connection.has_app_secret ? "Saved and hidden" : ""} />
           </FormField>
           <FormField label="Country code for numbers saved without one" hint="A patient saved as 03 123 456 is sent to +961 3 123 456.">
-            <select value={countryCode} onChange={(e) => setCountryCode(e.target.value)} className={inputClass}>
-              {COUNTRY_CODES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
-              {!COUNTRY_CODES.some((c) => c.code === countryCode) && <option value={countryCode}>+{countryCode}</option>}
-            </select>
+            <CountryPicker
+              value={countryOfDial(countryCode)}
+              onChange={(c) => setCountryCode(getCountryCallingCode(c))}
+              show="both"
+              label="Country code"
+            />
           </FormField>
           <FormField label="Language for doctors' messages" hint="Also used for patients whose file has no language.">
             <select value={language} onChange={(e) => setLanguage(e.target.value as MessageLanguage)} className={inputClass}>
@@ -330,7 +331,7 @@ function ConnectedPanel({
           </div>
           <div className="flex flex-wrap items-end gap-2">
             <FormField label="To" className="min-w-0 flex-1 sm:max-w-xs">
-              <input dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} className={inputClass} placeholder="+961 3 123 456" disabled={!canSend} />
+              <PhoneField value={to} onChange={setTo} disabled={!canSend} defaultCountry={countryOfDial(connection.default_country_code || "961") ?? undefined} />
             </FormField>
             <Button onClick={() => void test()} disabled={!canSend || testing}>
               {testing ? "Checking with Meta…" : to.trim() ? "Send test message" : "Check connection"}

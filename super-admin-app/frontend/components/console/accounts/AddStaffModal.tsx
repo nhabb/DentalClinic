@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/Modal";
 import { ApiError, post } from "@/lib/api";
 import type { Invite, Role } from "@/lib/types";
+import { PhoneField } from "@/components/ui/PhoneField";
 
 // No role is pre-chosen: an unchosen role used to mean a full clinic admin.
 const empty = { first_name: "", last_name: "", email: "", phone: "", role: "" };
@@ -95,7 +96,7 @@ export function AddStaffModal({
           <Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </FormField>
         <FormField label="Phone">
-          <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <PhoneField value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
         </FormField>
         <FormField label="Role" className="sm:col-span-2" hint="Roles come from the clinic's own list; edit them on the Roles tab.">
           <select

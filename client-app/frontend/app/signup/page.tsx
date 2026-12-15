@@ -12,6 +12,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { EmailMenu } from "@/components/ui/EmailMenu";
 import { CONTACT, whatsappHref } from "@/components/marketing/site";
 import { useSignupsOpen } from "@/lib/useSignupsOpen";
+import { PhoneField } from "@/components/ui/PhoneField";
 
 const EMPTY: ClinicSignup = {
   clinic_name: "",
@@ -163,17 +164,7 @@ export default function SignupPage() {
                 <label htmlFor="phone" className={AUTH_LABEL}>
                   {t("trial.phone")}
                 </label>
-                <input
-                  id="phone"
-                  type="tel"
-                  dir="ltr"
-                  value={form.phone}
-                  onChange={(e) => set("phone", e.target.value)}
-                  autoComplete="tel"
-                  required
-                  className={`${AUTH_INPUT} rtl:text-right`}
-                  placeholder="+961 3 123 456"
-                />
+                <PhoneField id="phone" value={form.phone} onChange={(v) => set("phone", v)} required />
               </div>
               <div>
                 <label htmlFor="city" className={AUTH_LABEL}>
