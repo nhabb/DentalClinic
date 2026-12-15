@@ -14,32 +14,12 @@ import { homeFor, rememberUser } from "@/lib/auth/session";
 import { AUTH_INPUT, AUTH_LABEL, AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthShell, AuthSubmit } from "@/components/auth/AuthShell";
 import { CapsLockNote, useCapsLock } from "@/components/auth/CapsLockNote";
 import { ChooseClinic, isChooseClinic, type AccountChoice } from "@/components/auth/ChooseClinic";
+import { signInRefusalText } from "@/components/auth/sign-in-refusal";
 import { ProductPreview } from "@/components/auth/ProductPreview";
 import { safeStorage } from "@/lib/browser-compat";
 
 /** The address last signed in with on this browser, offered again next time. */
 const LAST_EMAIL = "bs_last_email";
-
-type Refusal = { code?: string; unlock_by?: string; retry_after_seconds?: number } | null;
-
-/**
- * The words for a refused sign-in. Wrong passwords lock the account for 1, 2,
- * then 5 minutes, then until someone unlocks it: the clinic's admin, or
- * Basmaflow for an admin account (the API's login-lockout.ts).
- */
-function refusalText(status: number, body: Refusal, t: (key: string) => string): string {
-  switch (body?.code) {
-    case "login_locked": {
-      const minutes = Math.max(1, Math.ceil((body.retry_after_seconds ?? 60) / 60));
-      return t("login.loginLocked").replace("{n}", String(minutes));
-    }
-    case "login_blocked":
-      return t(body.unlock_by === "basmaflow" ? "login.loginBlockedAdmin" : "login.loginBlocked");
-    case "too_many_attempts":
-      return t("login.tooManyAttempts");
-  }
-  return status === 429 ? t("login.tooManyAttempts") : t("login.invalidCredentials");
-}
 
 const DEMO_ACCOUNTS = [
   { role: "Patient",   email: "patient@demo.com",   password: "demo123", icon: FaUser,   color: "text-brand-500" },
@@ -133,7 +113,7 @@ export default function LoginPage() {
       const data = await res.json().catch(() => null);
 
       if (!res.ok) {
-        setError(refusalText(res.status, data, t));
+        setError(signInRefusalText(res.status, data, t));
         return;
       }
       if (isChooseClinic(data)) {

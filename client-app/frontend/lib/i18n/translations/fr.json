@@ -108,6 +108,7 @@
     "submit": "Soumettre les informations patient"
   },
   "login": {
+    "accountNotFound": "Ce cabinet ne fait plus partie de vos comptes. Reconnectez-vous.",
     "capsLock": "La touche Verr. Maj. est activée.",
     "notYou": "Ce n’est pas vous ? Utiliser une autre adresse",
     "previewTitle": "La journée de votre cabinet dans Basmaflow",

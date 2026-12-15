@@ -108,6 +108,7 @@
     "submit": "Submit Patient Information"
   },
   "login": {
+    "accountNotFound": "That clinic is not one of your accounts any more. Sign in again.",
     "capsLock": "Caps Lock is on.",
     "notYou": "Not you? Use another email",
     "previewTitle": "Your clinic's day in Basmaflow",

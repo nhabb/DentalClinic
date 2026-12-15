@@ -43,8 +43,8 @@ async function provisionAndPersist(supabaseToken: string, accountId?: string): P
 export default function AuthCallbackPage() {
   const router = useRouter();
   const { t } = useTranslation();
-  /** The address has accounts in several clinics: the token waits here while one is chosen. */
-  const [choice, setChoice] = useState<{ token: string; accounts: AccountChoice[] } | null>(null);
+  /** The address has accounts in several clinics: which one to open. */
+  const [choice, setChoice] = useState<AccountChoice[] | null>(null);
   const [busy, setBusy] = useState(false);
 
   /** Opens the account (or asks which); Supabase is signed out only once our session exists. */
@@ -52,7 +52,7 @@ export default function AuthCallbackPage() {
     try {
       const done = await provisionAndPersist(accessToken, accountId);
       if ("choose" in done) {
-        setChoice({ token: accessToken, accounts: done.choose });
+        setChoice(done.choose);
         return;
       }
       // The API's cookie is the session now. Supabase's own, with its
@@ -94,19 +94,41 @@ export default function AuthCallbackPage() {
     handle();
   }, [router]);
 
+  /**
+   * Opens the clinic chosen with Supabase's current token: the one read on
+   * arrival may have expired while the person chose, and Supabase refreshes it.
+   */
+  const choose = async (accountId: string) => {
+    setBusy(true);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      router.replace("/login?reason=google");
+      return;
+    }
+    await finish(session.access_token, accountId);
+  };
+
+  /** Leaving without choosing: the Supabase session must not stay in this browser either. */
+  const cancel = async () => {
+    setBusy(true);
+    await supabase.auth.signOut().catch(() => {});
+    router.replace("/login");
+  };
+
   if (choice) {
     return (
       <div className="flex min-h-screen items-center justify-center p-4">
         <div className="w-full max-w-sm">
           <h1 className="text-lg font-semibold text-ink-950">{t("auth.chooseClinicTitle")}</h1>
-          <ChooseClinic
-            accounts={choice.accounts}
-            busy={busy}
-            onChoose={(id) => {
-              setBusy(true);
-              void finish(choice.token, id);
-            }}
-          />
+          <ChooseClinic accounts={choice} busy={busy} onChoose={(id) => void choose(id)} />
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void cancel()}
+            className="mt-3 text-sm font-medium text-brand-700 underline-offset-4 hover:underline disabled:opacity-60"
+          >
+            {t("auth.useAnotherAccount")}
+          </button>
         </div>
       </div>
     );

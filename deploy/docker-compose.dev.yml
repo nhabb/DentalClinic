@@ -31,6 +31,9 @@ services:
     env_file: /opt/basmaflow-dev/env/clinic-api.env
     environment:
       NODE_ENV: production
+      # The smoke scripts sign in as a platform admin through the clinic API;
+      # production refuses that (the console is their door).
+      CLINIC_PLATFORM_SIGNIN: "on"
     ports: ["127.0.0.1:5001:5000"]
     depends_on: [mailpit]
 

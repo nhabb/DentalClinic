@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/api/client";
 import { formatDateBeirut, formatTimeBeirut } from "@/lib/utils";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import ChangePasswordModal from "@/components/ui/ChangePasswordModal";
+import { SwitchClinicModal, useOtherClinics } from "@/components/ui/SwitchClinicModal";
 import { useSignOut } from "@/lib/auth/useSignOut";
 import { PatientHeader } from "@/components/patient-portal/PatientHeader";
 
@@ -30,6 +31,9 @@ export default function PatientDashboard() {
   const [firstName, setFirstName] = useState("");
   const [dbUserId, setDbUserId] = useState<number>(0);
   const [showChangePassword, setShowChangePassword] = useState(false);
+  /** A patient of several clinics (one email, one password) can open the others. */
+  const otherClinics = useOtherClinics();
+  const [showSwitch, setShowSwitch] = useState(false);
   const [isOAuth, setIsOAuth] = useState(false);
 
   useEffect(() => {
@@ -101,6 +105,15 @@ export default function PatientDashboard() {
   return (
     <div className="min-h-screen bg-background">
       <PatientHeader back={false}>
+        {otherClinics && (
+          <button
+            type="button"
+            onClick={() => setShowSwitch(true)}
+            className="inline-flex h-9 items-center rounded-md px-2.5 text-sm font-medium text-ink-600 hover:bg-ink-50 hover:text-ink-900"
+          >
+            {t("auth.switchClinic")}
+          </button>
+        )}
         {!isOAuth && (
           <button
             type="button"
@@ -176,6 +189,9 @@ export default function PatientDashboard() {
       </main>
 
       {showChangePassword && <ChangePasswordModal userId={dbUserId} onClose={() => setShowChangePassword(false)} />}
+      {showSwitch && otherClinics && (
+        <SwitchClinicModal email={otherClinics.email} accounts={otherClinics.accounts} onClose={() => setShowSwitch(false)} />
+      )}
     </div>
   );
 }

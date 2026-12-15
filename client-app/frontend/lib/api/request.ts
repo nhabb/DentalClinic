@@ -11,6 +11,8 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly code?: string,
+    /** The API's whole answer, for refusals that carry more than a code (a sign-in lock). */
+    public readonly body?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
@@ -22,7 +24,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     const message = Array.isArray(body?.message) ? body.message.join(", ") : body?.message;
-    throw new ApiError(message || `Request failed (${res.status})`, res.status, body?.code);
+    throw new ApiError(message || `Request failed (${res.status})`, res.status, body?.code, body);
   }
   return body as T;
 }

@@ -10,8 +10,7 @@ import { supabase } from "@/lib/supabase/client";
 import { apiFetch } from "@/lib/api/client";
 import { safeStorage } from "@/lib/browser-compat";
 import ChangePasswordModal from "@/components/ui/ChangePasswordModal";
-import { SwitchClinicModal } from "@/components/ui/SwitchClinicModal";
-import type { AccountChoice } from "@/components/auth/ChooseClinic";
+import { SwitchClinicModal, useOtherClinics } from "@/components/ui/SwitchClinicModal";
 import { useTranslation } from "@/lib/i18n";
 import { useSignOut } from "@/lib/auth/useSignOut";
 import { useImportExport, type ExportData, type Row } from "@/components/ui/useImportExport";
@@ -40,7 +39,7 @@ export function ProfileMenu({
   const [open, setOpen] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
   /** The person's other clinics (same email and password), for Switch clinic. */
-  const [otherClinics, setOtherClinics] = useState<{ email: string; accounts: AccountChoice[] } | null>(null);
+  const otherClinics = useOtherClinics();
   const [showSwitch, setShowSwitch] = useState(false);
   const [userName, setUserName] = useState("");
   const [email, setEmail] = useState("");
@@ -54,20 +53,6 @@ export function ProfileMenu({
 
   useEffect(() => {
     setUserRole(safeStorage.getItem("userRole") ?? "");
-  }, []);
-
-  useEffect(() => {
-    let live = true;
-    apiFetch("/api/auth/accounts")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((body: { email: string | null; accounts: (AccountChoice & { current: boolean })[] } | null) => {
-        const others = body?.accounts.filter((a) => !a.current) ?? [];
-        if (live && body?.email && others.length > 0) setOtherClinics({ email: body.email, accounts: others });
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
   }, []);
 
   useEffect(() => {

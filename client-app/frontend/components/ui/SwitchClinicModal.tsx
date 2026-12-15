@@ -1,13 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/FormField";
 import { fieldClass } from "@/components/ui/input";
 import { homeFor, rememberUser } from "@/lib/auth/session";
+import { apiFetch } from "@/lib/api/client";
 import { ChooseClinic, signInToAccount, type AccountChoice } from "@/components/auth/ChooseClinic";
+import { signInRefusalText } from "@/components/auth/sign-in-refusal";
+
+export type OtherClinics = { email: string; accounts: AccountChoice[] };
+
+/**
+ * The signed-in person's other clinics (same email and password), or null
+ * when there are none: Switch clinic shows only then.
+ */
+export function useOtherClinics(): OtherClinics | null {
+  const [others, setOthers] = useState<OtherClinics | null>(null);
+  useEffect(() => {
+    let live = true;
+    apiFetch("/api/auth/accounts")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { email: string | null; accounts: (AccountChoice & { current: boolean })[] } | null) => {
+        const rest = body?.accounts.filter((a) => !a.current) ?? [];
+        if (live && body?.email && rest.length > 0) setOthers({ email: body.email, accounts: rest });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return others;
+}
 
 /**
  * "Switch clinic": open another of the person's clinic accounts. Their
@@ -41,14 +67,7 @@ export function SwitchClinicModal({
       return;
     }
     setBusy(false);
-    const status = result && "status" in result ? result.status : 0;
-    setError(
-      status === 401
-        ? t("login.invalidCredentials")
-        : status === 429 || status === 403
-          ? ((result as { body?: { message?: string } }).body?.message ?? t("login.tooManyAttempts"))
-          : t("login.serverUnreachable"),
-    );
+    setError(result ? signInRefusalText(result.status, result.body, t) : t("login.serverUnreachable"));
   };
 
   return (

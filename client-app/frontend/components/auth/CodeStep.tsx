@@ -10,6 +10,7 @@ import { homeFor, rememberUser } from "@/lib/auth/session";
 import { AUTH_LABEL, AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthSubmit } from "./AuthShell";
 import { PasswordFields, passwordProblem } from "./PasswordFields";
 import { ChooseClinic, isChooseClinic, signInToAccount, type AccountChoice } from "./ChooseClinic";
+import { signInRefusalText } from "./sign-in-refusal";
 
 const RESEND_WAIT_SECONDS = 60;
 
@@ -79,7 +80,10 @@ export function CodeStep({
       router.push(homeFor(rememberUser(answer.user)));
     } catch (err) {
       setBusy(false);
-      if (err instanceof ApiError && err.code === "code_locked") setError(t("auth.codeLocked"));
+      if (err instanceof ApiError && (err.code === "login_blocked" || err.code === "login_locked")) {
+        // The password is set, but the sign-in lock still holds until it is lifted.
+        setError(`${t("auth.passwordSetTitle")}. ${signInRefusalText(err.status, err.body, t)}`);
+      } else if (err instanceof ApiError && err.code === "code_locked") setError(t("auth.codeLocked"));
       else if (err instanceof ApiError && err.code === "invalid_code") setError(t("auth.invalidCode"));
       else if (err instanceof ApiError && err.status === 429) setError(t("auth.tooMany"));
       else setError(t("auth.failed"));
@@ -92,7 +96,7 @@ export function CodeStep({
     const result = await signInToAccount(email, password, accountId).catch(() => null);
     if (result && "user" in result) return router.push(homeFor(rememberUser(result.user)));
     setBusy(false);
-    setError(t("auth.failed"));
+    setError(result ? signInRefusalText(result.status, result.body, t) : t("login.serverUnreachable"));
   };
 
   if (choices) {
