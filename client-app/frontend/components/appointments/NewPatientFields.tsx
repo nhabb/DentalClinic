@@ -6,6 +6,7 @@ import { FormField, inputClass } from "@/components/ui/FormField";
 import { useDebounced } from "@/lib/api/paged";
 import { searchPatients, type PatientOption } from "@/lib/api/appointments";
 import { PhoneField } from "@/components/ui/PhoneField";
+import { useTranslation } from "@/lib/i18n";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 
 /** Someone new, as typed: enough to book them, nothing more. */
@@ -18,13 +19,16 @@ export interface NewPatientDraft {
 const PHONE_SHAPE = /^\+?[\d\s().-]+$/;
 const digitsOf = (value: string) => value.replace(/\D/g, "");
 
-/** Why the draft cannot be saved yet, or null. The API checks the same (6 to 20 digits). */
+/**
+ * Why the draft cannot be saved yet, or null: a word key (newPatient.*) for
+ * t(). The API checks the same (6 to 20 digits).
+ */
 export function draftProblem(d: NewPatientDraft): string | null {
-  if (!d.first.trim() || !d.last.trim()) return "Type their first and last name.";
+  if (!d.first.trim() || !d.last.trim()) return "newPatient.needName";
   const phone = d.phone.trim();
   const digits = digitsOf(phone).length;
-  if (!phone) return "Type a phone number to reach them.";
-  if (!PHONE_SHAPE.test(phone) || digits < 6 || digits > 20) return "The phone number should be 6 to 20 digits.";
+  if (!phone) return "newPatient.needPhone";
+  if (!PHONE_SHAPE.test(phone) || digits < 6 || digits > 20) return "newPatient.phoneDigits";
   return null;
 }
 
@@ -53,6 +57,7 @@ export function NewPatientFields({
   onCancel: () => void;
   onUseExisting: (patient: PatientOption) => void;
 }) {
+  const { t } = useTranslation();
   const phone = useDebounced(value.phone.trim(), 350);
   const [same, setSame] = useState<PatientOption[]>([]);
 
@@ -77,14 +82,14 @@ export function NewPatientFields({
     <div className="space-y-3 rounded-xl border border-brand-200 bg-brand-50/40 p-3.5">
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-ink-900">
-          <FaUserPlus className="text-brand-600" /> New patient
+          <FaUserPlus className="text-brand-600" /> {t("newPatient.title")}
         </p>
         <button type="button" onClick={onCancel} className="text-xs font-semibold text-brand-700 hover:underline">
-          Find an existing patient
+          {t("newPatient.findExisting")}
         </button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField label="First name" required>
+        <FormField label={t("newPatient.firstName")} required>
           <input
             value={value.first}
             maxLength={100}
@@ -93,7 +98,7 @@ export function NewPatientFields({
             className={inputClass}
           />
         </FormField>
-        <FormField label="Last name" required>
+        <FormField label={t("newPatient.lastName")} required>
           <input
             value={value.last}
             maxLength={100}
@@ -102,12 +107,12 @@ export function NewPatientFields({
           />
         </FormField>
       </div>
-      <FormField label="Phone" required>
+      <FormField label={t("newPatient.phone")} required>
         <PhoneField value={value.phone} onChange={(v) => onChange({ ...value, phone: v })} />
       </FormField>
       {same.length > 0 && (
         <div className="rounded-lg bg-honey-50 px-3 py-2 text-xs text-honey-800">
-          <p className="font-semibold">This number is already a patient&apos;s:</p>
+          <p className="font-semibold">{t("newPatient.alreadyPatient")}</p>
           <ul className="mt-1 space-y-1">
             {same.slice(0, 3).map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3">
@@ -119,16 +124,14 @@ export function NewPatientFields({
                   onClick={() => onUseExisting(p)}
                   className="shrink-0 font-semibold text-brand-700 hover:underline"
                 >
-                  Book them
+                  {t("newPatient.bookThem")}
                 </button>
               </li>
             ))}
           </ul>
         </div>
       )}
-      <p className="text-xs text-ink-500">
-        Only what is needed to book. They are added when you save, and their file is completed when they come in.
-      </p>
+      <p className="text-xs text-ink-500">{t("newPatient.note")}</p>
     </div>
   );
 }

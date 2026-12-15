@@ -155,6 +155,7 @@ super@demo.com      / demo123  → /superadmin
 ```
 
 ## Working Rules (apply to every change)
+- **Every word in English, French and Arabic (the owner's rule, 2026-12-15; he found screens left in English more than once).** Nothing a person reads is typed into a screen: it goes through `t("…")` with its key in `lib/i18n/translations/{en,fr,ar}.json` (fill names and numbers with `.replace("{name}", …)`), dates and numbers in the page's language. `npm run i18n:check` (`scripts/check-i18n.mjs`) runs before every build (`prebuild`), so a deploy stops when the word files disagree, a `t()` key does not exist, or a file holds more typed English than `scripts/i18n-baseline.json` allows (a new file: none). The baseline only goes down: after translating a file run `node scripts/check-i18n.mjs --lower`; never raise it. Before finishing any screen change, run it with `--list` and read the files you touched.
 - **Review before you finish.** Re-read the diff for correctness, naming and leftovers; fix what you find.
 - **Test it.** Run `npx tsc --noEmit`, `npm test` and, for anything touching auth, tenancy or data access, `node scripts/smoke-tenancy.js` and `npm run smoke:permissions` against a running backend. Add unit tests for new logic.
 - **Readable, no spaghetti.** Small functions with one job, descriptive names, a short comment explaining *why* where the code is not obvious. No duplicated logic across controllers: shared rules live in one service.

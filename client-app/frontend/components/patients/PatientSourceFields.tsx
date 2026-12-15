@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useClinicList } from "@/lib/useClinicList";
+import { useTranslation } from "@/lib/i18n";
 
 /**
  * How the patient found the clinic: a source from the clinic's own list
@@ -20,6 +21,7 @@ export function PatientSourceFields({
   onSource: (key: string) => void;
   onDetail: (detail: string) => void;
 }) {
+  const { t } = useTranslation();
   const items = useClinicList("patient-sources", { includeHidden: true });
   const offered = (items ?? []).filter((i) => i.is_active || i.key === source);
 
@@ -29,13 +31,13 @@ export function PatientSourceFields({
   return (
     <div className="space-y-3">
       <select
-        aria-label="How they found the clinic"
+        aria-label={t("patientSource.label")}
         value={source}
         onChange={(e) => onSource(e.target.value)}
         disabled={items === null}
         className={field}
       >
-        <option value="">{items === null ? "Loading…" : "Not asked"}</option>
+        <option value="">{items === null ? t("common.loading") : t("patientSource.notAsked")}</option>
         {offered.map((i) => (
           <option key={i.key} value={i.key}>
             {i.label}
@@ -43,21 +45,20 @@ export function PatientSourceFields({
         ))}
       </select>
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">Details</label>
+        <label className="mb-1 block text-sm font-medium text-gray-700">{t("patientSource.details")}</label>
         <input
           type="text"
           value={detail}
           maxLength={120}
           onChange={(e) => onDetail(e.target.value)}
-          placeholder="e.g. Referred by Maya Haddad, or the summer Instagram ad"
+          placeholder={t("patientSource.detailsPlaceholder")}
           className={field}
         />
         <p className="mt-1 text-xs text-ink-500">
-          Optional. The sources are the clinic&apos;s own:{" "}
+          {t("patientSource.ownList")}{" "}
           <Link href="/admin/settings/lists?tab=sources" className="font-medium text-brand-700 hover:underline">
-            edit them in Settings
+            {t("patientSource.editInSettings")}
           </Link>
-          .
         </p>
       </div>
     </div>

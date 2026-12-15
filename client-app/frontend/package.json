@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "next dev",
     "dev:webpack": "next dev --webpack",
+    "prebuild": "node scripts/check-i18n.mjs",
     "build": "next build",
+    "i18n:check": "node scripts/check-i18n.mjs",
     "start": "next start",
     "lint": "next lint"
   },

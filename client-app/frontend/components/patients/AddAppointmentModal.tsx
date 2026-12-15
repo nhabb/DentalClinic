@@ -20,6 +20,7 @@ import {
 import { createQuickPatient } from "@/lib/api/patients";
 import { usePermissions } from "@/lib/permissions";
 import { planIncludes } from "@/lib/plan";
+import { useTranslation } from "@/lib/i18n";
 import { sessionUserId } from "@/lib/auth/session-keys";
 import { dayKey, toMinutes } from "@/lib/appointments/calendar";
 
@@ -48,11 +49,11 @@ function isLater(date: string, time: string): boolean {
   return date > today || (date === today && toMinutes(time) > nowMinutes());
 }
 
-/** Why this moment does not fit the mode, or null. The API checks the same. */
+/** Why this moment does not fit the mode, or null: a word key for t(). The API checks the same. */
 function timingProblem(mode: AppointmentMode, date: string, time: string): string | null {
   const later = isLater(date, time);
-  if (mode === "past" && later) return "A visit that already happened can't be in the future.";
-  if (mode === "upcoming" && !later) return "An upcoming appointment must be later than now.";
+  if (mode === "past" && later) return "apptAdd.pastInFuture";
+  if (mode === "upcoming" && !later) return "apptAdd.upcomingInPast";
   return null;
 }
 
@@ -97,6 +98,7 @@ export function AddAppointmentModal({
   /** Someone new being typed in, instead of a patient found. */
   const [newPatient, setNewPatient] = useState<NewPatientDraft | null>(null);
   const { can, user: signedIn } = usePermissions();
+  const { t } = useTranslation();
   const [doctors, setDoctors] = useState<DoctorOption[] | null>(null);
   const [doctorId, setDoctorId] = useState("");
   const [date, setDate] = useState(() => defaultsFor(initialMode ?? "past").date);
@@ -186,11 +188,11 @@ export function AddAppointmentModal({
         status,
         reason: reason.trim() || undefined,
       });
-      toast.success(mode === "past" ? `Visit recorded for ${target.name}.` : `Appointment booked and confirmed for ${target.name}.`);
+      toast.success(t(mode === "past" ? "apptAdd.recorded" : "apptAdd.booked").replace("{name}", target.name));
       await onAdded({ status, date });
       onClose();
     } catch (err) {
-      setError(errorText(err, "Could not add the appointment."));
+      setError(errorText(err, t("apptAdd.failed")));
     } finally {
       setBusy(false);
     }
@@ -200,16 +202,16 @@ export function AddAppointmentModal({
     <Modal
       isOpen={open}
       onClose={() => !busy && onClose()}
-      title="Add appointment"
-      description={patient?.name ?? "Find the patient, then the time."}
+      title={t("apptAdd.title")}
+      description={patient?.name ?? t("apptAdd.findFirst")}
       maxWidth="max-w-lg"
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button variant="ghost" onClick={onClose} disabled={busy}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={!ready || busy}>
-            {busy ? "Saving…" : mode === "past" ? "Record visit" : "Book appointment"}
+            {busy ? t("common.saving") : mode === "past" ? t("apptAdd.recordVisit") : t("apptAdd.book")}
           </Button>
         </div>
       }
@@ -227,7 +229,7 @@ export function AddAppointmentModal({
               }}
             />
           ) : (
-            <FormField label="Patient" required>
+            <FormField label={t("apptAdd.patient")} required>
               <PatientPicker
                 value={chosenPatient}
                 onChange={setChosenPatient}
@@ -237,11 +239,11 @@ export function AddAppointmentModal({
             </FormField>
           ))}
 
-        <div role="radiogroup" aria-label="Kind of appointment" className="grid grid-cols-2 gap-2">
+        <div role="radiogroup" aria-label={t("apptAdd.kind")} className="grid grid-cols-2 gap-2">
           {(
             [
-              ["past", FaCalendarCheck, "Already happened", "Counts as a visit now"],
-              ["upcoming", FaCalendarPlus, "Upcoming", "Confirmed straight away"],
+              ["past", FaCalendarCheck, "apptAdd.past", "apptAdd.pastHint"],
+              ["upcoming", FaCalendarPlus, "apptAdd.upcoming", "apptAdd.upcomingHint"],
             ] as const
           ).map(([value, Icon, label, hint]) => (
             <button
@@ -257,22 +259,22 @@ export function AddAppointmentModal({
             >
               <Icon className={cn("mt-0.5 shrink-0", mode === value ? "text-brand-600" : "text-ink-400")} />
               <span className="min-w-0">
-                <span className={cn("block text-sm font-semibold", mode === value ? "text-brand-700" : "text-ink-800")}>{label}</span>
-                <span className="block text-xs text-ink-500">{hint}</span>
+                <span className={cn("block text-sm font-semibold", mode === value ? "text-brand-700" : "text-ink-800")}>{t(label)}</span>
+                <span className="block text-xs text-ink-500">{t(hint)}</span>
               </span>
             </button>
           ))}
         </div>
 
-        <FormField label="Doctor" required>
+        <FormField label={t("apptDialog.doctor")} required>
           <select
             value={doctorId}
             onChange={(e) => setDoctorId(e.target.value)}
             className={inputClass}
             disabled={!doctors || doctors.length === 0}
           >
-            {!doctors && <option value="">Loading…</option>}
-            {doctors?.length === 0 && <option value="">No active doctors</option>}
+            {!doctors && <option value="">{t("common.loading")}</option>}
+            {doctors?.length === 0 && <option value="">{t("apptAdd.noDoctors")}</option>}
             {doctors?.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
@@ -281,7 +283,7 @@ export function AddAppointmentModal({
           </select>
         </FormField>
 
-        <FormField label="Date" required>
+        <FormField label={t("common.date")} required>
           <input
             type="date"
             value={date}
@@ -294,30 +296,26 @@ export function AddAppointmentModal({
 
         <TimeRangeFields start={time} length={length} onStart={setTime} onLength={setLength} />
 
-        <FormField label="Reason" hint="Optional. Shown in the patient's history and on the calendar.">
+        <FormField label={t("apptAdd.reason")} hint={t("apptAdd.reasonHint")}>
           <input
             type="text"
             value={reason}
             maxLength={500}
             onChange={(e) => setReason(e.target.value)}
-            placeholder={mode === "past" ? "e.g. Walk-in, tooth pain" : "e.g. Check-up, cleaning"}
+            placeholder={t(mode === "past" ? "apptAdd.pastPlaceholder" : "apptAdd.upcomingPlaceholder")}
             className={inputClass}
           />
         </FormField>
 
         {(problem || error) && (
           <p role="alert" className="rounded-xl bg-brick-50 px-3.5 py-2.5 text-sm text-brick-700">
-            {problem || error}
+            {problem ? t(problem) : error}
           </p>
         )}
-        {newProblem && !problem && !error && <p className="text-xs text-ink-500">{newProblem}</p>}
+        {newProblem && !problem && !error && <p className="text-xs text-ink-500">{t(newProblem)}</p>}
         {mode === "upcoming" && !problem && !error && (
           <p className="text-xs text-ink-500">
-            No free slot is needed, and it is confirmed straight away: you booked it. If the doctor already has an
-            appointment then you&apos;ll be told
-            {planIncludes(signedIn?.access, "whatsapp")
-              ? ", and the patient gets the booking confirmation when that reminder is on."
-              : "."}
+            {t(planIncludes(signedIn?.access, "whatsapp") ? "apptAdd.upcomingNoteWithReminders" : "apptAdd.upcomingNote")}
           </p>
         )}
       </div>

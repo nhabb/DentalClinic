@@ -1,25 +1,37 @@
 "use client";
 
+import { useCallback } from "react";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 import { hhmm, toMinutes } from "@/lib/appointments/calendar";
 
 /** Lengths offered as one click; any other is typed as the end time. */
 const QUICK_LENGTHS = [15, 30, 45, 60, 90, 120];
 
-/** "45 min", "1 h", "1 h 20 min". */
-export function lengthWords(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
+/** "45 min", "1 h", "1 h 20 min", in the given units. */
+export function lengthWords(minutes: number, units: { min: string; h: string } = { min: "min", h: "h" }): string {
+  if (minutes < 60) return `${minutes} ${units.min}`;
   const rest = minutes % 60;
-  return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ""}`;
+  return `${Math.floor(minutes / 60)} ${units.h}${rest ? ` ${rest} ${units.min}` : ""}`;
 }
 
-/** Why this start and length cannot be booked, or null. The API checks the same (5 minutes to 8 hours, before midnight). */
+/** lengthWords in the page's language. */
+export function useLengthWords(): (minutes: number) => string {
+  const { t } = useTranslation();
+  return useCallback((minutes: number) => lengthWords(minutes, { min: t("units.min"), h: t("units.h") }), [t]);
+}
+
+/**
+ * Why this start and length cannot be booked, or null: a word key
+ * (timeRange.*) for t(). The API checks the same (5 minutes to 8 hours,
+ * before midnight).
+ */
 export function lengthProblem(start: string, length: number): string | null {
   if (!start) return null;
-  if (length < 5) return "The end must be at least 5 minutes after the start.";
-  if (length > 480) return "An appointment can last at most 8 hours.";
-  if (toMinutes(start) + length >= 24 * 60) return "The appointment must end before midnight (23:59 at the latest).";
+  if (length < 5) return "timeRange.tooShort";
+  if (length > 480) return "timeRange.tooLong";
+  if (toMinutes(start) + length >= 24 * 60) return "timeRange.pastMidnight";
   return null;
 }
 
@@ -33,7 +45,7 @@ export function TimeRangeFields({
   length,
   onStart,
   onLength,
-  startLabel = "Starts",
+  startLabel,
 }: {
   start: string;
   length: number;
@@ -41,16 +53,18 @@ export function TimeRangeFields({
   onLength: (minutes: number) => void;
   startLabel?: string;
 }) {
+  const { t } = useTranslation();
+  const words = useLengthWords();
   const endMinutes = start ? toMinutes(start) + length : 0;
   const end = start && endMinutes > 0 && endMinutes < 24 * 60 ? hhmm(endMinutes) : "";
 
   return (
     <div className="space-y-2.5">
       <div className="grid grid-cols-2 gap-3">
-        <FormField label={startLabel} required>
+        <FormField label={startLabel ?? t("timeRange.starts")} required>
           <input type="time" step={300} value={start} onChange={(e) => onStart(e.target.value)} className={inputClass} />
         </FormField>
-        <FormField label="Ends" required hint={length > 0 ? lengthWords(length) : undefined}>
+        <FormField label={t("timeRange.ends")} required hint={length > 0 ? words(length) : undefined}>
           <input
             type="time"
             step={300}
@@ -74,7 +88,7 @@ export function TimeRangeFields({
               length === m ? "border-brand-400 bg-brand-50 font-semibold text-brand-700" : "border-ink-200 text-ink-600 hover:bg-ink-50",
             )}
           >
-            {lengthWords(m)}
+            {words(m)}
           </button>
         ))}
       </div>
