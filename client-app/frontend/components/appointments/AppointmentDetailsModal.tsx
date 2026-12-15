@@ -1,22 +1,15 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
-import { ArrowLeft, ArrowRight, Ban, CalendarClock, Check, CheckCheck, FolderOpen, MoreHorizontal, RefreshCw, Stethoscope, UserX } from "lucide-react";
+import { ArrowLeft, ArrowRight, Ban, Check, CheckCheck, ChevronRight, FolderOpen, UserX } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/button";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { CountryFlag } from "@/components/ui/CountryPicker";
 import { DEFAULT_PHONE_COUNTRY } from "@/components/ui/PhoneField";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { TimeRangeFields, lengthProblem, lengthWords } from "@/components/appointments/TimeRangeFields";
 import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
@@ -67,15 +60,40 @@ function readablePhone(raw: string): { text: string; country?: string; href: str
     : { text: raw, href: `tel:${raw.replace(/[^\d+]/g, "")}` };
 }
 
-/** One line of the details: what it is, and its value. */
-function Detail({ label, children }: { label: string; children: ReactNode }) {
+/** One line of the details: what it is, its value, and the act that changes it. */
+function Detail({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2.5">
-      <dt className="shrink-0 text-sm text-ink-500">{label}</dt>
-      <dd className="min-w-0 text-end text-sm font-medium text-ink-900">{children}</dd>
+    <div className="flex items-center gap-4 py-3">
+      <dt className="w-16 shrink-0 text-sm text-ink-500 sm:w-20">{label}</dt>
+      <dd className="min-w-0 flex-1 text-sm font-medium text-ink-900">{children}</dd>
+      {action}
     </div>
   );
 }
+
+/** The act beside a detail line ("Change", "Reschedule"). */
+function LineAction({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="-me-2 inline-flex shrink-0 items-center gap-0.5 rounded-md px-2 py-1.5 text-sm font-medium text-brand-700 transition-colors hover:bg-brand-50 disabled:pointer-events-none disabled:opacity-50"
+    >
+      {label}
+      <ChevronRight aria-hidden className="h-4 w-4 rtl:rotate-180" />
+    </button>
+  );
+}
+
+/** One way an upcoming appointment can end. */
+type Outcome = {
+  key: string;
+  label: string;
+  Icon: ComponentType<{ className?: string }>;
+  tone: string;
+  run: () => void;
+};
 
 /** A choice of two, each with a line saying what it does. */
 function Choice({
@@ -118,11 +136,12 @@ function Choice({
 }
 
 /**
- * One appointment, and what can still happen to it. The details first, with
- * one main act for where it stands (confirm a patient's request, mark done
- * once it is the day), Reschedule beside it, and the rest in More: change
- * doctor, change status, no-show, cancel. Each act opens in the dialog
- * itself, with a way back, and asks for the permission the API asks for.
+ * One appointment, and what can still happen to it, all in sight: each
+ * detail line carries the act that changes it (status, when, doctor), the
+ * ways an upcoming appointment ends sit side by side under them (done,
+ * no-show, cancel), and Confirm, for a patient's own request, is the
+ * dialog's main button. An act that needs more opens in the dialog itself,
+ * with a way back. Each asks for the permission the API asks for.
  */
 export function AppointmentDetailsModal({
   appointment,
@@ -238,78 +257,54 @@ export function AppointmentDetailsModal({
           newDate,
         );
 
-  // The main act for where the appointment stands.
-  const primary =
-    a.status === "scheduled" && canEdit
-      ? { key: "confirm", label: "Confirm", icon: <Check />, run: () => act("confirm", () => confirmAppointment(a.id), `${a.patientName}'s appointment is confirmed.`) }
-      : upcoming && canEdit && !laterDay
-        ? { key: "done", label: "Mark done", icon: <CheckCheck />, run: () => act("done", () => completeAppointment(a.id), "Marked done: it counts as a visit.") }
-        : null;
+  const canConfirm = a.status === "scheduled" && canEdit;
   const canReschedule = upcoming && canEdit;
-  const moreItems = a.status !== "postponed" && (canEdit || (upcoming && can("appointments:delete")));
+  const canChangeStatus = canEdit && a.status !== "postponed";
+  const canChangeDoctor = canChangeStatus && otherDoctors.length > 0;
+  // How an upcoming appointment ends, side by side: each is one press, Cancel asks why.
+  const outcomes: Outcome[] = [];
+  if (upcoming && canEdit && !laterDay) {
+    outcomes.push({
+      key: "done",
+      label: "Mark done",
+      Icon: CheckCheck,
+      tone: "text-leaf-600",
+      run: () => act("done", () => completeAppointment(a.id), "Marked done: it counts as a visit."),
+    });
+  }
+  if (upcoming && canEdit) {
+    outcomes.push({
+      key: "noshow",
+      label: "No-show",
+      Icon: UserX,
+      tone: "text-brick-600",
+      run: () => act("noshow", () => markNoShow(a.id), "Marked as a no-show."),
+    });
+  }
+  if (upcoming && can("appointments:delete")) {
+    outcomes.push({ key: "cancel", label: "Cancel", Icon: Ban, tone: "text-ink-500", run: () => open("cancel") });
+  }
 
   const footer =
     view === "details" ? (
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <Link
           href={`/admin/patients?patient=${a.patientId}`}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline"
         >
           <FolderOpen className="h-4 w-4" /> Patient file
         </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          {moreItems && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" disabled={!!busy} aria-label="More">
-                  <MoreHorizontal /> More
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-52"
-                // Escape closes the menu only: the dialog around it listens for Escape too.
-                onEscapeKeyDown={(e) => e.stopPropagation()}
-              >
-                {primary?.key === "confirm" && upcoming && !laterDay && (
-                  <DropdownMenuItem onSelect={() => act("done", () => completeAppointment(a.id), "Marked done: it counts as a visit.")}>
-                    <CheckCheck /> Mark done
-                  </DropdownMenuItem>
-                )}
-                {canEdit && otherDoctors.length > 0 && (
-                  <DropdownMenuItem onSelect={() => open("doctor")}>
-                    <Stethoscope /> Change doctor
-                  </DropdownMenuItem>
-                )}
-                {canEdit && (
-                  <DropdownMenuItem onSelect={() => open("status")}>
-                    <RefreshCw /> Change status
-                  </DropdownMenuItem>
-                )}
-                {upcoming && canEdit && (
-                  <DropdownMenuItem onSelect={() => act("noshow", () => markNoShow(a.id), "Marked as a no-show.")}>
-                    <UserX /> Mark as no-show
-                  </DropdownMenuItem>
-                )}
-                {upcoming && can("appointments:delete") && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => open("cancel")} className="text-brick-700 focus:bg-brick-50 focus:text-brick-800">
-                      <Ban /> Cancel appointment
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-          {canReschedule && (
-            <Button variant={primary ? "outline" : "default"} size="sm" onClick={() => open("reschedule")} disabled={!!busy}>
-              <CalendarClock /> Reschedule
-            </Button>
-          )}
-          {primary && (
-            <Button size="sm" onClick={primary.run} disabled={!!busy}>
-              {primary.icon} {busy === primary.key ? "Saving…" : primary.label}
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={onClose} disabled={!!busy}>
+            Close
+          </Button>
+          {canConfirm && (
+            <Button
+              size="sm"
+              onClick={() => act("confirm", () => confirmAppointment(a.id), `${a.patientName}'s appointment is confirmed.`)}
+              disabled={!!busy}
+            >
+              <Check /> {busy === "confirm" ? "Saving…" : "Confirm"}
             </Button>
           )}
         </div>
@@ -373,32 +368,43 @@ export function AppointmentDetailsModal({
       footer={footer}
     >
       {view === "details" ? (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1", look.chip)}>
-              <span className={cn("h-2 w-2 rounded-full", look.dot)} />
-              {look.label}
-            </span>
-            {a.movedFrom && (
-              <button
-                type="button"
-                onClick={() => onJump(a.movedFrom!)}
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-clay-800 ring-1 ring-clay-200 hover:bg-clay-50"
-              >
-                Moved here from {shortDay(a.movedFrom.date)} {a.movedFrom.start}
-              </button>
-            )}
-          </div>
-
+        <div className="space-y-6">
           <dl className="divide-y divide-ink-100 border-y border-ink-100">
-            <Detail label="Day">{longDay(a.date)}</Detail>
-            <Detail label="Time">
-              <span className="tabular-nums">
-                {a.start} – {a.end}
-              </span>{" "}
-              <span className="font-normal text-ink-500">· {lengthWords(length)}</span>
+            <Detail
+              label="Status"
+              action={canChangeStatus && <LineAction label="Change" onClick={() => open("status")} disabled={!!busy} />}
+            >
+              <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1", look.chip)}>
+                <span className={cn("h-2 w-2 rounded-full", look.dot)} />
+                {look.label}
+              </span>
+              {a.movedFrom && (
+                <button
+                  type="button"
+                  onClick={() => onJump(a.movedFrom!)}
+                  className="mt-1.5 block text-xs font-normal text-clay-800 hover:underline"
+                >
+                  Moved here from {shortDay(a.movedFrom.date)} {a.movedFrom.start}
+                </button>
+              )}
             </Detail>
-            {a.doctorName && <Detail label="Doctor">{a.doctorName}</Detail>}
+            <Detail
+              label="When"
+              action={canReschedule && <LineAction label="Reschedule" onClick={() => open("reschedule")} disabled={!!busy} />}
+            >
+              <span className="block">{longDay(a.date)}</span>
+              <span className="block font-normal text-ink-500 tabular-nums">
+                {a.start} – {a.end} · {lengthWords(length)}
+              </span>
+            </Detail>
+            {a.doctorName && (
+              <Detail
+                label="Doctor"
+                action={canChangeDoctor && <LineAction label="Change" onClick={() => open("doctor")} disabled={!!busy} />}
+              >
+                {a.doctorName}
+              </Detail>
+            )}
             {phone && (
               <Detail label="Phone">
                 <a href={phone.href} dir="ltr" className="inline-flex items-center gap-2 tabular-nums hover:text-brand-700 hover:underline">
@@ -427,6 +433,33 @@ export function AppointmentDetailsModal({
               <p className="text-sm text-ink-500">Notes</p>
               <p className="mt-1 whitespace-pre-line text-sm text-ink-800">{a.notes}</p>
             </div>
+          )}
+
+          {outcomes.length > 0 && (
+            <section aria-labelledby="outcome-title">
+              <h3 id="outcome-title" className="mb-2 text-sm text-ink-500">
+                Outcome
+              </h3>
+              <div
+                className={cn(
+                  "grid gap-px overflow-hidden rounded-lg border border-ink-200 bg-ink-200",
+                  outcomes.length === 3 ? "grid-cols-3" : outcomes.length === 2 ? "grid-cols-2" : "grid-cols-1",
+                )}
+              >
+                {outcomes.map(({ key, label, Icon, tone, run }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={run}
+                    disabled={!!busy}
+                    className="flex flex-col items-center justify-center gap-1.5 bg-card px-2 py-3.5 text-sm font-medium text-ink-800 transition-colors hover:bg-ink-50 disabled:opacity-50"
+                  >
+                    <Icon className={cn("h-[18px] w-[18px]", tone)} />
+                    {busy === key ? "Saving…" : label}
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
         </div>
       ) : (
