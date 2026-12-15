@@ -12,8 +12,8 @@ import {
   FaClock,
   FaFolderOpen,
   FaPhone,
+  FaExchangeAlt,
   FaRedo,
-  FaUndoAlt,
   FaUserMd,
   FaUserSlash,
 } from "react-icons/fa";
@@ -28,8 +28,10 @@ import {
   cancelAppointment,
   completeAppointment,
   confirmAppointment,
+  changeAppointmentStatus,
   markNoShow,
-  markNotDone,
+  SETTABLE_STATUSES,
+  type SettableStatus,
   postponeAppointment,
   retimeAppointment,
   type DoctorOption,
@@ -44,13 +46,7 @@ import {
   type MovedLink,
 } from "@/lib/appointments/calendar";
 
-type Panel = "none" | "move" | "cancel" | "notdone";
-
-/** What a visit marked done can be changed to, and what each means. */
-const OUTCOMES = [
-  { value: "cancelled", detail: "The patient cancelled; the time is freed." },
-  { value: "no_show", detail: "The patient did not come." },
-] as const;
+type Panel = "none" | "move" | "cancel" | "status";
 
 const longDay = (key: string) =>
   fromDayKey(key).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -89,9 +85,9 @@ export function AppointmentDetailsModal({
   const [why, setWhy] = useState("");
   // Kept apart: a cancel reason must not become a postpone reason (and their limits differ).
   const [cancelWhy, setCancelWhy] = useState("");
-  /** Correcting a visit marked done that did not happen. */
-  const [notDoneOutcome, setNotDoneOutcome] = useState<"cancelled" | "no_show">("cancelled");
-  const [notDoneWhy, setNotDoneWhy] = useState("");
+  /** "Change status": the status chosen, and an optional reason. */
+  const [nextStatus, setNextStatus] = useState<SettableStatus | "">("");
+  const [statusWhy, setStatusWhy] = useState("");
 
   useEffect(() => {
     if (!appointment) return;
@@ -99,8 +95,8 @@ export function AppointmentDetailsModal({
     setError("");
     setWhy("");
     setCancelWhy("");
-    setNotDoneOutcome("cancelled");
-    setNotDoneWhy("");
+    setNextStatus("");
+    setStatusWhy("");
     setNewDate(appointment.date);
     setNewTime(appointment.start);
     setNewLength(toMinutes(appointment.end) - toMinutes(appointment.start) || 30);
@@ -294,69 +290,62 @@ export function AppointmentDetailsModal({
           </div>
         )}
 
-        {a.status === "completed" && panel === "none" && can("appointments:edit") && (
+        {a.status !== "postponed" && panel === "none" && can("appointments:edit") && (
           <div className="flex justify-end">
-            <Button size="sm" variant="ghost" onClick={() => setPanel("notdone")} disabled={!!busy}>
-              <FaUndoAlt /> Change outcome
+            <Button size="sm" variant="ghost" onClick={() => setPanel("status")} disabled={!!busy}>
+              <FaExchangeAlt /> Change status
             </Button>
           </div>
         )}
 
-        {panel === "notdone" && (
-          <section className="space-y-4 border-t border-ink-100 pt-4" aria-labelledby="outcome-title">
-            <h3 id="outcome-title" className="text-sm font-semibold text-ink-900">
-              What actually happened?
+        {panel === "status" && (
+          <section className="space-y-4 border-t border-ink-100 pt-4" aria-labelledby="status-title">
+            <h3 id="status-title" className="text-sm font-semibold text-ink-900">
+              Change status
             </h3>
-            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="outcome-title">
-              {OUTCOMES.map((o) => {
-                const chosen = notDoneOutcome === o.value;
-                return (
-                  <button
-                    key={o.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={chosen}
-                    onClick={() => setNotDoneOutcome(o.value)}
-                    className={cn(
-                      "flex items-start gap-3 rounded-lg border px-3.5 py-3 text-start transition-colors",
-                      chosen ? "border-brand-500 bg-brand-50/60 ring-1 ring-brand-500" : "border-ink-200 hover:bg-ink-50",
-                    )}
-                  >
-                    <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", statusLook(o.value).dot)} aria-hidden />
-                    <span>
-                      <span className="block text-sm font-medium text-ink-900">{statusLook(o.value).label}</span>
-                      <span className="block text-xs text-ink-500">{o.detail}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <FormField label="Reason">
+            <FormField label="New status">
+              <select
+                value={nextStatus}
+                onChange={(e) => setNextStatus(e.target.value as SettableStatus | "")}
+                className={inputClass}
+              >
+                <option value="" disabled>
+                  Choose a status
+                </option>
+                {SETTABLE_STATUSES.filter((s) => s !== a.status && !(s === "completed" && laterDay)).map((s) => (
+                  <option key={s} value={s}>
+                    {statusLook(s).label}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField label="Reason (optional)">
               <textarea
-                value={notDoneWhy}
+                value={statusWhy}
                 maxLength={500}
                 rows={2}
-                onChange={(e) => setNotDoneWhy(e.target.value)}
+                onChange={(e) => setStatusWhy(e.target.value)}
                 placeholder="e.g. The patient called to cancel"
                 className={cn(inputClass, "resize-none")}
               />
             </FormField>
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="ghost" onClick={() => setPanel("none")} disabled={!!busy}>
-                Keep as done
+                Close
               </Button>
               <Button
                 size="sm"
                 onClick={() =>
+                  nextStatus &&
                   act(
-                    "notdone",
-                    () => markNotDone(a.id, notDoneOutcome, notDoneWhy.trim()),
-                    `Outcome changed to ${statusLook(notDoneOutcome).label}.`,
+                    "status",
+                    () => changeAppointmentStatus(a.id, nextStatus, statusWhy.trim() || undefined),
+                    `Status changed to ${statusLook(nextStatus).label}.`,
                   )
                 }
-                disabled={!!busy || notDoneWhy.trim().length < 3}
+                disabled={!!busy || !nextStatus}
               >
-                {busy === "notdone" ? "Saving…" : "Save change"}
+                {busy === "status" ? "Saving…" : "Save"}
               </Button>
             </div>
           </section>

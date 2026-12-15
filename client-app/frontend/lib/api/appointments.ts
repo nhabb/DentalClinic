@@ -66,9 +66,13 @@ export const retimeAppointment = (id: number, body: RetimeBody) =>
 export const confirmAppointment = (id: number) => request(`/api/appointments/${id}/confirm`, json("PATCH"));
 export const completeAppointment = (id: number) => request(`/api/appointments/${id}/complete`, json("PATCH"));
 export const markNoShow = (id: number) => request(`/api/appointments/${id}/no-show`, json("PATCH"));
-/** A visit marked done that did not happen: cancelled or missed, with the reason (audited). */
-export const markNotDone = (id: number, outcome: "cancelled" | "no_show", reason: string) =>
-  request(`/api/appointments/${id}/not-done`, json("PATCH", { outcome, reason }));
+/** What "Change status" may set: every status but postponed (that needs a new time). */
+export const SETTABLE_STATUSES = ["scheduled", "confirmed", "completed", "no_show", "cancelled"] as const;
+export type SettableStatus = (typeof SETTABLE_STATUSES)[number];
+
+/** Sets an appointment's status, with an optional reason (audited; nobody is messaged). */
+export const changeAppointmentStatus = (id: number, status: SettableStatus, reason?: string) =>
+  request(`/api/appointments/${id}/status`, json("PATCH", { status, ...(reason ? { reason } : {}) }));
 export const cancelAppointment = (id: number, reason?: string) =>
   request(`/api/appointments/${id}/cancel`, json("PATCH", { reason: reason || undefined }));
 
