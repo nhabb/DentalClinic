@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePermissions } from "@/lib/permissions";
+import { featureOfPermission, planIncludes } from "@/lib/plan";
+import { PlanLockNotice } from "@/components/ui/AdminScreenGuard";
 import { Tabs } from "@/components/ui/Tabs";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import {
@@ -22,6 +24,13 @@ import { LISTS_SUBTITLE, LISTS_TITLE, TAB_WORD, type ListsTab } from "@/componen
 
 const TABS: ListsTab[] = ["treatments", "lab", "outside", "sources", "rooms", "assistants"];
 
+/** The tabs a plan feature owns, and the permission each opens with. */
+const FEATURE_TAB: Partial<Record<ListsTab, string>> = {
+  lab: "lab:read",
+  outside: "specialists:read",
+  rooms: "rooms:read",
+};
+
 /**
  * Settings -> Lists: everything the clinic picks from, in one place. Its
  * treatments; its labs, what they make and the materials; the outside doctors
@@ -29,8 +38,19 @@ const TABS: ListsTab[] = ["treatments", "lab", "outside", "sources", "rooms", "a
  * part is editable with its own permission and read-only otherwise.
  */
 export default function ListsPage() {
-  const { can } = usePermissions();
+  const { can, lockedByPlan, user } = usePermissions();
   const [tab, setTab] = useState<ListsTab>("treatments");
+  // A tab whose feature the plan leaves out shows to the admin, locked, and to nobody else.
+  const tabs = TABS.filter((t) => {
+    const need = FEATURE_TAB[t];
+    if (!need || can(need) || lockedByPlan(need)) return true;
+    const feature = featureOfPermission(need);
+    return !feature || planIncludes(user?.access, feature);
+  });
+  const shown = tabs.includes(tab) ? tab : "treatments";
+  // Without the permission: the plan's lock for the admin, else the role's words.
+  const lacking = (permission: string, what: string) =>
+    lockedByPlan(permission) ? <PlanLockNotice permission={permission} /> : <NoAccess what={what} />;
 
   // ?tab=lab and the like land on that part; read after mount (the page is server-rendered first).
   useEffect(() => {
@@ -52,16 +72,16 @@ export default function ListsPage() {
   return (
     <SettingsSection title={LISTS_TITLE} description={LISTS_SUBTITLE}>
       <div className="flex flex-col gap-5">
-        <Tabs label="Lists" variant="underline" value={tab} onChange={pick} items={TABS.map((t) => ({ id: t, label: TAB_WORD[t] }))} />
+        <Tabs label="Lists" variant="underline" value={shown} onChange={pick} items={tabs.map((t) => ({ id: t, label: TAB_WORD[t] }))} />
 
-        {tab === "treatments" &&
+        {shown === "treatments" &&
           (can("records:read") ? (
             <ListEditor list="procedures" canEdit={settings} />
           ) : (
             <NoAccess what="the treatments" />
           ))}
 
-        {tab === "lab" &&
+        {shown === "lab" &&
           (can("lab:read") ? (
             <>
               <DirectoryEditor
@@ -103,14 +123,15 @@ export default function ListsPage() {
                   delete: can("lab:delete"),
                 }}
               />
-              <ListEditor list="lab-work-types" canEdit={settings} />
-              <ListEditor list="lab-materials" canEdit={settings} />
+              {/* The API asks for the lab feature too (lab:edit) to change these. */}
+              <ListEditor list="lab-work-types" canEdit={settings && can("lab:edit")} />
+              <ListEditor list="lab-materials" canEdit={settings && can("lab:edit")} />
             </>
           ) : (
-            <NoAccess what="the labs" />
+            lacking("lab:read", "the labs")
           ))}
 
-        {tab === "outside" &&
+        {shown === "outside" &&
           (can("specialists:read") ? (
             <DirectoryEditor
               title="Outside doctors"
@@ -147,24 +168,24 @@ export default function ListsPage() {
               }}
             />
           ) : (
-            <NoAccess what="the outside doctors" />
+            lacking("specialists:read", "the outside doctors")
           ))}
 
-        {tab === "sources" &&
+        {shown === "sources" &&
           (can("patients:read") ? (
             <ListEditor list="patient-sources" canEdit={settings} />
           ) : (
             <NoAccess what="the patient sources" />
           ))}
 
-        {tab === "rooms" &&
+        {shown === "rooms" &&
           (can("rooms:read") ? (
             <RoomsEditor can={{ create: can("rooms:create"), edit: can("rooms:edit"), delete: can("rooms:delete") }} />
           ) : (
-            <NoAccess what="the rooms" />
+            lacking("rooms:read", "the rooms")
           ))}
 
-        {tab === "assistants" && <AssistantsSection canRead={can("staff:read")} canCreate={can("staff:create")} />}
+        {shown === "assistants" && <AssistantsSection canRead={can("staff:read")} canCreate={can("staff:create")} />}
       </div>
     </SettingsSection>
   );

@@ -2,6 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
+import { useSignupsOpen } from "@/lib/useSignupsOpen";
 import { SectionHeading } from "./SectionHeading";
 import { SECTIONS } from "./site";
 
@@ -11,6 +12,10 @@ const QUESTIONS = ["1", "2", "3", "4", "5", "6"];
  * without JavaScript. */
 export function Faq({ num = "06" }: { num?: string }) {
   const { t } = useTranslation();
+  // While sign-ups are closed there is no free trial to promise.
+  const signupsOpen = useSignupsOpen();
+  const answer = (n: string) =>
+    n === "6" && signupsOpen === false ? t("marketing.faq.a6Closed") : t(`marketing.faq.a${n}`);
   return (
     <section id={SECTIONS.faq} className="scroll-mt-20 bg-ink-50/60 py-28 sm:py-40">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
@@ -24,7 +29,7 @@ export function Faq({ num = "06" }: { num?: string }) {
                   <Plus className="h-4 w-4" aria-hidden />
                 </span>
               </summary>
-              <p className="max-w-2xl pb-7 pe-14 text-[15px] leading-relaxed text-ink-500">{t(`marketing.faq.a${n}`)}</p>
+              <p className="max-w-2xl pb-7 pe-14 text-[15px] leading-relaxed text-ink-500">{answer(n)}</p>
             </details>
           ))}
         </div>

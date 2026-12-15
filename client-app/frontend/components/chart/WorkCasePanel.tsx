@@ -148,7 +148,7 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose
           {record.procedure}
           {record.tooth && <span className="font-normal text-gray-500"> · tooth {record.tooth}</span>}
         </p>
-        <span className="text-xs text-gray-400">Team and lab case</span>
+        <span className="text-xs text-gray-400">{seesLab ? "Team and lab case" : "Team"}</span>
         {onClose && (
           <button
             type="button"
@@ -285,7 +285,18 @@ const FLASK_TONE: Record<BadgeTone, string> = {
  * chips on every row read as clutter). It opens the work's team and lab
  * section under the row.
  */
-export function WorkCaseToggle({ work, open, onToggle }: { work: WorkCase; open: boolean; onToggle: () => void }) {
+export function WorkCaseToggle({
+  work,
+  open,
+  onToggle,
+  seesLab = true,
+}: {
+  work: WorkCase;
+  open: boolean;
+  onToggle: () => void;
+  /** False without lab:read (a role, or a plan with no lab cases): nothing here offers a lab. */
+  seesLab?: boolean;
+}) {
   const helped = [
     ...work.helpers.map((h) => h.name),
     ...work.outside.filter((c) => c.status !== "cancelled").map((c) => c.specialist?.name ?? "Outside doctor"),
@@ -303,7 +314,7 @@ export function WorkCaseToggle({ work, open, onToggle }: { work: WorkCase; open:
   const title =
     [helped.length ? `Helped by ${helped.join(", ")}` : null, lab ? `${lab.lab?.name ?? "Lab"}: ${LAB_STATUS_WORD[lab.status]}` : null]
       .filter(Boolean)
-      .join(" · ") || "Add who helped, or send this work to a lab";
+      .join(" · ") || (seesLab ? "Add who helped, or send this work to a lab" : "Add who helped");
 
   return (
     <button
@@ -319,7 +330,7 @@ export function WorkCaseToggle({ work, open, onToggle }: { work: WorkCase; open:
       {empty ? (
         <span className="inline-flex items-center gap-1">
           <FaPlus aria-hidden className="text-[9px]" />
-          Team &amp; lab
+          {seesLab ? "Team & lab" : "Team"}
         </span>
       ) : (
         <>

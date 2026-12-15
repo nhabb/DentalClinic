@@ -5,6 +5,7 @@ import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { PlanCards } from "@/components/plans/PlanCards";
+import { featureNames } from "@/components/plans/plan-words";
 import { PayContact } from "@/components/plans/PayContact";
 import { useTranslation } from "@/lib/i18n";
 import { formatDateBeirut } from "@/lib/utils";
@@ -120,6 +121,10 @@ export default function SubscriptionSettings() {
                     <span className="block tabular-nums text-ink-500">
                       {money(data.plan.price, data.plan.currency)} {interval(data.plan)}
                     </span>
+                    {/* No card below shows a plan no longer offered: say here what it includes. */}
+                    {!plans.some((p) => p.id === data.plan!.id) && data.plan.features.length > 0 && (
+                      <span className="mt-1 block text-ink-500">{featureNames(t, data.plan.features).join(" · ")}</span>
+                    )}
                   </>
                 ) : (
                   <span className="text-ink-500">{w("noPlan")}</span>

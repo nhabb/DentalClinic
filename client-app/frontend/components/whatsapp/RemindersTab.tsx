@@ -13,6 +13,8 @@ import { DEFAULT_TREATMENTS } from "@/lib/api/clinic-lists";
 import { cn, formatDateBeirut } from "@/lib/utils";
 import { useClinicIdentity } from "@/lib/clinic";
 import { errorText } from "@/lib/api/request";
+import { usePermissions } from "@/lib/permissions";
+import { PlanLockNotice } from "@/components/ui/AdminScreenGuard";
 import {
   createCustomReminder,
   deleteCustomReminder,
@@ -563,6 +565,8 @@ function CustomReminderModal({
   onClose: () => void;
   onSaved: (saved: CustomReminder, created: boolean) => void;
 }) {
+  // Describing a reminder to the assistant is the AI's (agent:use); the form is the reminders'.
+  const { can, lockedByPlan } = usePermissions();
   const [name, setName] = useState(reminder?.name ?? "");
   const [trigger, setTrigger] = useState<TriggerForm>(() => triggerForm(reminder?.definition.trigger));
   const [audience, setAudience] = useState<"patients" | "staff">(reminder?.definition.audience ?? "patients");
@@ -712,7 +716,11 @@ function CustomReminderModal({
       <div className="space-y-5">
         {!reminder && (
           <>
-            <ReminderChat onProposal={takeProposal} />
+            {can("agent:use") ? (
+              <ReminderChat onProposal={takeProposal} />
+            ) : lockedByPlan("agent:use") ? (
+              <PlanLockNotice permission="agent:use" />
+            ) : null}
             {draftNote && (
               <p className={cn("rounded-lg border px-3 py-2 text-[13px]", draftNote.tone === "leaf" ? "border-ink-200 bg-ink-50 text-ink-700" : "border-honey-200 bg-honey-50 text-honey-800")}>{draftNote.text}</p>
             )}

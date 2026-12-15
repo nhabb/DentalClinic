@@ -45,6 +45,21 @@ export default function PausedPage() {
     });
   }, []);
 
+  // A payment recorded meanwhile thaws the clinic within a minute: look
+  // again every half minute, and when the tab comes back.
+  useEffect(() => {
+    const again = () => {
+      resetMe();
+      fetchMe().then((u) => u && setUser(u));
+    };
+    const timer = window.setInterval(again, 30_000);
+    window.addEventListener("focus", again);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", again);
+    };
+  }, []);
+
   useEffect(() => {
     if (loading) return;
     if (!user) router.replace("/login");

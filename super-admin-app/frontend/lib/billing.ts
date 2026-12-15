@@ -196,16 +196,30 @@ export function addMonths(day: string, months: number): string {
   return iso(target);
 }
 
-/** The period a payment would cover, to show before it is recorded. */
+/** A clinic keeps its plan this many days after its paid time ends, then freezes (the API's FROZEN_AFTER_DAYS_LATE). */
+const FROZEN_AFTER_DAYS_LATE = 14;
+
+/**
+ * The period a payment would cover, to show before it is recorded: the API's
+ * coverage() (subscription-status.ts), step for step.
+ */
 export function coveragePreview(
   current: Pick<ClinicSubscription, "paid_until" | "canceled_at" | "status" | "is_free">,
   paidAt: string,
   months: number,
   from?: string,
 ): { start: string; end: string } {
-  // A trial that ended and free time are gifts, not debts: the paid time starts on the day paid.
-  const gift = current.status === "trial_ended" || current.is_free;
-  const paidUntil = current.paid_until && !current.canceled_at && !gift ? current.paid_until : null;
-  const start = from || (paidUntil ? addDays(paidUntil, 1) : paidAt);
+  let paidUntil = current.paid_until && !current.canceled_at ? current.paid_until.slice(0, 10) : null;
+  // A trial is a gift: paid after it ended, the paid time starts on the day paid.
+  const trial = current.status === "trial" || current.status === "trial_ended";
+  if (paidUntil && trial && paidUntil < paidAt) paidUntil = null;
+  // Free time is a gift too.
+  if (current.is_free) paidUntil = null;
+  let start = from || (paidUntil ? addDays(paidUntil, 1) : paidAt);
+  // A clinic frozen for paying late pays for the grace days it used, not the time it was locked out.
+  if (!from && paidUntil) {
+    const graceUsed = addDays(paidAt, -FROZEN_AFTER_DAYS_LATE);
+    if (graceUsed > start) start = graceUsed;
+  }
   return { start, end: addDays(addMonths(start, months), -1) };
 }

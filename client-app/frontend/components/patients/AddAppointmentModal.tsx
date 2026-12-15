@@ -19,6 +19,7 @@ import {
 } from "@/lib/api/appointments";
 import { createQuickPatient } from "@/lib/api/patients";
 import { usePermissions } from "@/lib/permissions";
+import { planIncludes } from "@/lib/plan";
 import { sessionUserId } from "@/lib/auth/session-keys";
 import { dayKey, toMinutes } from "@/lib/appointments/calendar";
 
@@ -95,7 +96,7 @@ export function AddAppointmentModal({
   const [chosenPatient, setChosenPatient] = useState<PatientOption | null>(null);
   /** Someone new being typed in, instead of a patient found. */
   const [newPatient, setNewPatient] = useState<NewPatientDraft | null>(null);
-  const { can } = usePermissions();
+  const { can, user: signedIn } = usePermissions();
   const [doctors, setDoctors] = useState<DoctorOption[] | null>(null);
   const [doctorId, setDoctorId] = useState("");
   const [date, setDate] = useState(() => defaultsFor(initialMode ?? "past").date);
@@ -313,7 +314,10 @@ export function AddAppointmentModal({
         {mode === "upcoming" && !problem && !error && (
           <p className="text-xs text-ink-500">
             No free slot is needed, and it is confirmed straight away: you booked it. If the doctor already has an
-            appointment then you&apos;ll be told, and the patient gets the usual booking confirmation.
+            appointment then you&apos;ll be told
+            {planIncludes(signedIn?.access, "whatsapp")
+              ? ", and the patient gets the booking confirmation when that reminder is on."
+              : "."}
           </p>
         )}
       </div>

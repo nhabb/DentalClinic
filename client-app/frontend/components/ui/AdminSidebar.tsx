@@ -174,7 +174,7 @@ export default function AdminSidebar({
                 key={id}
                 href={href}
                 aria-current={isActive ? "page" : undefined}
-                title={!sidebarOpen ? t(labelKey) : undefined}
+                title={!sidebarOpen ? (locked ? `${t(labelKey)} · ${t("plan.notInPlan")}` : t(labelKey)) : undefined}
                 className={cn(
                   "group flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
                   isActive ? "bg-brand-50 font-medium text-brand-700" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
@@ -185,8 +185,14 @@ export default function AdminSidebar({
                 <span className="relative shrink-0">
                   <Icon
                     aria-hidden
-                    className={cn("text-base", isActive ? "text-brand-600" : "text-ink-400 group-hover:text-ink-600")}
+                    className={cn(
+                      "text-base",
+                      isActive ? "text-brand-600" : locked ? "text-ink-300" : "text-ink-400 group-hover:text-ink-600",
+                    )}
                   />
+                  {locked && !sidebarOpen && (
+                    <FaLock aria-hidden className="absolute -bottom-1 -end-1.5 text-[9px] text-ink-400" />
+                  )}
                   {/* Collapsed rail cannot show a number, so show a dot. */}
                   {badge && !sidebarOpen && (
                     <span className="absolute -end-1 -top-1 size-2 rounded-full bg-honey-500 ring-2 ring-card" />
@@ -298,6 +304,7 @@ export default function AdminSidebar({
                     className={cn(
                       "flex items-center gap-3 rounded-md px-3 py-3 text-sm",
                       isActive ? "bg-brand-50 font-medium text-brand-700" : "text-ink-800 hover:bg-ink-50",
+                      lock !== false && !isActive && "text-ink-400",
                     )}
                   >
                     <Icon aria-hidden className={cn("shrink-0 text-base", isActive ? "text-brand-600" : "text-ink-400")} />

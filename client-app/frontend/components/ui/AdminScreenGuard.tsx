@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { screenPermission } from "@/lib/adminAccess";
 import { usePermissions } from "@/lib/permissions";
-import { featureOfPermission, PLANS_PAGE } from "@/lib/plan";
+import { featureOfPermission, planIncludes, PLANS_PAGE } from "@/lib/plan";
 import { planWithFeature, usePlans } from "@/lib/usePlans";
 import { useTranslation } from "@/lib/i18n";
 import { buttonVariants } from "@/components/ui/button";
@@ -25,6 +25,10 @@ export function AdminScreenGuard({ children }: { children: React.ReactNode }) {
   if (!needed || loading || !user) return <>{children}</>;
   if (can(needed)) return <>{children}</>;
   if (lockedByPlan(needed)) return <NotInPlan permission={needed} />;
+  // The plan leaves it out, for staff who are not the clinic's admin: no
+  // role can be given it, so the Roles page is no help.
+  const feature = featureOfPermission(needed);
+  if (feature && !planIncludes(user.access, feature)) return <PlanLeavesOut feature={feature} />;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-white p-6">
@@ -43,8 +47,8 @@ export function AdminScreenGuard({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A screen the clinic's plan leaves out: what it does, which plan has it, and the way there. */
-function NotInPlan({ permission }: { permission: string }) {
+/** What a plan leaves out: its name, which plan has it, and what it does. */
+function usePlanLock(permission: string) {
   const { t } = useTranslation();
   const { plans } = usePlans();
   const feature = featureOfPermission(permission) ?? "";
@@ -53,6 +57,43 @@ function NotInPlan({ permission }: { permission: string }) {
   const title = plan
     ? t("plan.lockedTitle").replace("{feature}", name).replace("{plan}", plan.name)
     : t("plan.lockedTitleAny").replace("{feature}", name);
+  return { t, feature, title };
+}
+
+/** A part of a page the clinic's plan leaves out, shown to its admin: which plan has it, and the way there. */
+export function PlanLockNotice({ permission }: { permission: string }) {
+  const { t, feature, title } = usePlanLock(permission);
+  return (
+    <div>
+      <p className="text-sm font-semibold text-ink-900">{title}</p>
+      <p className="mt-1 text-sm leading-relaxed text-ink-600">{t(`plan.featureDesc.${feature}`)}</p>
+      <Link href={PLANS_PAGE} className={cn(buttonVariants({ size: "sm" }), "mt-3")}>
+        {t("plan.seePlans")}
+      </Link>
+    </div>
+  );
+}
+
+/** A screen the clinic's plan leaves out, for staff who cannot change the plan. */
+function PlanLeavesOut({ feature }: { feature: string }) {
+  const { t } = useTranslation();
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-white p-6">
+      <div className="w-full max-w-md">
+        <h1 className="text-lg font-semibold text-ink-900">
+          {t("plan.notInClinicPlan").replace("{feature}", t(`plan.features.${feature}`))}
+        </h1>
+        <Link href="/admin" className={cn(buttonVariants(), "mt-5")}>
+          {t("nav.dashboard")}
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+/** A screen the clinic's plan leaves out: what it does, which plan has it, and the way there. */
+function NotInPlan({ permission }: { permission: string }) {
+  const { t, feature, title } = usePlanLock(permission);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-white p-6">

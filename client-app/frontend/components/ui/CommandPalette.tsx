@@ -6,6 +6,10 @@ import { Command } from "cmdk";
 import { useTranslation } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
 import { screenPermission } from "@/lib/adminAccess";
+import { featureOfPermission } from "@/lib/plan";
+import { planWithFeature, usePlans } from "@/lib/usePlans";
+import { FaLock } from "react-icons/fa";
+import { cn } from "@/lib/utils";
 import { OPEN_COMMAND_PALETTE } from "@/lib/command-palette";
 import {
   FaChartLine,
@@ -105,6 +109,14 @@ export function CommandPalette() {
     const needed = screenPermission(c.href.split("?")[0]);
     return allowed(c.href) || (needed !== null && lockedByPlan(needed));
   });
+  // Locked, with the plan that has it (the price list is read only then).
+  const lockedHrefs = new Set(navCommands.filter((c) => !allowed(c.href)).map((c) => c.href));
+  const { plans } = usePlans(lockedHrefs.size > 0);
+  const lockPlanOf = (href: string): string | null => {
+    const needed = screenPermission(href.split("?")[0]);
+    const feature = needed ? featureOfPermission(needed) : null;
+    return (feature && planWithFeature(plans, feature)?.name) ?? null;
+  };
   const actionCommands = ACTION_COMMANDS.filter(
     (c) => allowed(c.href) && (!ACTION_PERMISSION[c.key] || can(ACTION_PERMISSION[c.key])),
   );
@@ -166,12 +178,27 @@ export function CommandPalette() {
           <div key={group.heading}>
             {index > 0 && <Command.Separator className="my-1.5 h-px bg-ink-200" />}
             <Command.Group heading={group.heading} className={GROUP_CLASS}>
-              {group.commands.map(({ key, labelKey, icon: Icon, href, keywords }) => (
-                <Command.Item key={key} value={t(labelKey)} keywords={keywords} onSelect={() => go(href)} className={ITEM_CLASS}>
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-ink-400 group-data-[selected=true]:text-ink-600" />
-                  {t(labelKey)}
-                </Command.Item>
-              ))}
+              {group.commands.map(({ key, labelKey, icon: Icon, href, keywords }) => {
+                const locked = lockedHrefs.has(href);
+                return (
+                  <Command.Item
+                    key={key}
+                    value={t(labelKey)}
+                    keywords={keywords}
+                    onSelect={() => go(href)}
+                    className={cn(ITEM_CLASS, locked && "text-ink-400")}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-ink-400 group-data-[selected=true]:text-ink-600" />
+                    {t(labelKey)}
+                    {locked && (
+                      <span className="ms-auto flex shrink-0 items-center gap-1 text-xs text-ink-400">
+                        <FaLock aria-hidden className="text-[10px]" />
+                        {lockPlanOf(href) ?? t("plan.notInPlan")}
+                      </span>
+                    )}
+                  </Command.Item>
+                );
+              })}
             </Command.Group>
           </div>
         ))}

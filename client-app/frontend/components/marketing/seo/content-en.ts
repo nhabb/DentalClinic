@@ -37,7 +37,7 @@ export const EN: LanguageContent = {
       faq: [
         { q: "Can each dentist see only their own schedule?", a: "Yes. Roles decide what each person sees and can do, and the calendar can be filtered to one dentist." },
         { q: "What happens when a patient asks to move their appointment?", a: "Drag it to the new time or use Postpone. The old appointment is kept as postponed and linked to the new one, and the patient is told." },
-        { q: "Does it work for several branches?", a: "Yes. Each appointment belongs to a branch, and staff can be limited to their own branch." },
+        { q: "Does it work for several branches?", a: "Yes, on the plans with several branches. Each appointment belongs to a branch, and staff can be limited to their own branch." },
         { q: "Is the calendar available in Arabic?", a: "Yes. The calendar works in Arabic, English and French, right to left in Arabic." },
       ],
     },

@@ -1613,7 +1613,7 @@ export default function PatientsPage() {
                 const res = await apiFetch("/api/users/register", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ email, first_name, last_name, phone: String(row.phone ?? ""), role: "patient" }),
+                  body: JSON.stringify({ email, first_name, last_name, phone: String(row.phone ?? "") }),
                 });
                 if (res.ok) ok++;
                 else {
@@ -2415,6 +2415,7 @@ export default function PatientsPage() {
                                           work={workCases.forRecord(h.id)}
                                           open={openCaseId === h.id}
                                           onToggle={() => setOpenCaseId((id) => (id === h.id ? null : h.id))}
+                                          seesLab={can("lab:read")}
                                         />
                                       )}
                                     </td>

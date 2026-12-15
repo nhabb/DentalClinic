@@ -37,7 +37,7 @@ export const FR: LanguageContent = {
       faq: [
         { q: "Chaque dentiste peut-il ne voir que son planning ?", a: "Oui. Les rôles décident de ce que chacun voit et peut faire, et l'agenda se filtre par dentiste." },
         { q: "Que se passe-t-il quand un patient veut déplacer son rendez-vous ?", a: "Faites-le glisser vers le nouvel horaire ou utilisez Reporter. L'ancien rendez-vous reste marqué reporté et lié au nouveau, et le patient est prévenu." },
-        { q: "Cela fonctionne-t-il avec plusieurs sites ?", a: "Oui. Chaque rendez-vous appartient à un site, et le personnel peut être limité à son site." },
+        { q: "Cela fonctionne-t-il avec plusieurs sites ?", a: "Oui, avec les formules à plusieurs sites. Chaque rendez-vous appartient à un site, et le personnel peut être limité à son site." },
         { q: "L'agenda existe-t-il en arabe ?", a: "Oui. L'agenda fonctionne en arabe, en anglais et en français, de droite à gauche en arabe." },
       ],
     },

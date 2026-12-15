@@ -9,6 +9,8 @@ import { FormField, inputClass } from "@/components/ui/FormField";
 import { lengthWords } from "@/components/appointments/TimeRangeFields";
 import type { MoveTarget } from "@/components/appointments/CalendarTimeGrid";
 import { errorText } from "@/lib/api/request";
+import { usePermissions } from "@/lib/permissions";
+import { planIncludes } from "@/lib/plan";
 import { postponeAppointment, retimeAppointment, type DoctorOption } from "@/lib/api/appointments";
 import { fromDayKey, hhmm, toMinutes, type CalAppointment } from "@/lib/appointments/calendar";
 
@@ -39,6 +41,8 @@ export function MoveAppointmentModal({
   onDone: (showDay: string) => Promise<void> | void;
 }) {
   const [why, setWhy] = useState("");
+  // Only Postpone sends anything (the booking confirmation), and only on a plan with reminders.
+  const remindersInPlan = planIncludes(usePermissions().user?.access, "whatsapp");
   const [busy, setBusy] = useState<"retime" | "postpone" | null>(null);
   const [error, setError] = useState("");
 
@@ -133,7 +137,10 @@ export function MoveAppointmentModal({
         <p className="text-xs text-ink-500">
           <span className="font-semibold text-ink-700">Change time</span> just moves it (a correction).{" "}
           <span className="font-semibold text-ink-700">Postpone</span> also keeps the old time on the calendar as
-          postponed. The patient is told the new time either way.
+          postponed
+          {remindersInPlan
+            ? ", and sends the patient a booking confirmation for the new time when that reminder is on."
+            : "."}
         </p>
 
         {error && (

@@ -19,6 +19,8 @@ export const ADMIN_SCREEN_PERMISSION: Readonly<Record<string, string>> = {
   "/admin/settings/roles": "staff:read",
   "/admin/settings/subscription": "clinic:settings",
   "/admin/whatsapp": "whatsapp:read",
+  "/admin/settings/whatsapp": "whatsapp:read",
+  "/admin/settings/email": "whatsapp:read",
 };
 
 /** The permission a path needs, or null when any staff member may open it. */
