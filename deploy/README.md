@@ -21,6 +21,14 @@ and databases.
 
 The dev pages ask for a shared login (kept in `/etc/nginx/basmaflow-dev.htpasswd`;
 change it there with `openssl passwd -apr1` and reload nginx; never commit it).
+The dev APIs cannot ask for it (the console sends its own Bearer token), so they
+answer 401 to anyone without the `bf_dev_gate` cookie, which a page hands out
+once the password was given; its value is only in
+`/etc/nginx/basmaflow-dev-gate.conf` on the server (and `DEV_GATE` in your local
+backend `.env`, which the smoke scripts send). Sign-in and password routes are
+limited per visitor address in nginx on every site (`limit_req`, 429), and
+nginx drops a client's own `CF-Connecting-IP`, so the API's per-visitor limits
+always see the real address.
 Dev sends no WhatsApp message (`WHATSAPP_DRY_RUN=true`, no cron) and every
 email it sends lands in the dev inbox, never at a real address.
 
