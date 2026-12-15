@@ -15,6 +15,10 @@ const DRAG_STEP = 15;
 const HOURS_COLUMN_PX = 56;
 /** A press that moves less than this is a click, not a drag. */
 const DRAG_THRESHOLD_PX = 4;
+/** Holding a dragged appointment this close to the grid's top or bottom edge scrolls it. */
+const EDGE_PX = 48;
+/** The fastest that edge scroll goes, in pixels a frame. */
+const EDGE_SPEED_PX = 14;
 
 export interface GridColumn {
   key: string;
@@ -43,6 +47,13 @@ interface Drag {
   fromColumn: number;
   x0: number;
   y0: number;
+  /**
+   * Where the hours stood when the drag began (the grid's scroll, and its top
+   * on screen): the wheel moves them under a still pointer, whether it scrolls
+   * the grid or the page around it.
+   */
+  scroll0: number;
+  top0: number;
   moved: boolean;
   column: number;
   start: number;
@@ -100,6 +111,9 @@ export function CalendarTimeGrid({
 
   const dragRef = useRef<Drag | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  /** The grid's own scroll box, and where the pointer was last seen during a drag. */
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pointerRef = useRef<{ x: number; y: number } | null>(null);
   // The click that ends a drag must not also open the appointment.
   const swallowClick = useRef(false);
 
@@ -120,6 +134,8 @@ export function CalendarTimeGrid({
       fromColumn: column,
       x0: e.clientX,
       y0: e.clientY,
+      scroll0: scrollRef.current?.scrollTop ?? 0,
+      top0: scrollRef.current?.getBoundingClientRect().top ?? 0,
       moved: false,
       column,
       start: toMinutes(appt.start),
@@ -127,15 +143,23 @@ export function CalendarTimeGrid({
     });
   };
 
-  // While a drag is on, follow the pointer anywhere on the page.
+  // While a drag is on, follow the pointer anywhere on the page, and the
+  // grid's scroll: the wheel (or the edge scroll below) moves the hours under
+  // a still pointer, and the drop must follow what is under it.
   const dragging = drag !== null;
   useEffect(() => {
     if (!dragging) return;
-    const follow = (e: PointerEvent) => {
+    const box = scrollRef.current;
+    let frame = 0;
+    const update = (x: number, y: number) => {
       const d = dragRef.current;
       if (!d) return;
-      const dx = e.clientX - d.x0;
-      const dy = e.clientY - d.y0;
+      // How far the hours under the pointer moved: the pointer itself, plus
+      // the grid's scroll, less the grid's own move on screen (page scroll).
+      const scrolled = (box?.scrollTop ?? 0) - d.scroll0;
+      const shifted = (box?.getBoundingClientRect().top ?? 0) - d.top0;
+      const dx = x - d.x0;
+      const dy = y - d.y0 + scrolled - shifted;
       if (!d.moved && Math.abs(dx) < DRAG_THRESHOLD_PX && Math.abs(dy) < DRAG_THRESHOLD_PX) return;
       const from = toMinutes(d.appt.start);
       const to = toMinutes(d.appt.end);
@@ -149,9 +173,37 @@ export function CalendarTimeGrid({
       const start = clamp(snap(from + shift), hours.first * 60, hours.last * 60 - length);
       // The column under the pointer, asked of the page rather than worked out
       // from widths, so right-to-left (Arabic) and scrolling need no maths.
-      const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-grid-column]");
+      const over = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-grid-column]");
       const column = over ? Number(over.dataset.gridColumn) : d.column;
       setDragState({ ...d, moved: true, column, start, end: start + length });
+    };
+    // Near the top or bottom edge the grid scrolls by itself, faster the closer.
+    const edgeScroll = () => {
+      frame = 0;
+      const p = pointerRef.current;
+      if (!box || !p || !dragRef.current?.moved) return;
+      const rect = box.getBoundingClientRect();
+      const fromTop = p.y - rect.top;
+      const fromBottom = rect.bottom - p.y;
+      const speed =
+        fromTop < EDGE_PX ? -EDGE_SPEED_PX * (1 - Math.max(0, fromTop) / EDGE_PX)
+        : fromBottom < EDGE_PX ? EDGE_SPEED_PX * (1 - Math.max(0, fromBottom) / EDGE_PX)
+        : 0;
+      if (!speed) return;
+      const before = box.scrollTop;
+      box.scrollTop += speed;
+      if (box.scrollTop === before) return; // at the end already
+      update(p.x, p.y);
+      frame = requestAnimationFrame(edgeScroll);
+    };
+    const follow = (e: PointerEvent) => {
+      pointerRef.current = { x: e.clientX, y: e.clientY };
+      update(e.clientX, e.clientY);
+      if (!frame) frame = requestAnimationFrame(edgeScroll);
+    };
+    const scrolled = () => {
+      const p = pointerRef.current;
+      if (p) update(p.x, p.y);
     };
     const drop = () => {
       const d = dragRef.current;
@@ -177,10 +229,15 @@ export function CalendarTimeGrid({
     window.addEventListener("pointermove", follow);
     window.addEventListener("pointerup", drop);
     window.addEventListener("keydown", cancel);
+    // Scroll events do not bubble: caught on the way down, from the grid or any box around it.
+    window.addEventListener("scroll", scrolled, { capture: true, passive: true });
     return () => {
       window.removeEventListener("pointermove", follow);
       window.removeEventListener("pointerup", drop);
       window.removeEventListener("keydown", cancel);
+      window.removeEventListener("scroll", scrolled, { capture: true });
+      if (frame) cancelAnimationFrame(frame);
+      pointerRef.current = null;
     };
     // The handlers read the drag through its ref; they only need to be set up once per drag.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -188,6 +245,7 @@ export function CalendarTimeGrid({
 
   return (
     <div
+      ref={scrollRef}
       className={cn(
         "max-h-[calc(100vh-17rem)] min-h-[420px] overflow-auto rounded-lg border border-ink-200 bg-white",
         drag?.moved && "cursor-grabbing select-none",
