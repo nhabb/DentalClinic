@@ -1,18 +1,24 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "@/lib/i18n";
+import { ChooseClinic, isChooseClinic, type AccountChoice } from "@/components/auth/ChooseClinic";
 import { supabase } from "@/lib/supabase/client";
 import { apiFetch } from "@/lib/api/client";
 import { homeFor, rememberUser } from "@/lib/auth/session";
 
 
-async function provisionAndPersist(supabaseToken: string): Promise<{ redirect: string; userId: string; isNew: boolean }> {
+type Provisioned = { redirect: string; userId: string; isNew: boolean } | { choose: AccountChoice[] };
+
+async function provisionAndPersist(supabaseToken: string, accountId?: string): Promise<Provisioned> {
   // The Supabase token proves the Google sign-in; the API answers with our
-  // own session cookie.
+  // own session cookie, or first asks which clinic when the address has
+  // accounts in several.
   const res = await apiFetch("/api/auth/provision", {
     method: "POST",
     headers: { Authorization: `Bearer ${supabaseToken}` },
+    ...(accountId ? { body: JSON.stringify({ account_id: accountId }) } : {}),
   });
 
   if (!res.ok) {
@@ -21,7 +27,9 @@ async function provisionAndPersist(supabaseToken: string): Promise<{ redirect: s
     throw new Error(body?.code === "no_account" ? "no_account" : "Provision failed");
   }
 
-  const { user, is_new_user } = await res.json();
+  const answer = await res.json();
+  if (isChooseClinic(answer)) return { choose: answer.accounts };
+  const { user, is_new_user } = answer;
   const role = rememberUser(user);
 
   return {
@@ -34,6 +42,31 @@ async function provisionAndPersist(supabaseToken: string): Promise<{ redirect: s
 
 export default function AuthCallbackPage() {
   const router = useRouter();
+  const { t } = useTranslation();
+  /** The address has accounts in several clinics: the token waits here while one is chosen. */
+  const [choice, setChoice] = useState<{ token: string; accounts: AccountChoice[] } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  /** Opens the account (or asks which); Supabase is signed out only once our session exists. */
+  const finish = async (accessToken: string, accountId?: string) => {
+    try {
+      const done = await provisionAndPersist(accessToken, accountId);
+      if ("choose" in done) {
+        setChoice({ token: accessToken, accounts: done.choose });
+        return;
+      }
+      // The API's cookie is the session now. Supabase's own, with its
+      // refresh token, would otherwise stay in this browser's storage.
+      await supabase.auth.signOut().catch(() => {});
+      router.replace(done.isNew ? "/complete-profile" : done.redirect);
+    } catch (err) {
+      // The API could not turn the Google sign-in into an account. Say so
+      // instead of landing on a dashboard that cannot load anything.
+      await supabase.auth.signOut().catch(() => {});
+      const noAccount = err instanceof Error && err.message === "no_account";
+      router.replace(noAccount ? "/login?reason=no_account" : "/login?reason=google");
+    }
+  };
 
   useEffect(() => {
     const handle = async () => {
@@ -55,29 +88,29 @@ export default function AuthCallbackPage() {
         return;
       }
 
-      try {
-        const { redirect, isNew } = await provisionAndPersist(accessToken);
-        // The API's cookie is the session now. Supabase's own, with its
-        // refresh token, would otherwise stay in this browser's storage.
-        await supabase.auth.signOut().catch(() => {});
-
-        if (isNew) {
-          // New Google user — send them to complete their profile (form is pre-filled from sessionStorage)
-          router.replace("/complete-profile");
-        } else {
-          router.replace(redirect);
-        }
-      } catch (err) {
-        // The API could not turn the Google sign-in into an account. Say so
-        // instead of landing on a dashboard that cannot load anything.
-        await supabase.auth.signOut().catch(() => {});
-        const noAccount = err instanceof Error && err.message === "no_account";
-        router.replace(noAccount ? "/login?reason=no_account" : "/login?reason=google");
-      }
+      await finish(accessToken);
     };
 
     handle();
   }, [router]);
+
+  if (choice) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <div className="w-full max-w-sm">
+          <h1 className="text-lg font-semibold text-ink-950">{t("auth.chooseClinicTitle")}</h1>
+          <ChooseClinic
+            accounts={choice.accounts}
+            busy={busy}
+            onChoose={(id) => {
+              setBusy(true);
+              void finish(choice.token, id);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center">

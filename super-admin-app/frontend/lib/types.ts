@@ -73,7 +73,11 @@ export interface OrganizationDetail {
 }
 
 export interface Invite {
-  link: string;
+  /**
+   * Null when the person already has accounts in other clinics: the link sets
+   * their one shared password, so it only ever goes to their inbox.
+   */
+  link: string | null;
   expires_at: string;
 }
 

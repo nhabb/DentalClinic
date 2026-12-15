@@ -171,6 +171,9 @@ Every route passes through, in order (see `AppModule`):
 6. Row-level security in PostgreSQL: tenant boundary plus branch scope (`app.branch_scope`), enforced even for raw SQL.
 Authorization attributes (role, active flags, branch, the role's permissions) are read from the database per request through `UserAccessService` (60 s cache), so revoking access does not wait for token expiry. Admin endpoint: `PATCH /api/users/:id/assignment` (`role`, `branch_id`, `restrict_to_branch`, `is_active`).
 
+### One person, several clinics (2026-12-15)
+An email may have one account in each clinic, sharing one password (backend CLAUDE.md, "One person, several clinics"). When the password fits accounts in several clinics the API answers `step: "choose_clinic"` with no session, and the screens show `components/auth/ChooseClinic.tsx` ("Which clinic?", clinic name and role) then sign in again naming `account_id` (`signInToAccount`): the sign-in page, the Google callback (it keeps the Supabase token while the person chooses), the "Forgot password?" code step (the new password is already set) and **Switch clinic** in the profile menu (`SwitchClinicModal`, shown when `GET /api/auth/accounts` lists other clinics; it asks the password again). An invite for a person already in another clinic carries `link: null` (it went to their inbox only): the patient page, Roles & access and the console's `InviteLinkCard` say it was emailed and show no link.
+
 ### Security hardening (2026-12-15)
 The screens follow the API's hardening (backend CLAUDE.md, "Security hardening"):
 - **Sign-in** (`app/login/page.tsx`, `refusalText`) says why it refused: wait N minutes (`login_locked`), locked until unlocked (`login_blocked`: ask your clinic's admin, or contact Basmaflow for an admin), too many tries from this connection (`too_many_attempts`, also nginx's own 429, which is not JSON). A tab whose session ended elsewhere lands on `/login?reason=revoked`.

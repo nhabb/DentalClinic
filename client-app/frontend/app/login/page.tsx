@@ -13,6 +13,7 @@ import { apiFetch } from "@/lib/api/client";
 import { homeFor, rememberUser } from "@/lib/auth/session";
 import { AUTH_INPUT, AUTH_LABEL, AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthShell, AuthSubmit } from "@/components/auth/AuthShell";
 import { CapsLockNote, useCapsLock } from "@/components/auth/CapsLockNote";
+import { ChooseClinic, isChooseClinic, type AccountChoice } from "@/components/auth/ChooseClinic";
 import { ProductPreview } from "@/components/auth/ProductPreview";
 import { safeStorage } from "@/lib/browser-compat";
 
@@ -52,6 +53,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  /** The password fits accounts in several clinics: which one to open. */
+  const [clinics, setClinics] = useState<AccountChoice[] | null>(null);
   const [error, setError]       = useState("");
   const [remembered, setRemembered] = useState("");
   const { capsLockOn, handlers: capsLock } = useCapsLock();
@@ -110,15 +113,20 @@ export default function LoginPage() {
     }
   };
 
-  const onLogin = async (e: React.FormEvent) => {
+  const onLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    void signIn();
+  };
+
+  /** Signs in; `accountId` is the clinic chosen when the password fits several. */
+  const signIn = async (accountId?: string) => {
     setIsLoading(true);
     setError("");
 
     try {
       const res = await apiFetch("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, ...(accountId ? { account_id: accountId } : {}) }),
       });
 
       // nginx's own 429 (too many tries from this address) is a page, not JSON.
@@ -126,6 +134,10 @@ export default function LoginPage() {
 
       if (!res.ok) {
         setError(refusalText(res.status, data, t));
+        return;
+      }
+      if (isChooseClinic(data)) {
+        setClinics(data.accounts);
         return;
       }
 
@@ -154,7 +166,20 @@ export default function LoginPage() {
 
       {error && <AuthError>{error}</AuthError>}
 
-      <form className="mt-8 space-y-5" onSubmit={onLogin}>
+      {clinics && (
+        <>
+          <ChooseClinic accounts={clinics} busy={isLoading} onChoose={(id) => void signIn(id)} />
+          <button
+            type="button"
+            onClick={() => setClinics(null)}
+            className="mt-3 text-sm font-medium text-brand-700 underline-offset-4 hover:underline"
+          >
+            {t("auth.useAnotherAccount")}
+          </button>
+        </>
+      )}
+
+      <form className={clinics ? "hidden" : "mt-8 space-y-5"} onSubmit={onLogin}>
         <div>
           <label htmlFor="email" className={AUTH_LABEL}>
             {t("login.emailAddress")}

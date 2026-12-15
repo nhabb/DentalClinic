@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { FaKey, FaSignOutAlt, FaChevronDown } from "react-icons/fa";
+import { FaKey, FaSignOutAlt, FaChevronDown, FaExchangeAlt } from "react-icons/fa";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Avatar } from "@/components/ui/Avatar";
 import { fetchMyPhoto, uploadMyPhoto } from "@/lib/profilePhoto";
@@ -10,6 +10,8 @@ import { supabase } from "@/lib/supabase/client";
 import { apiFetch } from "@/lib/api/client";
 import { safeStorage } from "@/lib/browser-compat";
 import ChangePasswordModal from "@/components/ui/ChangePasswordModal";
+import { SwitchClinicModal } from "@/components/ui/SwitchClinicModal";
+import type { AccountChoice } from "@/components/auth/ChooseClinic";
 import { useTranslation } from "@/lib/i18n";
 import { useSignOut } from "@/lib/auth/useSignOut";
 import { useImportExport, type ExportData, type Row } from "@/components/ui/useImportExport";
@@ -37,6 +39,9 @@ export function ProfileMenu({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
+  /** The person's other clinics (same email and password), for Switch clinic. */
+  const [otherClinics, setOtherClinics] = useState<{ email: string; accounts: AccountChoice[] } | null>(null);
+  const [showSwitch, setShowSwitch] = useState(false);
   const [userName, setUserName] = useState("");
   const [email, setEmail] = useState("");
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
@@ -49,6 +54,20 @@ export function ProfileMenu({
 
   useEffect(() => {
     setUserRole(safeStorage.getItem("userRole") ?? "");
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    apiFetch("/api/auth/accounts")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { email: string | null; accounts: (AccountChoice & { current: boolean })[] } | null) => {
+        const others = body?.accounts.filter((a) => !a.current) ?? [];
+        if (live && body?.email && others.length > 0) setOtherClinics({ email: body.email, accounts: others });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -138,6 +157,19 @@ export function ProfileMenu({
           <div className="p-1">
             <HeaderMenuItems actions={actions} io={hasIo ? io : null} onDone={close} />
             {MENU_DIVIDER}
+            {otherClinics && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setShowSwitch(true);
+                }}
+                className={MENU_ITEM}
+              >
+                <FaExchangeAlt aria-hidden className="shrink-0 text-ink-500" />
+                {t("auth.switchClinic")}
+              </button>
+            )}
             {!isOAuth && (
               <button
                 type="button"
@@ -166,6 +198,13 @@ export function ProfileMenu({
         </PopoverContent>
       </Popover>
 
+      {showSwitch && otherClinics && (
+        <SwitchClinicModal
+          email={otherClinics.email}
+          accounts={otherClinics.accounts}
+          onClose={() => setShowSwitch(false)}
+        />
+      )}
       {showChangePassword && userId > 0 && (
         <ChangePasswordModal userId={userId} onClose={() => setShowChangePassword(false)} />
       )}

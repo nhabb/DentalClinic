@@ -9,6 +9,7 @@ import { setPasswordWithCode } from "@/lib/api/password";
 import { homeFor, rememberUser } from "@/lib/auth/session";
 import { AUTH_LABEL, AUTH_SUBTITLE, AUTH_TITLE, AuthError, AuthSubmit } from "./AuthShell";
 import { PasswordFields, passwordProblem } from "./PasswordFields";
+import { ChooseClinic, isChooseClinic, signInToAccount, type AccountChoice } from "./ChooseClinic";
 
 const RESEND_WAIT_SECONDS = 60;
 
@@ -40,6 +41,8 @@ export function CodeStep({
   const [error, setError] = useState("");
   const [note, setNote] = useState(emailed ? "" : t("auth.notSentYet"));
   const [wait, setWait] = useState(emailed ? RESEND_WAIT_SECONDS : 0);
+  /** The password is set; the person has several clinics and picks one to open. */
+  const [choices, setChoices] = useState<AccountChoice[] | null>(null);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -67,8 +70,13 @@ export function CodeStep({
     if (problem) return setError(problem);
     setBusy(true);
     try {
-      const { user } = await setPasswordWithCode({ email, code, password });
-      router.push(homeFor(rememberUser(user)));
+      const answer = await setPasswordWithCode({ email, code, password });
+      if (isChooseClinic(answer)) {
+        setChoices(answer.accounts);
+        setBusy(false);
+        return;
+      }
+      router.push(homeFor(rememberUser(answer.user)));
     } catch (err) {
       setBusy(false);
       if (err instanceof ApiError && err.code === "code_locked") setError(t("auth.codeLocked"));
@@ -77,6 +85,26 @@ export function CodeStep({
       else setError(t("auth.failed"));
     }
   };
+
+  const openClinic = async (accountId: string) => {
+    setBusy(true);
+    setError("");
+    const result = await signInToAccount(email, password, accountId).catch(() => null);
+    if (result && "user" in result) return router.push(homeFor(rememberUser(result.user)));
+    setBusy(false);
+    setError(t("auth.failed"));
+  };
+
+  if (choices) {
+    return (
+      <>
+        <h1 className={AUTH_TITLE}>{t("auth.passwordSetTitle")}</h1>
+        <p className={AUTH_SUBTITLE}>{t("auth.passwordSetSeveral")}</p>
+        {error && <AuthError>{error}</AuthError>}
+        <ChooseClinic accounts={choices} busy={busy} onChoose={(id) => void openClinic(id)} />
+      </>
+    );
+  }
 
   return (
     <>

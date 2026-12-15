@@ -42,6 +42,8 @@ export const ENDPOINTS = {
     PASSWORD_CHANGE: "/api/auth/password/change",
     /** POST - ends every session of the signed-in account, this one included */
     LOGOUT_ALL: "/api/auth/logout-all",
+    /** GET - the signed-in person's accounts in every clinic (same email and password) and the email; switch by signing in with account_id */
+    ACCOUNTS: "/api/auth/accounts",
     /** POST - Complete patient profile after initial login */
     COMPLETE_PROFILE: "/api/auth/complete-profile",
     /** POST - Admin staff login (legacy) */

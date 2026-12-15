@@ -1104,11 +1104,13 @@ export default function PatientsPage() {
       await fetchPatients();
       toast.success(t("patients.patientAdded"));
       setShowAddPatientModal(false);
-      if (created?.invite?.link) {
+      // A patient already in another clinic gets no link to show (it went to
+      // their inbox only), but the dialog still says whether it was emailed.
+      if (created?.invite) {
         setInviteResult({
           name: `${firstName} ${lastName}`,
           email: created.invite.email ?? email,
-          link: created.invite.link,
+          link: created.invite.link ?? "",
           emailed: created.invite.emailed === true,
         });
       }

@@ -1,6 +1,7 @@
 import { ENDPOINTS } from "./endpoints";
 import { json, request } from "./request";
 import type { SessionUser } from "@/lib/auth/session";
+import type { ChooseClinicAnswer } from "@/components/auth/ChooseClinic";
 
 /** What the API answers when it signs someone in (the session itself is a cookie). */
 export interface SignedIn {
@@ -13,7 +14,8 @@ export const forgotPassword = (email: string) => request<{ ok: true }>(ENDPOINTS
 
 /** The emailed code and a new password: sets it and signs in (sign-up confirmation and forgotten passwords). */
 export const setPasswordWithCode = (body: { email: string; code: string; password: string }) =>
-  request<SignedIn>(ENDPOINTS.AUTH.PASSWORD_CODE, json("POST", body));
+  // A person with accounts in several clinics is asked which one, then signs in with the new password.
+  request<SignedIn | ChooseClinicAnswer>(ENDPOINTS.AUTH.PASSWORD_CODE, json("POST", body));
 
 /** Whether an invite link's token still works, and whose it is. */
 export const validateSetupLink = (token: string) =>
