@@ -37,7 +37,9 @@ ENV NODE_ENV=production
 # Webpack, not Turbopack: on Alpine (linux/x64 musl) only the WebAssembly SWC
 # bindings load, and Turbopack refuses to build without the native ones. The
 # `dev` script makes the same choice (`next dev --webpack`).
-RUN npx next build --webpack
+# Every word in three languages first (scripts/check-i18n.mjs): a deploy stops
+# on untranslated words, as `npm run build` does through prebuild.
+RUN node scripts/check-i18n.mjs && npx next build --webpack
 
 # ── Stage 3: runtime ───────────────────────────────────────────────────────────
 FROM node:22-alpine AS runner
