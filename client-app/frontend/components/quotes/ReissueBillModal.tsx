@@ -10,6 +10,8 @@ import { MONEY_WORD } from "@/components/billing/money-words";
 import { normalizeInvoice, type Invoice } from "@/components/billing/invoice-doc";
 import { replaceBody, replacementLines } from "@/components/billing/replace-bill";
 import { money, readError, type PlanLine } from "@/components/billing/quote-doc";
+import { AdminPasswordField } from "@/components/billing/AdminPasswordField";
+import { confirmPasswordHeaders } from "@/components/billing/PasswordConfirmModal";
 
 /*
  * Billed lines got new prices on the quote: the bill is reissued once, with
@@ -60,6 +62,8 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [loading, setLoading] = useState(false);
   const [reason, setReason] = useState("");
+  /** The admin's password, when the bill being reissued has money on it. */
+  const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -68,6 +72,7 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
     let cancelled = false;
     setInvoice(null);
     setError("");
+    setPassword("");
     setLoading(true);
     setReason(fitReason(`Repriced on the quote: ${describeChanges(reissue.changes)}`, reissue.changes.length));
     (async () => {
@@ -112,10 +117,14 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
     if (!invoice) return;
     setError("");
     if (reason.trim().length < 3) return setError("Say why the invoice is reissued; it is kept on the cancelled one.");
+    const moneyOnIt = invoice.amount_paid > 0;
+    if (moneyOnIt && !password)
+      return setError("Re-enter your password: money was received on this invoice, so reissuing it is a clinic admin's act.");
     setSaving(true);
     try {
       const res = await apiFetch(`/api/billing/invoices/${invoice.id}/replace`, {
         method: "POST",
+        headers: moneyOnIt ? confirmPasswordHeaders(password) : {},
         body: JSON.stringify(replaceBody(invoice, lines, reason)),
       });
       if (!res.ok) throw new Error(await readError(res, "Could not reissue the invoice."));
@@ -190,6 +199,9 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
             }}
           />
         </FormField>
+        {invoice && invoice.amount_paid > 0 && (
+          <AdminPasswordField value={password} onChange={setPassword} onEnter={() => void submit()} />
+        )}
 
         {error && (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>

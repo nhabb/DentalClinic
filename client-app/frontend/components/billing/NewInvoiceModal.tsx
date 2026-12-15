@@ -13,6 +13,8 @@ import { clinicToday, money, readError } from "./quote-doc";
 import { MONEY_WORD } from "./money-words";
 import { replacementLines } from "./replace-bill";
 import { Invoice, normalizeInvoice } from "./invoice-doc";
+import { AdminPasswordField } from "./AdminPasswordField";
+import { confirmPasswordHeaders } from "./PasswordConfirmModal";
 import { useTreatmentNames } from "@/lib/useClinicList";
 
 /*
@@ -135,6 +137,8 @@ export function NewInvoiceModal({
   const [notes, setNotes] = useState("");
   /** Why the bill is replaced; required in replace mode, kept on the cancelled bill. */
   const [reason, setReason] = useState("");
+  /** The admin's password, when the bill being replaced has money on it. */
+  const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -149,6 +153,7 @@ export function NewInvoiceModal({
     setVatPercent("");
     setNotes("");
     setReason("");
+    setPassword("");
     setError("");
   }, []);
 
@@ -294,6 +299,8 @@ export function NewInvoiceModal({
       return setError("The due date cannot be before the work date.");
     if (replacing && reason.trim().length < 3)
       return setError("Say why the invoice is replaced; it is kept on the cancelled one.");
+    if (replacing && replacing.amount_paid > 0 && !password)
+      return setError("Re-enter your password: money was received on this invoice, so replacing it is a clinic admin's act.");
 
     const body = {
       procedure_date: procedureDate,
@@ -324,6 +331,7 @@ export function NewInvoiceModal({
       if (replacing) {
         const res = await apiFetch(`/api/billing/invoices/${replacing.id}/replace`, {
           method: "POST",
+          headers: replacing.amount_paid > 0 ? confirmPasswordHeaders(password) : {},
           body: JSON.stringify({ ...body, reason: reason.trim() }),
         });
         if (!res.ok) throw new Error(await readError(res, "Could not replace the invoice."));
@@ -619,6 +627,9 @@ export function NewInvoiceModal({
               className={inputClass}
             />
           </FormField>
+        )}
+        {replacing && replacing.amount_paid > 0 && (
+          <AdminPasswordField value={password} onChange={setPassword} />
         )}
 
         <div className="space-y-0.5 text-right text-sm text-gray-700">
