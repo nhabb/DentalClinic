@@ -71,4 +71,14 @@ services:
       MP_MAX_MESSAGES: "1000"
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    # Dev keeps every email, and passes on for real only the addresses the
+    # server allows: env/mailpit/relay.yml (the mail service's login and
+    # allowed-recipients) and mailpit.env (MP_SMTP_RELAY_CONFIG,
+    # MP_SMTP_RELAY_MATCHING), both on the server only. Without them nothing
+    # leaves: the mock data holds real-looking addresses of strangers.
+    env_file:
+      - path: /opt/basmaflow-dev/env/mailpit/mailpit.env
+        required: false
+    volumes:
+      - /opt/basmaflow-dev/env/mailpit:/relay:ro
     ports: ["127.0.0.1:8025:8025"]

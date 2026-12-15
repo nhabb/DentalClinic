@@ -66,6 +66,18 @@ The dev env files were made from the local dev settings (the developer's
 `.env` files) with the dev site's addresses, Mailpit as the mail server,
 `EMAIL_CHECK=off` (mock addresses) and its own `CRON_SECRET`.
 
+**Dev mail reaches real inboxes for the owner only (2026-12-15).** Mailpit
+keeps every email dev sends and passes on for real only the addresses in
+`/opt/basmaflow-dev/env/mailpit/` (server only, root, 600): `relay.yml` (the
+mail service's login, copied from production's `SMTP_*`, and
+`allowed-recipients`, a regular expression) and `mailpit.env`
+(`MP_SMTP_RELAY_CONFIG=/relay/relay.yml`, `MP_SMTP_RELAY_MATCHING`, the same
+expression). Today that is the owner's address and its `+aliases`. To let
+another address through, widen both expressions and run
+`docker compose -f docker-compose.dev.yml up -d mailpit`; delete the folder to
+stop all real delivery. Never relay everything: the mock data holds
+real-looking addresses of strangers, and dev sends reminders.
+
 Changing an `.env` file: edit it, then in `/opt/basmaflow/src/DentalClinic/deploy`
 run `docker compose up -d` (production) or `docker compose -f docker-compose.dev.yml up -d`
 in `/opt/basmaflow-dev/src/DentalClinic/deploy` (dev). An API picks it up on
