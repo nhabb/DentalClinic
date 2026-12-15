@@ -70,6 +70,10 @@ export const markNoShow = (id: number) => request(`/api/appointments/${id}/no-sh
 export const SETTABLE_STATUSES = ["scheduled", "confirmed", "completed", "no_show", "cancelled"] as const;
 export type SettableStatus = (typeof SETTABLE_STATUSES)[number];
 
+/** Gives an appointment to another doctor at the same time, with an optional reason (audited). */
+export const changeAppointmentDoctor = (id: number, doctorId: number, reason?: string) =>
+  request(`/api/appointments/${id}/doctor`, json("PATCH", { doctor_id: doctorId, ...(reason ? { reason } : {}) }));
+
 /** Sets an appointment's status, with an optional reason (audited; nobody is messaged). */
 export const changeAppointmentStatus = (id: number, status: SettableStatus, reason?: string) =>
   request(`/api/appointments/${id}/status`, json("PATCH", { status, ...(reason ? { reason } : {}) }));

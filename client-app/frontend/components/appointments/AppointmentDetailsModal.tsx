@@ -28,6 +28,7 @@ import {
   cancelAppointment,
   completeAppointment,
   confirmAppointment,
+  changeAppointmentDoctor,
   changeAppointmentStatus,
   markNoShow,
   SETTABLE_STATUSES,
@@ -46,7 +47,7 @@ import {
   type MovedLink,
 } from "@/lib/appointments/calendar";
 
-type Panel = "none" | "move" | "cancel" | "status";
+type Panel = "none" | "move" | "cancel" | "status" | "doctor";
 
 const longDay = (key: string) =>
   fromDayKey(key).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -88,6 +89,9 @@ export function AppointmentDetailsModal({
   /** "Change status": the status chosen, and an optional reason. */
   const [nextStatus, setNextStatus] = useState<SettableStatus | "">("");
   const [statusWhy, setStatusWhy] = useState("");
+  /** "Change doctor": the doctor chosen, and an optional reason. */
+  const [nextDoctor, setNextDoctor] = useState("");
+  const [doctorWhy, setDoctorWhy] = useState("");
 
   useEffect(() => {
     if (!appointment) return;
@@ -97,6 +101,8 @@ export function AppointmentDetailsModal({
     setCancelWhy("");
     setNextStatus("");
     setStatusWhy("");
+    setNextDoctor("");
+    setDoctorWhy("");
     setNewDate(appointment.date);
     setNewTime(appointment.start);
     setNewLength(toMinutes(appointment.end) - toMinutes(appointment.start) || 30);
@@ -291,11 +297,68 @@ export function AppointmentDetailsModal({
         )}
 
         {a.status !== "postponed" && panel === "none" && can("appointments:edit") && (
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-1">
+            {doctors.some((d) => String(d.id) !== String(a.doctorId)) && (
+              <Button size="sm" variant="ghost" onClick={() => setPanel("doctor")} disabled={!!busy}>
+                <FaUserMd /> Change doctor
+              </Button>
+            )}
             <Button size="sm" variant="ghost" onClick={() => setPanel("status")} disabled={!!busy}>
               <FaExchangeAlt /> Change status
             </Button>
           </div>
+        )}
+
+        {panel === "doctor" && (
+          <section className="space-y-4 border-t border-ink-100 pt-4" aria-labelledby="doctor-title">
+            <h3 id="doctor-title" className="text-sm font-semibold text-ink-900">
+              Change doctor
+            </h3>
+            <FormField label="New doctor">
+              <select value={nextDoctor} onChange={(e) => setNextDoctor(e.target.value)} className={inputClass}>
+                <option value="" disabled>
+                  Choose a doctor
+                </option>
+                {doctors
+                  .filter((d) => String(d.id) !== String(a.doctorId))
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+              </select>
+            </FormField>
+            <FormField label="Reason (optional)">
+              <textarea
+                value={doctorWhy}
+                maxLength={500}
+                rows={2}
+                onChange={(e) => setDoctorWhy(e.target.value)}
+                placeholder="e.g. Dr. Nasser is away that day"
+                className={cn(inputClass, "resize-none")}
+              />
+            </FormField>
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setPanel("none")} disabled={!!busy}>
+                Close
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  const chosen = doctors.find((d) => String(d.id) === nextDoctor);
+                  if (!chosen) return;
+                  act(
+                    "doctor",
+                    () => changeAppointmentDoctor(a.id, Number(chosen.id), doctorWhy.trim() || undefined),
+                    `Now with ${chosen.name}.`,
+                  );
+                }}
+                disabled={!!busy || !nextDoctor}
+              >
+                {busy === "doctor" ? "Saving…" : "Save"}
+              </Button>
+            </div>
+          </section>
         )}
 
         {panel === "status" && (
