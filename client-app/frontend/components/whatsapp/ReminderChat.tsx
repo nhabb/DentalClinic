@@ -77,6 +77,8 @@ export function ReminderChat({ onProposal }: { onProposal: (draft: ChatProposal,
         <textarea
           id="reminder-wish"
           value={input}
+          // The API takes at most 3,000 characters a turn (ChatTurnDto).
+          maxLength={3000}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
