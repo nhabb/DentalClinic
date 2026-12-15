@@ -45,6 +45,9 @@ import { AddAppointmentModal, type AppointmentPreset } from "@/components/patien
 import { dayKey } from "@/lib/appointments/calendar";
 import { loadBookableDoctors, type DoctorOption } from "@/lib/api/appointments";
 
+/** Today as YYYY-MM-DD, in the browser's day (as the calendar shows it). */
+const todayKey = () => dayKey(new Date());
+
 
 const PROCEDURE_DURATIONS: Record<string, number> = {
   "Regular Checkup": 30,
@@ -457,7 +460,12 @@ export default function AppointmentsManagement() {
     setCompletingId(appointmentId);
     try {
       const res = await apiFetch(`/api/appointments/${appointmentId}/complete`, { method: "PATCH" });
-      if (!res.ok) { toast.error("Failed to complete appointment."); return; }
+      if (!res.ok) {
+        // The API says why (an appointment of a later day has not happened yet).
+        const body = await res.json().catch(() => null);
+        toast.error(typeof body?.message === "string" ? body.message : "Failed to complete appointment.");
+        return;
+      }
       setAppointments((prev) =>
         prev.map((apt) => apt.id === appointmentId ? { ...apt, status: "completed" } : apt),
       );
@@ -728,7 +736,10 @@ export default function AppointmentsManagement() {
                                 {t("appointments.confirmAppt")}
                               </Button>
                             )}
-                            {can("appointments:edit") && (apt.status === "confirmed" || apt.status === "scheduled") && (
+                            {/* Done means it happened: not for an appointment of a later day. */}
+                            {can("appointments:edit") &&
+                              (apt.status === "confirmed" || apt.status === "scheduled") &&
+                              apt.date <= todayKey() && (
                               <Button
                                 size="sm"
                                 variant={apt.status === "confirmed" ? "default" : "outline"}

@@ -28,6 +28,7 @@ import {
   completeAppointment,
   confirmAppointment,
   markNoShow,
+  markNotDone,
   postponeAppointment,
   retimeAppointment,
   type DoctorOption,
@@ -42,7 +43,7 @@ import {
   type MovedLink,
 } from "@/lib/appointments/calendar";
 
-type Panel = "none" | "move" | "cancel";
+type Panel = "none" | "move" | "cancel" | "notdone";
 
 const longDay = (key: string) =>
   fromDayKey(key).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -81,6 +82,9 @@ export function AppointmentDetailsModal({
   const [why, setWhy] = useState("");
   // Kept apart: a cancel reason must not become a postpone reason (and their limits differ).
   const [cancelWhy, setCancelWhy] = useState("");
+  /** Correcting a visit marked done that did not happen. */
+  const [notDoneOutcome, setNotDoneOutcome] = useState<"cancelled" | "no_show">("cancelled");
+  const [notDoneWhy, setNotDoneWhy] = useState("");
 
   useEffect(() => {
     if (!appointment) return;
@@ -88,6 +92,8 @@ export function AppointmentDetailsModal({
     setError("");
     setWhy("");
     setCancelWhy("");
+    setNotDoneOutcome("cancelled");
+    setNotDoneWhy("");
     setNewDate(appointment.date);
     setNewTime(appointment.start);
     setNewLength(toMinutes(appointment.end) - toMinutes(appointment.start) || 30);
@@ -98,6 +104,8 @@ export function AppointmentDetailsModal({
   const a = appointment;
   const look = statusLook(a.status);
   const upcoming = isUpcoming(a.status);
+  // Done means it happened: not for a later day (the API refuses it too).
+  const laterDay = a.date > dayKey(new Date());
   const length = toMinutes(a.end) - toMinutes(a.start);
 
   const act = async (key: string, run: () => Promise<unknown>, said: string, showDay?: string) => {
@@ -246,7 +254,7 @@ export function AppointmentDetailsModal({
                 <FaCheck /> Confirm
               </Button>
             )}
-            {can("appointments:edit") && (
+            {can("appointments:edit") && !laterDay && (
               <Button
                 size="sm"
                 variant="soft"
@@ -276,6 +284,70 @@ export function AppointmentDetailsModal({
                 <FaBan /> Cancel
               </Button>
             )}
+          </div>
+        )}
+
+        {a.status === "completed" && panel === "none" && can("appointments:edit") && (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => setPanel("notdone")} disabled={!!busy}>
+              <FaBan /> Not done? Correct it
+            </Button>
+          </div>
+        )}
+
+        {panel === "notdone" && (
+          <div className="space-y-3 rounded-xl border border-honey-200 p-4">
+            <p className="text-sm font-semibold text-ink-900">This visit was marked done. What really happened?</p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="What happened">
+              {([
+                ["cancelled", "The patient cancelled"],
+                ["no_show", "They did not come"],
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={notDoneOutcome === value}
+                  onClick={() => setNotDoneOutcome(value)}
+                  className={cn(
+                    "rounded-lg border px-3 py-1.5 text-sm",
+                    notDoneOutcome === value
+                      ? "border-brand-500 bg-brand-50 font-semibold text-brand-800"
+                      : "border-ink-200 text-ink-700 hover:bg-ink-50",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <FormField label="Reason" hint="Required. Kept in the appointment's notes and in the clinic's log.">
+              <input
+                type="text"
+                value={notDoneWhy}
+                maxLength={500}
+                onChange={(e) => setNotDoneWhy(e.target.value)}
+                placeholder="e.g. Marked done by mistake: the patient called to cancel"
+                className={inputClass}
+              />
+            </FormField>
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setPanel("none")} disabled={!!busy}>
+                Keep it done
+              </Button>
+              <Button
+                size="sm"
+                onClick={() =>
+                  act(
+                    "notdone",
+                    () => markNotDone(a.id, notDoneOutcome, notDoneWhy.trim()),
+                    notDoneOutcome === "cancelled" ? "Corrected: the appointment is cancelled." : "Corrected: marked as a no-show.",
+                  )
+                }
+                disabled={!!busy || notDoneWhy.trim().length < 3}
+              >
+                {busy === "notdone" ? "Saving…" : "Save the correction"}
+              </Button>
+            </div>
           </div>
         )}
 

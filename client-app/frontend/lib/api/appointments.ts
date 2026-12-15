@@ -66,6 +66,9 @@ export const retimeAppointment = (id: number, body: RetimeBody) =>
 export const confirmAppointment = (id: number) => request(`/api/appointments/${id}/confirm`, json("PATCH"));
 export const completeAppointment = (id: number) => request(`/api/appointments/${id}/complete`, json("PATCH"));
 export const markNoShow = (id: number) => request(`/api/appointments/${id}/no-show`, json("PATCH"));
+/** A visit marked done that did not happen: cancelled or missed, with the reason (audited). */
+export const markNotDone = (id: number, outcome: "cancelled" | "no_show", reason: string) =>
+  request(`/api/appointments/${id}/not-done`, json("PATCH", { outcome, reason }));
 export const cancelAppointment = (id: number, reason?: string) =>
   request(`/api/appointments/${id}/cancel`, json("PATCH", { reason: reason || undefined }));
 
