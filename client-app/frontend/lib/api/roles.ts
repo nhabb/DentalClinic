@@ -42,6 +42,11 @@ export type StaffMember = {
   is_active: boolean;
   /** Wrong passwords locked sign-in until someone unlocks it (an admin: only Basmaflow). */
   login_blocked_at?: string | null;
+  /**
+   * A deactivated account that signed in within 30 days still holds a place
+   * in the plan's staff accounts, until this moment (ISO); null otherwise.
+   */
+  seat_held_until?: string | null;
 };
 
 export type RoleInput = {

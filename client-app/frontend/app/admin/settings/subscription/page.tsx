@@ -239,6 +239,13 @@ function Usage({ access, usage }: { access: ClinicAccess; usage: ClinicUsage }) 
           );
         })}
       </dl>
+      {usage.staff_held > 0 && usage.staff_frees_at && (
+        <p className="mt-3 text-xs text-ink-500">
+          {t("plan.usageStaffHeld")
+            .replace("{n}", n(usage.staff_held))
+            .replace("{date}", formatDateBeirut(usage.staff_frees_at))}
+        </p>
+      )}
     </section>
   );
 }

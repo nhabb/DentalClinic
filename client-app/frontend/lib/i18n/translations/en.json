@@ -1476,6 +1476,7 @@
     "s10Body": "We will post any change to this policy on this page with a new date, and tell clinics directly about changes that matter."
   },
   "roles": {
+    "seatHeldUntil": "Still holds a place in your plan until {date} (signed in during the last 30 days)",
     "deactivate": "Deactivate",
     "reactivate": "Reactivate",
     "deactivateTitle": "Deactivate {name}?",
@@ -2078,6 +2079,7 @@
     "copied": "Address copied"
   },
   "plan": {
+    "usageStaffHeld": "Staff accounts include {n} deactivated that signed in during the last 30 days: a place is held 30 days after someone last signs in. The first frees on {date}.",
     "notInPlan": "Not in your plan",
     "lockedTitle": "{feature} is in the {plan} plan",
     "lockedTitleAny": "{feature} is not in your plan",

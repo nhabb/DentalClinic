@@ -31,8 +31,13 @@ export interface PublicPlan {
 /** Active patients, staff accounts and branches: what the plan's limits count. */
 export interface ClinicUsage {
   patients: number;
+  /** Staff seats taken: active accounts, and deactivated ones that signed in within 30 days. */
   staff: number;
   branches: number;
+  /** Of `staff`, deactivated accounts still holding their seat. */
+  staff_held: number;
+  /** When the first of those frees its seat (ISO); null when none is held. */
+  staff_frees_at: string | null;
 }
 
 export interface ClinicSubscription {

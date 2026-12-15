@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useTranslation } from "@/lib/i18n";
+import { formatDateBeirut } from "@/lib/utils";
 import { inputClass } from "@/components/ui/FormField";
 import { ADMIN_ROLE_KEY, PATIENT_ROLE_KEY, type Role, type StaffMember } from "@/lib/api/roles";
 
@@ -86,6 +87,12 @@ export function StaffRolesTable({ staff, roles, canAssign, canSendLink, selfId, 
                     <Badge tone={member.is_active ? "leaf" : "neutral"}>
                       {member.is_active ? t("roles.active") : t("roles.inactive")}
                     </Badge>
+                  )}
+                  {/* Swapping who is active gains no place: one who worked lately keeps theirs a while. */}
+                  {!member.is_active && member.seat_held_until && (
+                    <p className="mt-1 text-xs text-ink-500">
+                      {t("roles.seatHeldUntil").replace("{date}", formatDateBeirut(member.seat_held_until))}
+                    </p>
                   )}
                 </td>
                 {(canSendLink || canAssign) && (

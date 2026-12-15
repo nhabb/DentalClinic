@@ -1476,6 +1476,7 @@
     "s10Body": "Toute modification de cette politique sera publiée sur cette page avec une nouvelle date, et les cabinets seront prévenus directement des changements importants."
   },
   "roles": {
+    "seatHeldUntil": "Occupe encore une place de votre forfait jusqu’au {date} (connexion ces 30 derniers jours)",
     "deactivate": "Désactiver",
     "reactivate": "Réactiver",
     "deactivateTitle": "Désactiver {name} ?",
@@ -2078,6 +2079,7 @@
     "copied": "Adresse copiée"
   },
   "plan": {
+    "usageStaffHeld": "Les comptes du personnel incluent {n} compte(s) désactivé(s) connecté(s) ces 30 derniers jours : une place reste occupée 30 jours après la dernière connexion. La première se libère le {date}.",
     "notInPlan": "Pas dans votre formule",
     "lockedTitle": "{feature} fait partie de la formule {plan}",
     "lockedTitleAny": "{feature} n'est pas dans votre formule",
