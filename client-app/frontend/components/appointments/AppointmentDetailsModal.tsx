@@ -3,13 +3,12 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { ArrowLeft, ArrowRight, Ban, Check, CheckCheck, ChevronRight, FolderOpen, UserX } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/button";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { CountryFlag } from "@/components/ui/CountryPicker";
-import { DEFAULT_PHONE_COUNTRY } from "@/components/ui/PhoneField";
+import { formatPhone } from "@/components/ui/PhoneField";
 import { TimeRangeFields, lengthProblem, lengthWords } from "@/components/appointments/TimeRangeFields";
 import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
@@ -51,14 +50,6 @@ const longDay = (key: string) =>
   fromDayKey(key).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const shortDay = (key: string) =>
   fromDayKey(key).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-
-/** A stored phone number as people read it ("+961 70 123 456"), with its country. */
-function readablePhone(raw: string): { text: string; country?: string; href: string } {
-  const parsed = parsePhoneNumberFromString(raw, DEFAULT_PHONE_COUNTRY);
-  return parsed
-    ? { text: parsed.formatInternational(), country: parsed.country, href: parsed.getURI() }
-    : { text: raw, href: `tel:${raw.replace(/[^\d+]/g, "")}` };
-}
 
 /** One line of the details: what it is, its value, and the act that changes it. */
 function Detail({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) {
@@ -200,7 +191,7 @@ export function AppointmentDetailsModal({
   // Done means it happened: not for a later day (the API refuses it too).
   const laterDay = a.date > dayKey(new Date());
   const length = toMinutes(a.end) - toMinutes(a.start);
-  const phone = a.patientPhone ? readablePhone(a.patientPhone) : null;
+  const phone = a.patientPhone ? formatPhone(a.patientPhone) : null;
   const canEdit = can("appointments:edit");
   const otherDoctors = doctors.filter((d) => String(d.id) !== String(a.doctorId));
 

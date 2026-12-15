@@ -12,7 +12,7 @@ import examples from "libphonenumber-js/mobile/examples";
 import { cn } from "@/lib/utils";
 import { inputClass } from "@/components/ui/FormField";
 import { useTranslation } from "@/lib/i18n";
-import { CountryPicker } from "@/components/ui/CountryPicker";
+import { CountryFlag, CountryPicker } from "@/components/ui/CountryPicker";
 
 /** The country a number without its dialling code is taken to be in. */
 export const DEFAULT_PHONE_COUNTRY: CountryCode = "LB";
@@ -55,6 +55,25 @@ export function joinPhone(country: CountryCode, national: string): string {
   const digits = national.replace(/\D/g, "");
   if (!digits) return "";
   return parsePhoneNumberFromString(digits, country)?.number ?? `+${getCountryCallingCode(country)}${digits.replace(/^0+/, "")}`;
+}
+
+/** A stored number as people read it ("+961 70 123 456"), its country, and a tel: link. */
+export function formatPhone(raw: string): { text: string; country?: CountryCode; href: string } {
+  const parsed = parsePhoneNumberFromString(raw, DEFAULT_PHONE_COUNTRY);
+  return parsed
+    ? { text: parsed.formatInternational(), country: parsed.country, href: parsed.getURI() }
+    : { text: raw, href: `tel:${raw.replace(/[^\d+]/g, "")}` };
+}
+
+/** A stored number shown with its country's flag. */
+export function PhoneText({ value, className }: { value: string; className?: string }) {
+  const phone = formatPhone(value);
+  return (
+    <span dir="ltr" className={cn("inline-flex items-center gap-1.5 tabular-nums", className)}>
+      {phone.country && <CountryFlag code={phone.country} />}
+      {phone.text}
+    </span>
+  );
 }
 
 /** What a number of that country looks like, for the placeholder. */

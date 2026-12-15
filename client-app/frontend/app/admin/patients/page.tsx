@@ -67,6 +67,8 @@ import {
   FaList,
   FaChevronRight,
   FaUserClock,
+  FaUserSlash,
+  FaUserCheck,
 } from "react-icons/fa";
 import { useSignOut } from "@/lib/auth/useSignOut";
 import { deleteEach } from "@/lib/api/bulk";
@@ -75,8 +77,8 @@ import { useDebounced, usePagedList } from "@/lib/api/paged";
 import { fetchAllPatients } from "@/lib/api/patients";
 import { AddAppointmentModal } from "@/components/patients/AddAppointmentModal";
 import { DeletePatientModal, DeletePatientsModal } from "@/components/patients/DeletePatientModal";
-import { SectionMenu, type MenuItem } from "@/components/ui/SectionMenu";
-import { PhoneField } from "@/components/ui/PhoneField";
+import { SectionMenu, type MenuAction, type MenuItem } from "@/components/ui/SectionMenu";
+import { PhoneField, PhoneText } from "@/components/ui/PhoneField";
 import { CountryNameField } from "@/components/ui/CountryNameField";
 
 type FileSection = "info" | "appointments" | "treatments" | "chart" | "documents";
@@ -854,6 +856,40 @@ export default function PatientsPage() {
 
   // Deleting is a dialog: what goes and what stays first, then the person's own password (DeletePatientModal).
   const handleDeletePatient = (patient: Patient) => setDeletingPatientId(patient.id);
+
+  /** What can be done with the open file, listed under its sections (Delete last, apart). */
+  const fileActions = (patient: Patient): MenuAction[] => {
+    const acts: MenuAction[] = [];
+    if (can("appointments:create")) {
+      acts.push({ id: "appointment", label: t("patients.addAppointment"), icon: FaCalendarPlus, onClick: () => setAddingAppointment(true) });
+    }
+    if (can("patients:edit")) {
+      acts.push({ id: "edit", label: t("patients.editFile"), icon: FaEdit, onClick: () => handleOpenEditPatient(patient) });
+    }
+    if (patient.email) {
+      acts.push({
+        id: "invite",
+        label: t("patients.sendSetupLink"),
+        icon: FaEnvelope,
+        onClick: () => handleSendInvite(patient),
+        disabled: sendingInvite,
+      });
+    }
+    if (can("patients:edit")) {
+      const active = patient.status === "active";
+      acts.push({
+        id: "status",
+        label: active ? t("patients.setInactive") : t("patients.setActive"),
+        icon: active ? FaUserSlash : FaUserCheck,
+        onClick: () => handleToggleStatus(patient),
+        disabled: togglingStatusId === patient.id,
+      });
+    }
+    if (can("patients:delete")) {
+      acts.push({ id: "delete", label: t("patients.deletePatient"), icon: FaTrash, onClick: () => handleDeletePatient(patient), tone: "danger" });
+    }
+    return acts;
+  };
   const afterPatientDeleted = () => {
     setDeletingPatientId(null);
     void fetchPatients();
@@ -1903,7 +1939,7 @@ export default function PatientsPage() {
                       {calculateAge(selectedPatient.dateOfBirth) !== null && (
                         <> · {calculateAge(selectedPatient.dateOfBirth)} {t("patients.yearsOld")}</>
                       )}
-                      {selectedPatient.phone && <> · {selectedPatient.phone}</>}
+                      {selectedPatient.phone && <> · <PhoneText value={selectedPatient.phone} /></>}
                     </p>
                   </div>
                 </div>
@@ -1936,64 +1972,6 @@ export default function PatientsPage() {
                 );
               })()}
 
-              <div className="px-4 sm:px-6 lg:px-8 pb-3 sm:pb-4 flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-                {can("appointments:create") && (
-                <Button
-                  size="sm"
-                  className="bg-brand hover:bg-brand/90 whitespace-nowrap"
-                  onClick={() => setAddingAppointment(true)}
-                >
-                  <FaCalendarPlus className="mr-2 rtl:mr-0 rtl:ml-2" /> {t("patients.addAppointment")}
-                </Button>
-                )}
-                {can("patients:edit") && (
-                <Button variant="outline" size="sm" className="whitespace-nowrap" onClick={() => handleOpenEditPatient(selectedPatient)}>
-                  <FaEdit className="mr-2 rtl:mr-0 rtl:ml-2" /> {t("common.edit")}
-                </Button>
-                )}
-                {selectedPatient.email && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="whitespace-nowrap"
-                    disabled={sendingInvite}
-                    onClick={() => handleSendInvite(selectedPatient)}
-                    title={t("patients.sendSetupLinkHint")}
-                  >
-                    {sendingInvite ? (
-                      <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
-                    ) : (
-                      <FaEnvelope className="mr-2 rtl:mr-0 rtl:ml-2" />
-                    )}
-                    {t("patients.sendSetupLink")}
-                  </Button>
-                )}
-                {can("patients:edit") && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={togglingStatusId === selectedPatient.id}
-                  onClick={() => handleToggleStatus(selectedPatient)}
-                  className={`whitespace-nowrap ${selectedPatient.status === "active" ? "text-gray-600" : "text-green-700 border-green-300"}`}
-                >
-                  {togglingStatusId === selectedPatient.id ? (
-                    <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
-                  ) : null}
-                  {selectedPatient.status === "active" ? "Set Inactive" : "Set Active"}
-                </Button>
-                )}
-                <div className="flex-1" />
-                {can("patients:delete") && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="whitespace-nowrap text-red-600 hover:bg-red-50 hover:text-red-700"
-                  onClick={() => handleDeletePatient(selectedPatient)}
-                >
-                  <FaTrash className="mr-2 rtl:mr-0 rtl:ml-2" /> Delete
-                </Button>
-                )}
-              </div>
             </div>
 
             {/* The sections: a column beside the file on a wide screen, a scrolling row on a phone. The page scrolls, as on every other page. */}
@@ -2003,6 +1981,8 @@ export default function PatientsPage() {
                 items={FILE_SECTIONS.map((section) => ({ id: section.id, label: t(section.labelKey), icon: section.icon }))}
                 current={activeTab}
                 onChange={handleTabChange}
+                actionsLabel={t("common.actions")}
+                actions={fileActions(selectedPatient)}
               />
               <div className="min-w-0 flex-1">
               {/* Info Tab */}
