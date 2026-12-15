@@ -178,7 +178,7 @@ The screens follow the API's hardening (backend CLAUDE.md, "Security hardening")
 - **Change password** (`components/ui/ChangePasswordModal.tsx`) is two steps: the current password emails a 6-digit code, then the code and the new password; other devices are signed out.
 - **Money**: replacing or reissuing an invoice with money on it asks for the admin's password (`components/billing/AdminPasswordField.tsx`, in `NewInvoiceModal` and `ReissueBillModal`).
 - **Google**: the Supabase client uses PKCE, and the callback signs Supabase out once the API has traded its token for the session cookie.
-- **Console sign-in** asks for the 6-digit code the API emails after the right password (whenever the console can send mail).
+- **Console sign-in** asks for the 6-digit code the API emails after the right password (whenever the console can send mail). "Trust this browser for 30 days" on the code step keeps the API's trust in `localStorage` (`bs_console_trust:<email>`) and sends it with the next sign-ins: the password is still asked every time, the code is not; the API re-checks the trust each time and refuses it after a password change or 30 days.
 - **Dev gate**: the dev APIs answer only with the `bf_dev_gate` cookie a page hands out after the shared dev password (`deploy/nginx/basmaflow-dev.conf`); scripts send `DEV_GATE` from the backend `.env`.
 - **Libraries**: Next 16.5.1; `xlsx` comes from SheetJS's own 0.20.3 build (the npm one is vulnerable and unfixed).
 

@@ -29,6 +29,28 @@ const writeLastEmail = (value: string | null) => {
   }
 };
 
+/**
+ * The API's trust for this browser, per admin email: with it the emailed code
+ * is skipped for 30 days (the password never is). The API checks it at every
+ * sign-in and refuses it after a password change.
+ */
+const trustKey = (address: string) => `bs_console_trust:${address.trim().toLowerCase()}`;
+const readTrust = (address: string) => {
+  try {
+    return localStorage.getItem(trustKey(address)) ?? undefined;
+  } catch {
+    return undefined;
+  }
+};
+const writeTrust = (address: string, value: string | null) => {
+  try {
+    if (value) localStorage.setItem(trustKey(address), value);
+    else localStorage.removeItem(trustKey(address));
+  } catch {
+    /* private window: the code is asked each time */
+  }
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -40,6 +62,7 @@ export default function LoginPage() {
   /** Where the sign-in code went ("op***@platform.com"), once the password was accepted. */
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  const [trustBrowser, setTrustBrowser] = useState(false);
   const { capsLockOn, handlers: capsLock } = useCapsLock();
 
   useEffect(() => {
@@ -62,7 +85,9 @@ export default function LoginPage() {
     document.getElementById("email")?.focus();
   };
 
-  type LoginAnswer = { token: string; user: PlatformUser } | { step: "code"; email_hint: string };
+  type LoginAnswer =
+    | { token: string; user: PlatformUser; trusted_browser?: string }
+    | { step: "code"; email_hint: string };
 
   /**
    * Two steps: the password, then the 6-digit code the API emails once the
@@ -73,17 +98,22 @@ export default function LoginPage() {
     setError("");
     setSubmitting(true);
     try {
+      const trust = readTrust(email);
       const result = await post<LoginAnswer>("/auth/login", {
         email,
         password,
-        ...(withCode ? { code: withCode } : {}),
+        ...(withCode ? { code: withCode, trust_browser: trustBrowser } : {}),
+        ...(trust ? { trusted_browser: trust } : {}),
       });
       if ("step" in result) {
+        // A trust the API no longer accepts (expired, or the password changed) is dropped.
+        if (trust) writeTrust(email, null);
         setCodeSentTo(result.email_hint);
         setCode("");
         requestAnimationFrame(() => document.getElementById("code")?.focus());
         return;
       }
+      if (result.trusted_browser) writeTrust(email, result.trusted_browser);
       session.start(result.token, result.user);
       writeLastEmail(email.trim().toLowerCase());
       toast.success(`Welcome back, ${result.user.first_name}`);
@@ -121,6 +151,20 @@ export default function LoginPage() {
               placeholder="123456"
             />
           </div>
+          <label className="flex items-start gap-2 text-sm text-ink-700">
+            <input
+              type="checkbox"
+              checked={trustBrowser}
+              onChange={(e) => setTrustBrowser(e.target.checked)}
+              className="mt-0.5 h-4 w-4"
+            />
+            <span>
+              Trust this browser for 30 days
+              <span className="block text-xs text-ink-500">
+                Your password is still asked every time; the code is not. Only on a computer you alone use.
+              </span>
+            </span>
+          </label>
           <button type="submit" disabled={submitting || code.length !== 6} className={AUTH_BUTTON}>
             {submitting ? (
               <>
