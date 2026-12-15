@@ -57,6 +57,9 @@ export default function AuthCallbackPage() {
 
       try {
         const { redirect, isNew } = await provisionAndPersist(accessToken);
+        // The API's cookie is the session now. Supabase's own, with its
+        // refresh token, would otherwise stay in this browser's storage.
+        await supabase.auth.signOut().catch(() => {});
 
         if (isNew) {
           // New Google user — send them to complete their profile (form is pre-filled from sessionStorage)

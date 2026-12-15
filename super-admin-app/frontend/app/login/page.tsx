@@ -37,6 +37,9 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [remembered, setRemembered] = useState("");
+  /** Where the sign-in code went ("op***@platform.com"), once the password was accepted. */
+  const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState("");
   const { capsLockOn, handlers: capsLock } = useCapsLock();
 
   useEffect(() => {
@@ -59,12 +62,28 @@ export default function LoginPage() {
     document.getElementById("email")?.focus();
   };
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  type LoginAnswer = { token: string; user: PlatformUser } | { step: "code"; email_hint: string };
+
+  /**
+   * Two steps: the password, then the 6-digit code the API emails once the
+   * password is right (sent again with the same password). A console with no
+   * mail server signs in at the first step.
+   */
+  const signIn = async (withCode: string | null) => {
     setError("");
     setSubmitting(true);
     try {
-      const result = await post<{ token: string; user: PlatformUser }>("/auth/login", { email, password });
+      const result = await post<LoginAnswer>("/auth/login", {
+        email,
+        password,
+        ...(withCode ? { code: withCode } : {}),
+      });
+      if ("step" in result) {
+        setCodeSentTo(result.email_hint);
+        setCode("");
+        requestAnimationFrame(() => document.getElementById("code")?.focus());
+        return;
+      }
       session.start(result.token, result.user);
       writeLastEmail(email.trim().toLowerCase());
       toast.success(`Welcome back, ${result.user.first_name}`);
@@ -75,6 +94,69 @@ export default function LoginPage() {
       setSubmitting(false);
     }
   };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void signIn(codeSentTo ? code.trim() : null);
+  };
+
+  if (codeSentTo) {
+    return (
+      <AuthShell title="Check your email" subtitle={`We sent a 6-digit code to ${codeSentTo}.`} error={error}>
+        <form onSubmit={submit} className="mt-8 space-y-5">
+          <div>
+            <label htmlFor="code" className={AUTH_LABEL}>
+              Sign-in code
+            </label>
+            <input
+              id="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="\d{6}"
+              maxLength={6}
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              className={`${AUTH_INPUT} tracking-[0.4em]`}
+              placeholder="123456"
+            />
+          </div>
+          <button type="submit" disabled={submitting || code.length !== 6} className={AUTH_BUTTON}>
+            {submitting ? (
+              <>
+                <AuthSpinner />
+                Signing in…
+              </>
+            ) : (
+              "Sign in"
+            )}
+          </button>
+          <div className="flex items-center justify-between text-sm">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void signIn(null)}
+              className="font-medium text-brand-700 underline-offset-4 hover:underline"
+            >
+              Send a new code
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCodeSentTo(null);
+                setCode("");
+                setPassword("");
+                setError("");
+              }}
+              className="font-medium text-ink-600 underline-offset-4 hover:underline"
+            >
+              Use another account
+            </button>
+          </div>
+        </form>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell title="Sign in" subtitle="Use your Basmaflow operator account." error={error}>
