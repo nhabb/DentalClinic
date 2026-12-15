@@ -113,3 +113,14 @@ those in `/var/log/nginx/access.log`. `docker compose logs -f clinic-api` (add
 
 After changing the script: copy it to `/usr/local/bin/basmaflow-logs` and
 `systemctl restart basmaflow-logs@basmaflow basmaflow-logs@basmaflow-dev`.
+
+## Backups
+
+Supabase's free plan keeps no backups, so the server copies production's
+database every night at 02:30 (`/etc/cron.d/basmaflow-backup` runs
+`/opt/basmaflow/backup/pg-backup.sh`, a copy of `deploy/backup/pg-backup.sh`):
+the app's schemas (public, app, agent) as a `pg_dump` custom-format file in
+`/opt/basmaflow/backups/basmaflow-YYYY-MM-DD.dump`, root only, kept 14 days,
+log in `/var/log/basmaflow-backup.log`. The files in Supabase Storage are not
+in it. Restore one table with `pg_restore --table=<name>` into a scratch
+database first, never straight onto production.
