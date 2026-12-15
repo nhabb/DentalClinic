@@ -12,6 +12,7 @@ import { unlockLogin } from "@/lib/api/roles";
 import { safeStorage } from "@/lib/browser-compat";
 import { useTranslation } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
+import { planIncludes } from "@/lib/plan";
 import { PlanQuoteBand } from "@/components/chart/PlanQuoteBand";
 import { WorkCasePanel, WorkCaseToggle } from "@/components/chart/WorkCasePanel";
 import { useWorkCases } from "@/components/chart/useWorkCases";
@@ -682,7 +683,10 @@ export default function PatientsPage() {
   const [reopenTarget, setReopenTarget] = useState<ChartHistoryEntry | null>(null);
   const [reopenPassword, setReopenPassword] = useState("");
   const [reopenError, setReopenError] = useState("");
-  const { can } = usePermissions();
+  const { can, user: signedIn } = usePermissions();
+  // Reminders (WhatsApp and email) go out only when the clinic's plan has
+  // them: the patient's own switch means nothing until then.
+  const remindersInPlan = planIncludes(signedIn?.access, "whatsapp");
   // Who did each piece of work and its lab cases: staff only, read with the
   // chart and shown under a row when it is opened. Never a cost.
   const workCases = useWorkCases(chartPatientId, {
@@ -2088,11 +2092,21 @@ export default function PatientsPage() {
                       <FileRow label={t("patients.lastVisit")} value={p.lastVisit ? formatDate(p.lastVisit) : ""} />
                       <FileRow
                         label={t("patients.whatsappMessages")}
-                        value={p.whatsappOptOut ? t("patients.whatsappOff") : p.phone ? t("patients.whatsappOn") : ""}
+                        value={
+                          !remindersInPlan ? t("plan.notInPlan")
+                          : p.whatsappOptOut ? t("patients.whatsappOff")
+                          : p.phone ? t("patients.whatsappOn")
+                          : ""
+                        }
                       />
                       <FileRow
                         label={t("patients.emailReminders")}
-                        value={p.emailOptOut ? t("patients.emailOff") : p.email ? t("patients.emailOn") : ""}
+                        value={
+                          !remindersInPlan ? t("plan.notInPlan")
+                          : p.emailOptOut ? t("patients.emailOff")
+                          : p.email ? t("patients.emailOn")
+                          : ""
+                        }
                       />
                       <FileRow
                         label={t("patients.file.portal")}
@@ -3089,6 +3103,7 @@ export default function PatientsPage() {
                       ))}
                     </select>
                   </div>
+                  {remindersInPlan && (
                   <div className="sm:col-span-2">
                     <Switch
                       checked={!newPatient.whatsappOptOut}
@@ -3105,6 +3120,7 @@ export default function PatientsPage() {
                       />
                     </div>
                   </div>
+                  )}
                 </div>
               </FieldGroup>
             </div>
@@ -3316,6 +3332,7 @@ export default function PatientsPage() {
                       ))}
                     </select>
                   </div>
+                  {remindersInPlan && (
                   <div className="sm:col-span-2">
                     <Switch
                       checked={!editPatientForm.whatsappOptOut}
@@ -3332,6 +3349,7 @@ export default function PatientsPage() {
                       />
                     </div>
                   </div>
+                  )}
                 </div>
               </FieldGroup>
             </div>
