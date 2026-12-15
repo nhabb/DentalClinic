@@ -90,9 +90,16 @@ export async function fetchStaff(): Promise<StaffMember[]> {
 export const assignStaffRole = (userId: string, role: string) =>
   request<StaffMember>(`/api/users/${userId}/assignment`, json("PATCH", { role }));
 
-/** Switch a staff account off (it cannot sign in; everything it did stays) or back on. */
+/**
+ * Switch a staff account off (it cannot sign in; everything it did stays) or
+ * back on. Back on, the answer carries `invite`: the set-password link sent
+ * again (null when it could not be sent).
+ */
 export const setStaffActive = (userId: string, isActive: boolean) =>
-  request<StaffMember>(`/api/users/${userId}/assignment`, json("PATCH", { is_active: isActive }));
+  request<StaffMember & { invite?: StaffInvite | null }>(
+    `/api/users/${userId}/assignment`,
+    json("PATCH", { is_active: isActive }),
+  );
 
 export type StaffInput = {
   first_name: string;

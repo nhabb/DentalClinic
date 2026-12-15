@@ -216,7 +216,8 @@ export function RolesAndAccess() {
    * Switch an account off or back on. Off, it cannot sign in (its sessions
    * stop within a minute) and everything it did stays, under its name:
    * appointments, Dental Plan work, invoices, payments. On again counts
-   * against the plan's staff accounts.
+   * against the plan's staff accounts, and the API sends a set-password
+   * link again, shown like Send link's.
    */
   const setActive = async (member: StaffMember, active: boolean) => {
     setBusyUserId(member.id);
@@ -225,6 +226,8 @@ export function RolesAndAccess() {
       setStaff((prev) => prev.map((m) => (m.id === member.id ? { ...m, is_active: updated.is_active } : m)));
       const name = `${member.first_name} ${member.last_name}`.trim();
       toast.success((active ? t("roles.reactivated") : t("roles.deactivated")).replace("{name}", name));
+      if (active && updated.invite) setSentLink({ member, invite: updated.invite });
+      else if (active && updated.invite === null) toast.error(t("roles.reactivatedNoLink"));
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
