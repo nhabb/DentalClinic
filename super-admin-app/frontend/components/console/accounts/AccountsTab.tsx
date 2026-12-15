@@ -51,6 +51,17 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
     }
   };
 
+  /** Wrong passwords locked the account; admins of the clinic can only be unlocked here. */
+  const unlock = async (a: Account) => {
+    try {
+      await post(`/organizations/${org.id}/accounts/${a.id}/unlock-login`);
+      toast.success(`${a.first_name} ${a.last_name} can sign in again`);
+      reload();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Request failed");
+    }
+  };
+
   const columns: Column<Account>[] = [
     {
       key: "name",
@@ -85,6 +96,8 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
       render: (a) =>
         !a.is_active ? (
           <Badge tone="brick" dot>Disabled</Badge>
+        ) : a.login_blocked_at ? (
+          <Badge tone="brick" dot>Sign-in locked</Badge>
         ) : a.must_set_password ? (
           <Badge tone="honey" dot>Awaiting password</Badge>
         ) : (
@@ -97,6 +110,11 @@ export function AccountsTab({ org, onChanged }: { org: OrganizationDetail; onCha
       align: "end",
       render: (a) => (
         <span className="flex justify-end gap-1">
+          {a.login_blocked_at && (
+            <Button variant="outline" size="sm" onClick={() => unlock(a)}>
+              Unlock
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => setEditing(a)}>
             Edit
           </Button>

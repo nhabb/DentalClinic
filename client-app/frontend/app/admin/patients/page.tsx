@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Fragment, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { unlockLogin } from "@/lib/api/roles";
 import { safeStorage } from "@/lib/browser-compat";
 import { useTranslation } from "@/lib/i18n";
 import { usePermissions } from "@/lib/permissions";
@@ -135,6 +136,8 @@ interface Patient {
   photoUrl?: string;
   /** Account was created by staff and the patient has not chosen a password yet. */
   mustSetPassword: boolean;
+  /** Wrong passwords locked the patient's sign-in until staff unlock it. */
+  loginBlocked: boolean;
 }
 
 interface InviteResult {
@@ -438,6 +441,7 @@ function mapPatientRow(
     currentMedications: p.current_medications || "",
     photoUrl: userEmbed?.avatar_url || user?.avatar_url || getStoredPhoto(userEmbed?.email || user?.email || ""),
     mustSetPassword: userEmbed?.must_set_password === true || user?.must_set_password === true,
+    loginBlocked: Boolean(userEmbed?.login_blocked_at || user?.login_blocked_at),
   };
 }
 
@@ -1135,12 +1139,23 @@ export default function PatientsPage() {
         link: data?.link ?? "",
         emailed: data?.emailed === true,
       });
-      list.setRows((prev) => prev.map((p) => (p.id === patient.id ? { ...p, mustSetPassword: true } : p)));
-      setSelectedPatient((prev) => (prev && prev.id === patient.id ? { ...prev, mustSetPassword: true } : prev));
     } catch {
       toast.error(t("patients.inviteFailed"));
     } finally {
       setSendingInvite(false);
+    }
+  };
+
+  /** The patient's sign-in was locked by wrong passwords: let them try again. */
+  const unlockPatientLogin = async (patient: Patient) => {
+    if (!patient.userId) return;
+    try {
+      await unlockLogin(String(patient.userId));
+      list.setRows((prev) => prev.map((p) => (p.id === patient.id ? { ...p, loginBlocked: false } : p)));
+      setSelectedPatient((prev) => (prev && prev.id === patient.id ? { ...prev, loginBlocked: false } : prev));
+      toast.success(t("roles.unlocked"));
+    } catch (e) {
+      toast.error((e as Error).message);
     }
   };
 
@@ -2092,7 +2107,22 @@ export default function PatientsPage() {
                       />
                       <FileRow
                         label={t("patients.file.portal")}
-                        value={p.mustSetPassword ? t("patients.noPortalAccess") : t("patients.file.passwordSet")}
+                        value={
+                          p.loginBlocked ? (
+                            <span className="inline-flex items-center gap-2">
+                              <span className="text-brick-700">{t("roles.signInLocked")}</span>
+                              {can("staff:edit") && (
+                                <Button variant="ghost" size="sm" onClick={() => void unlockPatientLogin(p)}>
+                                  {t("roles.unlock")}
+                                </Button>
+                              )}
+                            </span>
+                          ) : p.mustSetPassword ? (
+                            t("patients.noPortalAccess")
+                          ) : (
+                            t("patients.file.passwordSet")
+                          )
+                        }
                       />
                     </FileSection>
                   </div>

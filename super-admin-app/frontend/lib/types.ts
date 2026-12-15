@@ -104,6 +104,8 @@ export interface PlatformAdmin {
   last_name: string;
   is_active: boolean;
   created_at: string;
+  /** Wrong passwords at the clinic's sign-in locked it until someone unlocks it. */
+  login_blocked_at: string | null;
 }
 
 /** Any user of a clinic as the platform sees it (staff or patient). */
@@ -118,6 +120,8 @@ export interface Account {
   is_active: boolean;
   must_set_password: boolean;
   password_setup_expires_at: string | null;
+  /** Wrong passwords at the clinic's sign-in locked it until someone unlocks it. */
+  login_blocked_at: string | null;
   branch_id: string | null;
   restrict_to_branch: boolean;
   created_at: string;

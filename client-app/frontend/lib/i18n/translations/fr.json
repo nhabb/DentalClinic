@@ -131,6 +131,10 @@
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
     "serverUnreachable": "Impossible de joindre le serveur. Veuillez réessayer.",
+    "loginLocked": "Trop de mots de passe erronés. Réessayez dans {n} min.",
+    "loginBlocked": "Ce compte est verrouillé après trop de mots de passe erronés. Demandez à l'administrateur de votre cabinet de le déverrouiller.",
+    "loginBlockedAdmin": "Ce compte est verrouillé après trop de mots de passe erronés. Contactez Basmaflow pour le déverrouiller.",
+    "tooManyAttempts": "Trop de mots de passe erronés depuis cette connexion. Réessayez dans 15 minutes.",
     "startTrial": "Commencer un essai gratuit"
   },
   "adminLogin": {
@@ -1526,6 +1530,10 @@
     "linkExpires": "Le lien expire le",
     "sendLink": "Envoyer un nouveau lien",
     "sendLinkHint": "Lui envoyer par e-mail un nouveau lien pour choisir son mot de passe",
+    "signInLocked": "Connexion verrouillée",
+    "unlock": "Déverrouiller",
+    "unlocked": "Connexion déverrouillée",
+    "unlockByBasmaflow": "Basmaflow déverrouille les comptes administrateur",
     "linkIssued": "Nouveau lien de mot de passe prêt",
     "done": "Terminé"
   },

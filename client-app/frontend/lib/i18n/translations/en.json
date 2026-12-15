@@ -131,6 +131,10 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "serverUnreachable": "Cannot reach the server. Please try again.",
+    "loginLocked": "Too many wrong passwords. Try again in {n} min.",
+    "loginBlocked": "This account is locked after too many wrong passwords. Ask your clinic's admin to unlock it.",
+    "loginBlockedAdmin": "This account is locked after too many wrong passwords. Contact Basmaflow to unlock it.",
+    "tooManyAttempts": "Too many wrong passwords from this connection. Try again in 15 minutes.",
     "startTrial": "Start a free trial"
   },
   "adminLogin": {
@@ -1526,6 +1530,10 @@
     "linkExpires": "The link expires on",
     "sendLink": "Send new link",
     "sendLinkHint": "Email them a new link to set their password",
+    "signInLocked": "Sign-in locked",
+    "unlock": "Unlock",
+    "unlocked": "Sign-in unlocked",
+    "unlockByBasmaflow": "Basmaflow unlocks admin accounts",
     "linkIssued": "New set-password link ready",
     "done": "Done"
   },

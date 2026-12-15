@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useTranslation } from "@/lib/i18n";
 import { inputClass } from "@/components/ui/FormField";
-import { PATIENT_ROLE_KEY, type Role, type StaffMember } from "@/lib/api/roles";
+import { ADMIN_ROLE_KEY, PATIENT_ROLE_KEY, type Role, type StaffMember } from "@/lib/api/roles";
 
 type Props = {
   staff: StaffMember[];
@@ -21,10 +21,12 @@ type Props = {
   onAssign: (user: StaffMember, role: string) => void;
   /** Issue a fresh set-password link for the member (needs staff:create). */
   onSendLink: (user: StaffMember) => void;
+  /** Let a member locked by wrong passwords sign in again (needs staff:edit). */
+  onUnlock: (user: StaffMember) => void;
 };
 
 /** Every staff account with its role, and a selector to move it to another role. */
-export function StaffRolesTable({ staff, roles, canAssign, canSendLink, selfId, busyUserId, onAssign, onSendLink }: Props) {
+export function StaffRolesTable({ staff, roles, canAssign, canSendLink, selfId, busyUserId, onAssign, onSendLink, onUnlock }: Props) {
   const { t } = useTranslation();
   const assignable = roles.filter((r) => r.key !== PATIENT_ROLE_KEY);
   const roleName = (key: string) => roles.find((r) => r.key === key)?.name ?? key;
@@ -42,7 +44,7 @@ export function StaffRolesTable({ staff, roles, canAssign, canSendLink, selfId, 
             <th className="px-4 py-3 text-start font-medium">{t("roles.email")}</th>
             <th className="px-4 py-3 text-start font-medium">{t("roles.role")}</th>
             <th className="px-4 py-3 text-start font-medium">{t("roles.status")}</th>
-            {canSendLink && <th className="px-4 py-3 text-end font-medium">{t("common.actions")}</th>}
+            {(canSendLink || canAssign) && <th className="px-4 py-3 text-end font-medium">{t("common.actions")}</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-ink-100">
@@ -76,13 +78,31 @@ export function StaffRolesTable({ staff, roles, canAssign, canSendLink, selfId, 
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <Badge tone={member.is_active ? "leaf" : "neutral"}>
-                    {member.is_active ? t("roles.active") : t("roles.inactive")}
-                  </Badge>
+                  {member.login_blocked_at ? (
+                    <Badge tone="brick">{t("roles.signInLocked")}</Badge>
+                  ) : (
+                    <Badge tone={member.is_active ? "leaf" : "neutral"}>
+                      {member.is_active ? t("roles.active") : t("roles.inactive")}
+                    </Badge>
+                  )}
                 </td>
-                {canSendLink && (
+                {(canSendLink || canAssign) && (
                   <td className="px-4 py-3 text-end">
-                    {!isSelf && member.is_active && (
+                    {canAssign && !isSelf && member.login_blocked_at && (
+                      member.role === ADMIN_ROLE_KEY ? (
+                        <span className="text-xs text-ink-500">{t("roles.unlockByBasmaflow")}</span>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={busyUserId === member.id}
+                          onClick={() => onUnlock(member)}
+                        >
+                          {t("roles.unlock")}
+                        </Button>
+                      )
+                    )}
+                    {canSendLink && !isSelf && member.is_active && (
                       <Button
                         variant="ghost"
                         size="sm"

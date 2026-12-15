@@ -59,6 +59,8 @@ export default function AccountsPage() {
       render: (a) =>
         !a.is_active ? (
           <Badge tone="brick" dot>Disabled</Badge>
+        ) : a.login_blocked_at ? (
+          <Badge tone="brick" dot>Sign-in locked</Badge>
         ) : a.must_set_password ? (
           <Badge tone="honey" dot>Awaiting password</Badge>
         ) : (

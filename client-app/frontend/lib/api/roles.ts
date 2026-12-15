@@ -10,6 +10,7 @@
 //   PATCH  /api/users/:id/assignment → StaffMember         ({ role })
 //   POST   /api/users/staff          → StaffCreated        (account + set-password invite)
 //   POST   /api/users/:id/password-setup → StaffInvite     (a fresh set-password link)
+//   POST   /api/users/:id/unlock-login → { message }      (sign-in locked by wrong passwords)
 //   GET    /api/auth/me              → { id, permissions: string[], ... }
 
 import { apiFetch } from "./client";
@@ -39,6 +40,8 @@ export type StaffMember = {
   last_name: string;
   role: string;
   is_active: boolean;
+  /** Wrong passwords locked sign-in until someone unlocks it (an admin: only Basmaflow). */
+  login_blocked_at?: string | null;
 };
 
 export type RoleInput = {
@@ -103,6 +106,10 @@ export type StaffInvite = { link: string | null; emailed: boolean; email: string
 
 /** The new account and its invite. */
 export type StaffCreated = { user: StaffMember; invite: StaffInvite };
+
+/** Let an account locked by wrong passwords sign in again (staff:edit; not an admin's). */
+export const unlockLogin = (userId: string) =>
+  request<{ message: string }>(`/api/users/${userId}/unlock-login`, { method: "POST" });
 
 /** A fresh link for an existing account (the previous one stops working). */
 export const issueSetupLink = (userId: string) =>

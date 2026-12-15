@@ -35,6 +35,16 @@ export default function AdminsPage() {
     }
   };
 
+  const unlock = async (admin: PlatformAdmin) => {
+    try {
+      await post(`/admins/${admin.id}/unlock-login`);
+      toast.success("Sign-in unlocked");
+      reload();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Request failed");
+    }
+  };
+
   const columns: Column<PlatformAdmin>[] = [
     {
       key: "name",
@@ -48,7 +58,16 @@ export default function AdminsPage() {
         </span>
       ),
     },
-    { key: "status", header: "Status", render: (a) => <Badge tone={a.is_active ? "leaf" : "brick"} dot>{a.is_active ? "Active" : "Disabled"}</Badge> },
+    {
+      key: "status",
+      header: "Status",
+      render: (a) =>
+        a.is_active && a.login_blocked_at ? (
+          <Badge tone="brick" dot>Sign-in locked</Badge>
+        ) : (
+          <Badge tone={a.is_active ? "leaf" : "brick"} dot>{a.is_active ? "Active" : "Disabled"}</Badge>
+        ),
+    },
     { key: "since", header: "Since", render: (a) => <span className="text-ink-500">{formatDate(a.created_at)}</span> },
     {
       key: "actions",
@@ -56,9 +75,16 @@ export default function AdminsPage() {
       align: "end",
       render: (a) =>
         a.id === me?.id ? null : (
-          <Button variant={a.is_active ? "ghost" : "outline"} size="sm" onClick={() => setActive(a, !a.is_active)}>
-            {a.is_active ? "Deactivate" : "Reactivate"}
-          </Button>
+          <span className="flex justify-end gap-1">
+            {a.login_blocked_at && (
+              <Button variant="outline" size="sm" onClick={() => unlock(a)}>
+                Unlock
+              </Button>
+            )}
+            <Button variant={a.is_active ? "ghost" : "outline"} size="sm" onClick={() => setActive(a, !a.is_active)}>
+              {a.is_active ? "Deactivate" : "Reactivate"}
+            </Button>
+          </span>
         ),
     },
   ];

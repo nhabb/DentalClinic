@@ -24,6 +24,7 @@ import {
   createStaff,
   deleteRole,
   issueSetupLink,
+  unlockLogin,
   fetchMe,
   fetchPermissionCatalog,
   fetchRoles,
@@ -193,6 +194,20 @@ export function RolesAndAccess() {
     }
   };
 
+  /** Sign-in locked by wrong passwords: the member may try their password again. */
+  const unlock = async (member: StaffMember) => {
+    setBusyUserId(member.id);
+    try {
+      await unlockLogin(member.id);
+      setStaff((prev) => prev.map((m) => (m.id === member.id ? { ...m, login_blocked_at: null } : m)));
+      toast.success(t("roles.unlocked"));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusyUserId(null);
+    }
+  };
+
   const selectedRole = roles.find((r) => r.key === selectedKey) ?? null;
   const tabs = [
     { id: "roles" as const, label: t("roles.tabRoles") },
@@ -257,6 +272,7 @@ export function RolesAndAccess() {
                   busyUserId={busyUserId}
                   onAssign={assignRole}
                   onSendLink={sendLink}
+                  onUnlock={unlock}
                 />
               </Card>
             </div>
