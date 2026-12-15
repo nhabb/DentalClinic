@@ -13,6 +13,7 @@ import {
   FaFolderOpen,
   FaPhone,
   FaRedo,
+  FaUndoAlt,
   FaUserMd,
   FaUserSlash,
 } from "react-icons/fa";
@@ -44,6 +45,12 @@ import {
 } from "@/lib/appointments/calendar";
 
 type Panel = "none" | "move" | "cancel" | "notdone";
+
+/** What a visit marked done can be changed to, and what each means. */
+const OUTCOMES = [
+  { value: "cancelled", detail: "The patient cancelled; the time is freed." },
+  { value: "no_show", detail: "The patient did not come." },
+] as const;
 
 const longDay = (key: string) =>
   fromDayKey(key).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -288,51 +295,55 @@ export function AppointmentDetailsModal({
         )}
 
         {a.status === "completed" && panel === "none" && can("appointments:edit") && (
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => setPanel("notdone")} disabled={!!busy}>
-              <FaBan /> Not done? Correct it
+          <div className="flex justify-end">
+            <Button size="sm" variant="ghost" onClick={() => setPanel("notdone")} disabled={!!busy}>
+              <FaUndoAlt /> Change outcome
             </Button>
           </div>
         )}
 
         {panel === "notdone" && (
-          <div className="space-y-3 rounded-xl border border-honey-200 p-4">
-            <p className="text-sm font-semibold text-ink-900">This visit was marked done. What really happened?</p>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="What happened">
-              {([
-                ["cancelled", "The patient cancelled"],
-                ["no_show", "They did not come"],
-              ] as const).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={notDoneOutcome === value}
-                  onClick={() => setNotDoneOutcome(value)}
-                  className={cn(
-                    "rounded-lg border px-3 py-1.5 text-sm",
-                    notDoneOutcome === value
-                      ? "border-brand-500 bg-brand-50 font-semibold text-brand-800"
-                      : "border-ink-200 text-ink-700 hover:bg-ink-50",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
+          <section className="space-y-4 border-t border-ink-100 pt-4" aria-labelledby="outcome-title">
+            <h3 id="outcome-title" className="text-sm font-semibold text-ink-900">
+              What actually happened?
+            </h3>
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="outcome-title">
+              {OUTCOMES.map((o) => {
+                const chosen = notDoneOutcome === o.value;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={chosen}
+                    onClick={() => setNotDoneOutcome(o.value)}
+                    className={cn(
+                      "flex items-start gap-3 rounded-lg border px-3.5 py-3 text-start transition-colors",
+                      chosen ? "border-brand-500 bg-brand-50/60 ring-1 ring-brand-500" : "border-ink-200 hover:bg-ink-50",
+                    )}
+                  >
+                    <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", statusLook(o.value).dot)} aria-hidden />
+                    <span>
+                      <span className="block text-sm font-medium text-ink-900">{statusLook(o.value).label}</span>
+                      <span className="block text-xs text-ink-500">{o.detail}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-            <FormField label="Reason" hint="Required. Kept in the appointment's notes and in the clinic's log.">
-              <input
-                type="text"
+            <FormField label="Reason">
+              <textarea
                 value={notDoneWhy}
                 maxLength={500}
+                rows={2}
                 onChange={(e) => setNotDoneWhy(e.target.value)}
-                placeholder="e.g. Marked done by mistake: the patient called to cancel"
-                className={inputClass}
+                placeholder="e.g. The patient called to cancel"
+                className={cn(inputClass, "resize-none")}
               />
             </FormField>
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="ghost" onClick={() => setPanel("none")} disabled={!!busy}>
-                Keep it done
+                Keep as done
               </Button>
               <Button
                 size="sm"
@@ -340,15 +351,15 @@ export function AppointmentDetailsModal({
                   act(
                     "notdone",
                     () => markNotDone(a.id, notDoneOutcome, notDoneWhy.trim()),
-                    notDoneOutcome === "cancelled" ? "Corrected: the appointment is cancelled." : "Corrected: marked as a no-show.",
+                    `Outcome changed to ${statusLook(notDoneOutcome).label}.`,
                   )
                 }
                 disabled={!!busy || notDoneWhy.trim().length < 3}
               >
-                {busy === "notdone" ? "Saving…" : "Save the correction"}
+                {busy === "notdone" ? "Saving…" : "Save change"}
               </Button>
             </div>
-          </div>
+          </section>
         )}
 
         {panel === "move" && (
