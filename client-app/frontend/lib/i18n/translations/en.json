@@ -1327,7 +1327,15 @@
     "errSame": "The new password must be different from the current one.",
     "errWrong": "The current password is not right.",
     "done": "Password changed.",
-    "failed": "Something went wrong. Try again."
+    "failed": "Something went wrong. Try again.",
+    "sendCode": "Email me a code",
+    "codeSentTo": "We sent a 6-digit code to {email}. It expires in 15 minutes.",
+    "resend": "Send a new code",
+    "code": "Code from the email",
+    "codePlaceholder": "6 digits",
+    "errCode": "Enter the 6-digit code from the email.",
+    "errRule": "The new password needs a capital letter, a small letter and a number.",
+    "doneOthers": "Password changed. Your other devices were signed out."
   },
   "landing": {
     "services": "Services",
@@ -1540,6 +1548,7 @@
   "session": {
     "switchedAccount": "You signed in with a different account in another tab. Sign in again to continue here.",
     "sessionExpired": "Your session ended. Sign in again to continue.",
+    "revoked": "You were signed out: your password was changed, or every device was signed out. Sign in again.",
     "googleFailed": "We couldn't finish signing you in with Google. Please try again, or use your email and password.",
     "noAccount": "No Basmaflow account uses this Google address. Start a free trial, or ask your clinic to add you."
   },

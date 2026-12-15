@@ -43,6 +43,8 @@ async function handleLostSession(path: string, res: Response): Promise<void> {
   try {
     const body = await res.clone().json();
     if (body?.code === "session_user_changed") reason = "switched";
+    // The password was changed, or every device signed out, from elsewhere.
+    if (body?.code === "session_revoked") reason = "revoked";
   } catch {}
   try {
     sessionStorage.clear();

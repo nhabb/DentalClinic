@@ -80,6 +80,7 @@ export default function LoginPage() {
     const reason = new URLSearchParams(window.location.search).get("reason");
     if (reason === "switched") setError(t("session.switchedAccount"));
     if (reason === "expired") setError(t("session.sessionExpired"));
+    if (reason === "revoked") setError(t("session.revoked"));
     if (reason === "google") setError(t("session.googleFailed"));
     if (reason === "no_account") setError(t("session.noAccount"));
   // eslint-disable-next-line react-hooks/exhaustive-deps

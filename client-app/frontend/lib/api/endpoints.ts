@@ -36,6 +36,12 @@ export const ENDPOINTS = {
     PASSWORD_CODE: "/api/auth/password/code",
     /** POST - { token, password } sets the password from an invite link and signs in; GET /validate?token= checks the link (public) */
     SET_PASSWORD: "/api/auth/set-password",
+    /** POST - { current_password } signed in: emails a 6-digit code for changing it (5 wrong in 15 min, then a wait) */
+    PASSWORD_CHANGE_CODE: "/api/auth/password/change/code",
+    /** POST - { current_password, code, new_password } changes it; other sessions end, this browser gets a new one */
+    PASSWORD_CHANGE: "/api/auth/password/change",
+    /** POST - ends every session of the signed-in account, this one included */
+    LOGOUT_ALL: "/api/auth/logout-all",
     /** POST - Complete patient profile after initial login */
     COMPLETE_PROFILE: "/api/auth/complete-profile",
     /** POST - Admin staff login (legacy) */

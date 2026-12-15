@@ -1327,7 +1327,15 @@
     "errSame": "Le nouveau mot de passe doit être différent de l'actuel.",
     "errWrong": "Le mot de passe actuel est incorrect.",
     "done": "Mot de passe modifié.",
-    "failed": "Une erreur s'est produite. Réessayez."
+    "failed": "Une erreur s'est produite. Réessayez.",
+    "sendCode": "M'envoyer un code par e-mail",
+    "codeSentTo": "Nous avons envoyé un code à 6 chiffres à {email}. Il expire dans 15 minutes.",
+    "resend": "Envoyer un nouveau code",
+    "code": "Code reçu par e-mail",
+    "codePlaceholder": "6 chiffres",
+    "errCode": "Saisissez le code à 6 chiffres reçu par e-mail.",
+    "errRule": "Le nouveau mot de passe doit contenir une majuscule, une minuscule et un chiffre.",
+    "doneOthers": "Mot de passe changé. Vos autres appareils ont été déconnectés."
   },
   "landing": {
     "services": "Services",
@@ -1540,6 +1548,7 @@
   "session": {
     "switchedAccount": "Vous vous êtes connecté avec un autre compte dans un autre onglet. Reconnectez-vous pour continuer ici.",
     "sessionExpired": "Votre session a pris fin. Reconnectez-vous pour continuer.",
+    "revoked": "Vous avez été déconnecté : votre mot de passe a été changé, ou tous les appareils ont été déconnectés. Reconnectez-vous.",
     "googleFailed": "Nous n'avons pas pu terminer votre connexion avec Google. Réessayez ou utilisez votre e-mail et votre mot de passe.",
     "noAccount": "Aucun compte Basmaflow n'utilise cette adresse Google. Commencez un essai gratuit, ou demandez à votre cabinet de vous ajouter."
   },
