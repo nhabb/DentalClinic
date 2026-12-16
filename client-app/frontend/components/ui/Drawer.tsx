@@ -4,6 +4,7 @@ import { type ReactNode } from "react";
 import { FaTimes } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import { useDialogBehavior } from "@/components/ui/useDialogBehavior";
+import { useTranslation } from "@/lib/i18n";
 
 interface DrawerProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export function Drawer({
   footer,
 }: DrawerProps) {
   const panelRef = useDialogBehavior(isOpen, onClose);
+  const { t } = useTranslation();
 
   if (!isOpen) return null;
 
@@ -62,7 +64,7 @@ export function Drawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("common.close")}
             className="-me-2 -mt-1 rounded-md p-2 text-ink-400 hover:bg-ink-100 hover:text-ink-800"
           >
             <FaTimes />

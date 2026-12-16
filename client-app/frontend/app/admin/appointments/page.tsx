@@ -92,7 +92,7 @@ interface Doctor {
  * `created_by`, which is whoever booked it and may be a secretary.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapAppointment(a: any, users: any[]): Appointment {
+function mapAppointment(a: any, users: any[], t: (key: string) => string): Appointment {
   const patientUser = a.patient_profiles?.users;
   const doctorId = a.doctor_id ?? a.users_appointments_doctor_idTousers?.id ?? 0;
   const doctor =
@@ -103,15 +103,17 @@ function mapAppointment(a: any, users: any[]): Appointment {
     id: Number(a.id),
     date: a.appointment_date ? String(a.appointment_date).slice(0, 10) : "",
     time,
-    patient: patientUser ? `${patientUser.first_name} ${patientUser.last_name}` : `Patient #${a.patient_id}`,
+    patient: patientUser
+      ? `${patientUser.first_name} ${patientUser.last_name}`
+      : t("deskAppts.patientNumber").replace("{id}", String(a.patient_id)),
     phone: patientUser?.phone || "",
-    type: (a.reason || "Checkup").replace(/^Rescheduled: /, ""),
+    type: (a.reason || t("deskAppts.checkup")).replace(/^Rescheduled: /, ""),
     duration: a.end_time && a.start_time
       ? Math.round((new Date(a.end_time).getTime() - new Date(a.start_time).getTime()) / 60000)
       : getProcedureDuration(a.reason || ""),
     status: a.status,
     notes: a.notes || "",
-    doctor: doctor ? `Dr. ${doctor.first_name} ${doctor.last_name}` : "",
+    doctor: doctor ? t("deskAppts.drName").replace("{name}", `${doctor.first_name} ${doctor.last_name}`) : "",
     doctorId: Number(doctorId),
     patientId: Number(a.patient_id || 0),
     // Moved here from a postponed appointment (or, before the postponed status, booked as "Rescheduled: …").
@@ -141,6 +143,8 @@ export default function AppointmentsManagement() {
   const [loadingExistingSlots, setLoadingExistingSlots] = useState(false);
   const [selectedAvailabilityDoctorId, setSelectedAvailabilityDoctorId] = useState<number | null>(null);
   const [availabilityMsg, setAvailabilityMsg] = useState("");
+  /** Whether availabilityMsg reports slots created (green) or a problem (red). */
+  const [availabilityOk, setAvailabilityOk] = useState(false);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [currentDoctorDbId, setCurrentDoctorDbId] = useState<number | null>(null);
 
@@ -259,7 +263,7 @@ export default function AppointmentsManagement() {
   const list = usePagedList<Appointment, { status: Record<string, number>; doctor: Record<string, number> }>({
     path: "/api/appointments",
     params: { date: selectedDateStr, doctor_id: selectedDoctor === "all" ? undefined : selectedDoctor, search: debouncedSearch },
-    map: (a) => mapAppointment(a, staffUsers ?? []),
+    map: (a) => mapAppointment(a, staffUsers ?? [], t),
     withCounts: true,
     // Rows name their doctor, so the first page waits for the staff list.
     enabled: staffUsers !== null,
@@ -327,8 +331,8 @@ export default function AppointmentsManagement() {
   const handleCalendarDeleteSlot = async (slotId: number, date: string) => {
     try {
       const res = await apiFetch(`/api/appointment-slots/${slotId}`, { method: "DELETE" });
-      if (!res.ok) { toast.error("Failed to delete slot."); return; }
-      toast.success("Slot deleted.");
+      if (!res.ok) { toast.error(t("deskAppts.slotDeleteFailed")); return; }
+      toast.success(t("deskAppts.slotDeleted"));
       setMonthSlots((prev) => {
         const updated = { ...prev };
         updated[date] = (updated[date] || []).filter((s) => s.id !== slotId);
@@ -366,20 +370,21 @@ export default function AppointmentsManagement() {
       const res = await apiFetch(`/api/appointment-slots/${slotId}`, { method: "DELETE" });
       if (!res.ok) {
         const err = await res.json();
-        toast.error(err.message || "Failed to delete slot.");
+        toast.error(err.message || t("deskAppts.slotDeleteFailed"));
         return;
       }
-      toast.success("Slot deleted.");
+      toast.success(t("deskAppts.slotDeleted"));
       setExistingSlots((prev) => prev.filter((s) => s.id !== slotId));
     } catch {
-      toast.error("Failed to delete slot.");
+      toast.error(t("deskAppts.slotDeleteFailed"));
     }
   };
 
   const handleOpenAvailability = async () => {
-    if (!availabilityDate) { setAvailabilityMsg("Please select a date."); return; }
+    setAvailabilityOk(false);
+    if (!availabilityDate) { setAvailabilityMsg(t("deskAppts.pickDate")); return; }
     const doctorId = selectedAvailabilityDoctorId;
-    if (!doctorId) { setAvailabilityMsg("Please select a doctor."); return; }
+    if (!doctorId) { setAvailabilityMsg(t("deskAppts.pickDoctor")); return; }
     setAvailabilityLoading(true);
     setAvailabilityMsg("");
     let totalCreated = 0, totalSkipped = 0;
@@ -401,16 +406,20 @@ export default function AppointmentsManagement() {
           }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "Failed to create slots");
+        if (!res.ok) throw new Error(data.message || t("deskAppts.slotsFailed"));
         totalCreated += data.created;
         totalSkipped += data.skipped;
       }
-      setAvailabilityMsg(`Created ${totalCreated} slot(s)${totalSkipped > 0 ? `, skipped ${totalSkipped} duplicate(s)` : ""}.`);
-      toast.success(`Created ${totalCreated} slot(s)${totalSkipped > 0 ? `, skipped ${totalSkipped} duplicate(s)` : ""}.`);
+      const created = (totalSkipped > 0 ? t("deskAppts.slotsCreatedSkipped") : t("deskAppts.slotsCreated"))
+        .replace("{n}", String(totalCreated))
+        .replace("{skipped}", String(totalSkipped));
+      setAvailabilityOk(true);
+      setAvailabilityMsg(created);
+      toast.success(created);
       fetchExistingSlots(doctorId, availabilityDate);
     } catch (e: any) {
-      setAvailabilityMsg(e.message || "Failed to create slots.");
-      toast.error(e.message || "Failed to create slots.");
+      setAvailabilityMsg(e.message || t("deskAppts.slotsFailed"));
+      toast.error(e.message || t("deskAppts.slotsFailed"));
     } finally {
       setAvailabilityLoading(false);
     }
@@ -444,13 +453,13 @@ export default function AppointmentsManagement() {
   const handleConfirmAppointment = async (appointmentId: number) => {
     try {
       const res = await apiFetch(`/api/appointments/${appointmentId}/confirm`, { method: "PATCH" });
-      if (!res.ok) { toast.error("Failed to confirm appointment."); return; }
+      if (!res.ok) { toast.error(t("deskAppts.confirmFailed")); return; }
       setAppointments((prev) =>
         prev.map((apt) => apt.id === appointmentId ? { ...apt, status: "confirmed" } : apt),
       );
-      toast.success("Appointment confirmed.");
+      toast.success(t("deskAppts.confirmed"));
     } catch {
-      toast.error("Failed to confirm appointment.");
+      toast.error(t("deskAppts.confirmFailed"));
     }
   };
 
@@ -463,15 +472,15 @@ export default function AppointmentsManagement() {
       if (!res.ok) {
         // The API says why (an appointment of a later day has not happened yet).
         const body = await res.json().catch(() => null);
-        toast.error(typeof body?.message === "string" ? body.message : "Failed to complete appointment.");
+        toast.error(typeof body?.message === "string" ? body.message : t("deskAppts.completeFailed"));
         return;
       }
       setAppointments((prev) =>
         prev.map((apt) => apt.id === appointmentId ? { ...apt, status: "completed" } : apt),
       );
-      toast.success("Appointment completed.");
+      toast.success(t("deskAppts.completed"));
     } catch {
-      toast.error("Failed to complete appointment.");
+      toast.error(t("deskAppts.completeFailed"));
     } finally {
       setCompletingId(null);
     }
@@ -480,13 +489,13 @@ export default function AppointmentsManagement() {
   const handleNoShowAppointment = async (appointmentId: number) => {
     try {
       const res = await apiFetch(`/api/appointments/${appointmentId}/no-show`, { method: "PATCH" });
-      if (!res.ok) { toast.error("Failed to mark as no-show."); return; }
+      if (!res.ok) { toast.error(t("deskAppts.noShowFailed")); return; }
       setAppointments((prev) =>
         prev.map((apt) => apt.id === appointmentId ? { ...apt, status: "no_show" } : apt),
       );
-      toast.success("Marked as no-show.");
+      toast.success(t("apptDialog.markedNoShow"));
     } catch {
-      toast.error("Failed to mark as no-show.");
+      toast.error(t("deskAppts.noShowFailed"));
     }
   };
 
@@ -497,13 +506,13 @@ export default function AppointmentsManagement() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
-      if (!res.ok) { toast.error("Failed to cancel appointment."); return; }
-      toast.success("Appointment cancelled.");
+      if (!res.ok) { toast.error(t("deskAppts.cancelFailed")); return; }
+      toast.success(t("apptDialog.cancelledToast"));
       setAppointments((prev) =>
         prev.map((apt) => apt.id === appointmentId ? { ...apt, status: "cancelled" } : apt),
       );
     } catch {
-      toast.error("Failed to cancel appointment.");
+      toast.error(t("deskAppts.cancelFailed"));
     }
   };
 
@@ -519,7 +528,7 @@ export default function AppointmentsManagement() {
       });
       if (!result.ok) { toast.error(result.message); return; }
 
-      toast.success(`Appointment postponed to ${postponeDate} at ${postponeTime}.`);
+      toast.success(t("deskAppts.postponedTo").replace("{date}", postponeDate).replace("{time}", postponeTime));
       setPostponeApptId(null);
       // Show the new appointment's day; a change of day reloads by itself, the same day does not.
       if (postponeDate === selectedDateStr) void list.reload();
@@ -528,7 +537,7 @@ export default function AppointmentsManagement() {
         setSelectedDate(new Date(y, mo - 1, d));
       }
     } catch {
-      toast.error("Something went wrong.");
+      toast.error(t("deskAppts.somethingWrong"));
     } finally {
       setPostponeLoading(false);
     }
@@ -558,8 +567,8 @@ export default function AppointmentsManagement() {
           data={async () => {
             // Every appointment, not just the day on screen.
             const res = await apiFetch(`/api/appointments?limit=5000`);
-            if (!res.ok) throw new Error(`Request failed (${res.status})`);
-            return ((await res.json()).data ?? []).map((a: unknown) => mapAppointment(a, staffUsers ?? []));
+            if (!res.ok) throw new Error(t("deskAppts.requestFailed").replace("{status}", String(res.status)));
+            return ((await res.json()).data ?? []).map((a: unknown) => mapAppointment(a, staffUsers ?? [], t));
           }}
           filename="appointments"
           onImport={(rows) =>
@@ -689,7 +698,7 @@ export default function AppointmentsManagement() {
                                 {apt.time}
                               </p>
                               <p className="text-xs tabular-nums text-ink-500">
-                                {apt.duration} min
+                                {apt.duration} {t("units.min")}
                               </p>
                             </div>
 
@@ -826,7 +835,7 @@ export default function AppointmentsManagement() {
         <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
 
           {availabilityMsg && (
-            <p className={`text-sm px-3 py-2 rounded border ${availabilityMsg.includes("Created") ? "bg-green-50 border-green-200 text-green-700" : "bg-red-50 border-red-200 text-red-600"}`}>
+            <p className={`text-sm px-3 py-2 rounded border ${availabilityOk ? "bg-green-50 border-green-200 text-green-700" : "bg-red-50 border-red-200 text-red-600"}`}>
               {availabilityMsg}
             </p>
           )}
@@ -875,7 +884,7 @@ export default function AppointmentsManagement() {
                         <button
                           onClick={() => handleDeleteSlot(s.id)}
                           className="ml-1 text-red-400 hover:text-red-600 leading-none"
-                          title="Delete slot"
+                          title={t("deskAppts.deleteSlot")}
                         >
                           ×
                         </button>
@@ -908,7 +917,9 @@ export default function AppointmentsManagement() {
                 const slotDur = range.slotDuration > 0 ? range.slotDuration : 30;
                 const slotCount = totalMin > 0 ? Math.floor(totalMin / slotDur) : 0;
                 const preview = totalMin > 0 && slotCount > 0
-                  ? `→ ${slotCount} slot${slotCount !== 1 ? "s" : ""} × ${slotDur} min`
+                  ? t(slotCount !== 1 ? "deskAppts.slotPreviewMany" : "deskAppts.slotPreviewOne")
+                      .replace("{n}", String(slotCount))
+                      .replace("{length}", `${slotDur} ${t("units.min")}`)
                   : totalMin <= 0 ? t("appointments.invalidRange") : t("appointments.slotDurationTooLarge");
                 return (
                   <div key={i} className="border border-gray-200 rounded-lg p-3 space-y-2 bg-gray-50">
@@ -927,10 +938,9 @@ export default function AppointmentsManagement() {
                         <label className="text-xs text-gray-500 mb-1 block">{t("appointments.slotMin")}</label>
                         <select className={inputClass} value={range.slotDuration}
                           onChange={(e) => setTimeRanges((prev) => prev.map((r, j) => j === i ? { ...r, slotDuration: Number(e.target.value) } : r))}>
-                          <option value={30}>30 min</option>
-                          <option value={45}>45 min</option>
-                          <option value={60}>60 min</option>
-                          <option value={90}>90 min</option>
+                          {[30, 45, 60, 90].map((m) => (
+                            <option key={m} value={m}>{m} {t("units.min")}</option>
+                          ))}
                         </select>
                       </div>
                     </div>
@@ -982,8 +992,8 @@ export default function AppointmentsManagement() {
               <div className="flex items-center gap-3">
                 {/* Legend */}
                 <div className="flex items-center gap-3 text-xs text-gray-500 mr-4">
-                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-teal-100 border border-teal-300 inline-block" /> Available</span>
-                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-blue-100 border border-blue-300 inline-block" /> Booked</span>
+                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-teal-100 border border-teal-300 inline-block" /> {t("deskAppts.available")}</span>
+                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-blue-100 border border-blue-300 inline-block" /> {t("deskAppts.booked")}</span>
                 </div>
                 {/* Week navigation */}
                 <button onClick={() => { const d = new Date(calendarMonth); d.setDate(d.getDate() - 7); setCalendarMonth(d); setCalendarSelectedDay(null); if (calendarDoctorId) fetchMonthSlots(calendarDoctorId, d); }} className="p-2 hover:bg-gray-100 rounded-lg transition-colors"><FaChevronLeft /></button>
@@ -992,12 +1002,12 @@ export default function AppointmentsManagement() {
                     const anchor = new Date(calendarMonth);
                     const sun = new Date(anchor); sun.setDate(sun.getDate() - sun.getDay());
                     const sat = new Date(sun); sat.setDate(sun.getDate() + 6);
-                    const fmt = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+                    const fmt = (d: Date) => d.toLocaleDateString(language, { month: "short", day: "numeric" });
                     return `${fmt(sun)} – ${fmt(sat)}, ${sat.getFullYear()}`;
                   })()}
                 </span>
                 <button onClick={() => { const d = new Date(calendarMonth); d.setDate(d.getDate() + 7); setCalendarMonth(d); setCalendarSelectedDay(null); if (calendarDoctorId) fetchMonthSlots(calendarDoctorId, d); }} className="p-2 hover:bg-gray-100 rounded-lg transition-colors"><FaChevronRight /></button>
-                <Button variant="outline" size="sm" onClick={() => { const d = new Date(); setCalendarMonth(d); setCalendarSelectedDay(null); if (calendarDoctorId) fetchMonthSlots(calendarDoctorId, d); }}>Today</Button>
+                <Button variant="outline" size="sm" onClick={() => { const d = new Date(); setCalendarMonth(d); setCalendarSelectedDay(null); if (calendarDoctorId) fetchMonthSlots(calendarDoctorId, d); }}>{t("common.today")}</Button>
                 <button onClick={() => setShowSlotCalendar(false)} className="p-2 hover:bg-gray-100 rounded-lg ml-2"><FaTimes className="text-gray-500" /></button>
               </div>
             </div>
@@ -1005,7 +1015,7 @@ export default function AppointmentsManagement() {
             {/* Week grid */}
             <div className="flex-1 overflow-auto">
               {loadingMonthSlots ? (
-                <div className="flex items-center justify-center h-64 text-gray-400">Loading slots…</div>
+                <div className="flex items-center justify-center h-64 text-gray-400">{t("deskAppts.loadingSlots")}</div>
               ) : (() => {
                 // Build a 7-day week starting from Sunday of calendarMonth's week
                 const anchor = new Date(calendarMonth);
@@ -1031,14 +1041,14 @@ export default function AppointmentsManagement() {
                   <div className="min-w-[700px]">
                     {/* Day header row */}
                     <div className="grid border-b border-gray-200 bg-gray-50" style={{ gridTemplateColumns: "80px repeat(7, 1fr)" }}>
-                      <div className="py-3 px-2 text-xs font-medium text-gray-400 text-center">Time</div>
+                      <div className="py-3 px-2 text-xs font-medium text-gray-400 text-center">{t("common.time")}</div>
                       {weekDays.map((d) => {
                         const ds = toDateStr(d);
                         const isToday = ds === todayStr;
                         return (
                           <div key={ds} className={`py-3 px-2 text-center border-l border-gray-200 ${isToday ? "bg-blue-50" : ""}`}>
                             <p className={`text-xs font-medium ${isToday ? "text-blue-600" : "text-gray-500"}`}>
-                              {d.toLocaleDateString("en-US", { weekday: "short" })}
+                              {d.toLocaleDateString(language, { weekday: "short" })}
                             </p>
                             <p className={`text-lg font-bold ${isToday ? "text-blue-700" : "text-gray-900"}`}>{d.getDate()}</p>
                           </div>
@@ -1048,7 +1058,7 @@ export default function AppointmentsManagement() {
 
                     {/* Time rows */}
                     {sortedTimes.length === 0 ? (
-                      <div className="text-center py-16 text-gray-400 text-sm">No slots this week. Navigate to another week or open availability first.</div>
+                      <div className="text-center py-16 text-gray-400 text-sm">{t("deskAppts.noSlotsWeek")}</div>
                     ) : sortedTimes.map((time) => (
                       <div key={time} className="grid border-b border-gray-100" style={{ gridTemplateColumns: "80px repeat(7, 1fr)" }}>
                         <div className="py-2 px-2 text-xs font-medium text-gray-400 text-right pr-3 flex items-center justify-end">{time}</div>
@@ -1061,12 +1071,12 @@ export default function AppointmentsManagement() {
                               {slot ? (
                                 <div className={`w-full mx-1 px-2 py-1.5 rounded-lg text-xs font-medium flex items-center justify-between gap-1
                                   ${slot.isBooked ? "bg-blue-100 border border-blue-300 text-blue-800" : "bg-teal-100 border border-teal-300 text-teal-800"}`}>
-                                  <span className="truncate">{slot.isBooked ? "Booked" : "Open"}</span>
+                                  <span className="truncate">{slot.isBooked ? t("deskAppts.booked") : t("deskAppts.open")}</span>
                                   {!slot.isBooked && (
                                     <button
                                       onClick={() => handleCalendarDeleteSlot(slot.id, ds)}
                                       className="text-red-400 hover:text-red-600 font-bold flex-shrink-0 leading-none"
-                                      title="Delete slot"
+                                      title={t("deskAppts.deleteSlot")}
                                     >×</button>
                                   )}
                                 </div>

@@ -22,10 +22,10 @@ export default function EmailSettings() {
       {!can("whatsapp:read") ? null : failed ? (
         <EmptyState
           icon={FaEnvelope}
-          title="The email settings could not be loaded."
+          title={t("waEmail.loadFailed")}
           action={
             <Button variant="outline" onClick={() => void reload()}>
-              Try again
+              {t("common.retry")}
             </Button>
           }
         />

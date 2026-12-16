@@ -20,6 +20,7 @@ import {
   type ToothEffect,
 } from "@/lib/api/clinic-lists";
 import { invalidateClinicList } from "@/lib/useClinicList";
+import { useTranslation } from "@/lib/i18n";
 import { HIDDEN_WORD, HIDE_HELP, LIST_WORDS, TOOTH_EFFECT_HELP, TOOTH_EFFECT_WORD } from "./lists-words";
 
 const field = cn(inputClass, "h-9 rounded-lg px-2.5 text-sm");
@@ -31,6 +32,7 @@ const field = cn(inputClass, "h-9 rounded-lg px-2.5 text-sm");
  * next load. Read-only without clinic:settings.
  */
 export function ListEditor({ list, canEdit }: { list: ClinicListPath; canEdit: boolean }) {
+  const { t } = useTranslation();
   const words = LIST_WORDS[list];
   const withEffect = list === "procedures";
   const [items, setItems] = useState<ListItem[] | null>(null);
@@ -40,10 +42,10 @@ export function ListEditor({ list, canEdit }: { list: ClinicListPath; canEdit: b
     try {
       setItems(await fetchList(list, true));
     } catch (err) {
-      toast.error(errorText(err, `Could not load the ${words.item}s.`));
+      toast.error(errorText(err, t(words.loadFailed)));
       setItems([]);
     }
-  }, [list, words.item]);
+  }, [list, words.loadFailed, t]);
 
   useEffect(() => {
     void load();
@@ -59,7 +61,7 @@ export function ListEditor({ list, canEdit }: { list: ClinicListPath; canEdit: b
       await load();
       return true;
     } catch (err) {
-      toast.error(errorText(err, "Could not save the change."));
+      toast.error(errorText(err, t("deskLists.saveFailed")));
       await load();
       return false;
     } finally {
@@ -80,13 +82,13 @@ export function ListEditor({ list, canEdit }: { list: ClinicListPath; canEdit: b
   return (
     <section className="rounded-lg border border-ink-200 bg-card">
       <header className="border-b border-ink-100 px-5 py-4">
-        <h3 className="text-[15px] font-semibold text-ink-900">{words.title}</h3>
-        <p className="mt-0.5 text-sm text-ink-500">{words.help}</p>
-        {withEffect && <p className="mt-1 text-xs text-ink-400">{TOOTH_EFFECT_HELP}</p>}
+        <h3 className="text-[15px] font-semibold text-ink-900">{t(words.title)}</h3>
+        <p className="mt-0.5 text-sm text-ink-500">{t(words.help)}</p>
+        {withEffect && <p className="mt-1 text-xs text-ink-400">{t(TOOTH_EFFECT_HELP)}</p>}
       </header>
 
       {items === null ? (
-        <p className="px-5 py-4 text-sm text-ink-500">Loading…</p>
+        <p className="px-5 py-4 text-sm text-ink-500">{t("common.loading")}</p>
       ) : (
         <ul className="divide-y divide-ink-100">
           {items.map((item, index) => (
@@ -99,15 +101,15 @@ export function ListEditor({ list, canEdit }: { list: ClinicListPath; canEdit: b
               first={index === 0}
               last={index === items.length - 1}
               onMove={(by) => move(index, by)}
-              onRename={(label) => save(() => updateListItem(list, item.id, { label }), `Renamed to "${label}".`)}
+              onRename={(label) => save(() => updateListItem(list, item.id, { label }), t("deskLists.renamed").replace("{name}", label))}
               onEffect={(tooth_effect) => save(() => updateListItem(list, item.id, { tooth_effect }))}
               onShown={(is_active) =>
                 save(
                   () => updateListItem(list, item.id, { is_active }),
-                  is_active ? `"${item.label}" is offered again.` : `"${item.label}" is hidden.`,
+                  t(is_active ? "deskLists.offeredAgainQuoted" : "deskLists.hiddenQuoted").replace("{name}", item.label),
                 )
               }
-              onDelete={() => save(() => deleteListItem(list, item.id), `"${item.label}" deleted.`)}
+              onDelete={() => save(() => deleteListItem(list, item.id), t("deskLists.deletedQuoted").replace("{name}", item.label))}
             />
           ))}
         </ul>
@@ -115,14 +117,15 @@ export function ListEditor({ list, canEdit }: { list: ClinicListPath; canEdit: b
 
       {canEdit && items !== null && (
         <AddRow
-          placeholder={words.placeholder}
-          item={words.item}
+          placeholder={t(words.placeholder)}
+          addLabel={t(words.add)}
+          newLabel={t(words.newItem)}
           withEffect={withEffect}
           busy={busy}
-          onAdd={(label, tooth_effect) => save(() => addListItem(list, { label, tooth_effect }), `"${label}" added.`)}
+          onAdd={(label, tooth_effect) => save(() => addListItem(list, { label, tooth_effect }), t("deskLists.addedQuoted").replace("{name}", label))}
         />
       )}
-      {items !== null && <p className="border-t border-ink-100 px-5 py-2.5 text-xs text-ink-400">{HIDE_HELP}</p>}
+      {items !== null && <p className="border-t border-ink-100 px-5 py-2.5 text-xs text-ink-400">{t(HIDE_HELP)}</p>}
     </section>
   );
 }
@@ -152,6 +155,7 @@ function ItemRow({
   onShown: (shown: boolean) => Promise<boolean>;
   onDelete: () => Promise<boolean>;
 }) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [label, setLabel] = useState(item.label);
   const [asking, setAsking] = useState(false);
@@ -173,7 +177,7 @@ function ItemRow({
         <span className="flex flex-col">
           <button
             type="button"
-            aria-label={`Move ${item.label} up`}
+            aria-label={t("deskLists.moveUp").replace("{name}", item.label)}
             disabled={first || busy}
             onClick={() => onMove(-1)}
             className="rounded p-0.5 text-ink-400 hover:text-ink-700 disabled:opacity-25"
@@ -182,7 +186,7 @@ function ItemRow({
           </button>
           <button
             type="button"
-            aria-label={`Move ${item.label} down`}
+            aria-label={t("deskLists.moveDown").replace("{name}", item.label)}
             disabled={last || busy}
             onClick={() => onMove(1)}
             className="rounded p-0.5 text-ink-400 hover:text-ink-700 disabled:opacity-25"
@@ -207,7 +211,7 @@ function ItemRow({
               }
             }}
           />
-          <Button type="submit" size="sm" className="h-9" disabled={busy} aria-label="Save the name">
+          <Button type="submit" size="sm" className="h-9" disabled={busy} aria-label={t("deskLists.saveName")}>
             <FaCheck className="text-xs" />
           </Button>
           <Button
@@ -215,7 +219,7 @@ function ItemRow({
             size="sm"
             variant="ghost"
             className="h-9"
-            aria-label="Cancel"
+            aria-label={t("common.cancel")}
             onClick={() => {
               setEditing(false);
               setLabel(item.label);
@@ -227,11 +231,11 @@ function ItemRow({
       ) : (
         <span className="flex min-w-[160px] flex-1 items-center gap-2">
           <span className={cn("text-sm", item.is_active ? "text-ink-900" : "text-ink-500")}>{item.label}</span>
-          {!item.is_active && <Badge tone="neutral">{HIDDEN_WORD}</Badge>}
+          {!item.is_active && <Badge tone="neutral">{t(HIDDEN_WORD)}</Badge>}
           {canEdit && (
             <button
               type="button"
-              aria-label={`Rename ${item.label}`}
+              aria-label={t("deskLists.rename").replace("{name}", item.label)}
               onClick={() => setEditing(true)}
               className="rounded p-1 text-ink-300 hover:bg-ink-100 hover:text-ink-600"
             >
@@ -244,7 +248,7 @@ function ItemRow({
       {withEffect &&
         (canEdit ? (
           <select
-            aria-label={`What ${item.label} does to the tooth`}
+            aria-label={t("deskLists.toothEffectOf").replace("{name}", item.label)}
             className={cn(field, "w-auto text-xs")}
             value={item.tooth_effect ?? "none"}
             disabled={busy}
@@ -252,12 +256,12 @@ function ItemRow({
           >
             {(["none", "removes", "restores"] as const).map((v) => (
               <option key={v} value={v}>
-                {TOOTH_EFFECT_WORD[v]}
+                {t(TOOTH_EFFECT_WORD[v])}
               </option>
             ))}
           </select>
         ) : (
-          item.tooth_effect && <span className="text-xs text-ink-500">{TOOTH_EFFECT_WORD[item.tooth_effect]}</span>
+          item.tooth_effect && <span className="text-xs text-ink-500">{t(TOOTH_EFFECT_WORD[item.tooth_effect])}</span>
         ))}
 
       {canEdit && (
@@ -267,11 +271,11 @@ function ItemRow({
             checked={item.is_active}
             disabled={busy}
             onChange={(shown) => void onShown(shown)}
-            label={item.is_active ? "Shown" : "Hidden"}
+            label={item.is_active ? t("deskLists.shown") : t("deskLists.hidden")}
           />
           {asking ? (
             <span className="inline-flex items-center gap-1.5 text-xs">
-              <span className="text-ink-600">Delete?</span>
+              <span className="text-ink-600">{t("deskLists.deleteAsk")}</span>
               <button
                 type="button"
                 className="rounded px-1.5 py-0.5 font-semibold text-brick-600 hover:bg-brick-50"
@@ -280,21 +284,21 @@ function ItemRow({
                   setAsking(false);
                 }}
               >
-                Yes
+                {t("deskLists.yes")}
               </button>
               <button
                 type="button"
                 className="rounded px-1.5 py-0.5 text-ink-500 hover:bg-ink-100"
                 onClick={() => setAsking(false)}
               >
-                No
+                {t("deskLists.no")}
               </button>
             </span>
           ) : (
             <button
               type="button"
-              aria-label={`Delete ${item.label}`}
-              title="Delete (only when nothing uses it; otherwise hide it)"
+              aria-label={t("deskLists.deleteName").replace("{name}", item.label)}
+              title={t("deskLists.deleteUnusedHint")}
               onClick={() => setAsking(true)}
               className="inline-flex size-7 items-center justify-center rounded text-ink-400 hover:bg-ink-100 hover:text-brick-500"
             >
@@ -309,17 +313,22 @@ function ItemRow({
 
 function AddRow({
   placeholder,
-  item,
+  addLabel,
+  newLabel,
   withEffect,
   busy,
   onAdd,
 }: {
   placeholder: string;
-  item: string;
+  /** "Add treatment", in the page's language. */
+  addLabel: string;
+  /** "New treatment", the field's accessible name. */
+  newLabel: string;
   withEffect: boolean;
   busy: boolean;
   onAdd: (label: string, effect: ToothEffect | null) => Promise<boolean>;
 }) {
+  const { t } = useTranslation();
   const [label, setLabel] = useState("");
   const [effect, setEffect] = useState<ToothEffect | "none">("none");
 
@@ -343,25 +352,25 @@ function AddRow({
         value={label}
         maxLength={100}
         placeholder={placeholder}
-        aria-label={`New ${item}`}
+        aria-label={newLabel}
         onChange={(e) => setLabel(e.target.value)}
       />
       {withEffect && (
         <select
-          aria-label="What it does to the tooth"
+          aria-label={t("deskLists.toothEffectNew")}
           className={cn(field, "w-auto text-xs")}
           value={effect}
           onChange={(e) => setEffect(e.target.value as ToothEffect | "none")}
         >
           {(["none", "removes", "restores"] as const).map((v) => (
             <option key={v} value={v}>
-              {TOOTH_EFFECT_WORD[v]}
+              {t(TOOTH_EFFECT_WORD[v])}
             </option>
           ))}
         </select>
       )}
       <Button type="submit" size="sm" className="h-9" disabled={busy || !label.trim()}>
-        <FaPlus className="me-1.5 text-[10px]" /> Add {item}
+        <FaPlus className="me-1.5 text-[10px]" /> {addLabel}
       </Button>
     </form>
   );

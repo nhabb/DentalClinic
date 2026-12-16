@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/button";
 import { FormField, inputClass } from "@/components/ui/FormField";
+import { useTranslation } from "@/lib/i18n";
 
 /** Header the API reads the re-entered password from (ConfirmedAdminGuard, assertConfirmedPassword). */
 export const CONFIRM_PASSWORD_HEADER = "X-Confirm-Password";
@@ -39,12 +40,13 @@ export function PasswordConfirmModal({
   open,
   title,
   description,
-  confirmLabel = "Delete",
+  confirmLabel,
   busy = false,
   error,
   onConfirm,
   onClose,
 }: PasswordConfirmModalProps) {
+  const { t } = useTranslation();
   const [password, setPassword] = useState("");
   useEffect(() => {
     if (!open) setPassword("");
@@ -62,9 +64,9 @@ export function PasswordConfirmModal({
       >
         <p className="text-sm text-ink-600">{description}</p>
         <p className="rounded-lg border border-brick-200 bg-brick-50 px-3 py-2 text-xs text-brick-800">
-          This cannot be undone. The deletion is recorded in the audit log under your name.
+          {t("monPassword.deleteWarning")}
         </p>
-        <FormField label="Your password *">
+        <FormField label={t("monPassword.yourPassword")}>
           <input
             type="password"
             autoComplete="current-password"
@@ -72,7 +74,7 @@ export function PasswordConfirmModal({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className={inputClass}
-            placeholder="Re-enter your password to confirm"
+            placeholder={t("monPassword.placeholder")}
           />
         </FormField>
         {error && (
@@ -80,10 +82,10 @@ export function PasswordConfirmModal({
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button type="submit" variant="destructive" disabled={busy || !password}>
-            {busy ? "Deleting…" : confirmLabel}
+            {busy ? t("monPassword.deleting") : (confirmLabel ?? t("common.delete"))}
           </Button>
         </div>
       </form>

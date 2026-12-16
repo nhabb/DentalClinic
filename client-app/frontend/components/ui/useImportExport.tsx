@@ -2,6 +2,7 @@
 
 import { useRef, type ChangeEvent, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useTranslation } from "@/lib/i18n";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any>;
@@ -61,6 +62,7 @@ function triggerDownload(blob: Blob, name: string) {
 
 /** Shared Excel/JSON export + import logic used by the header menus. */
 export function useImportExport({ data, filename, onImport }: ImportExportOptions): ImportExportHandle {
+  const { t } = useTranslation();
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const excelInputRef = useRef<HTMLInputElement>(null);
 
@@ -69,7 +71,7 @@ export function useImportExport({ data, filename, onImport }: ImportExportOption
     try {
       return await data();
     } catch {
-      toast.error("Could not load the rows to export.");
+      toast.error(t("uiImport.loadFailed"));
       return null;
     }
   }
@@ -79,7 +81,7 @@ export function useImportExport({ data, filename, onImport }: ImportExportOption
     if (!all) return;
     const blob = new Blob([JSON.stringify(all, null, 2)], { type: "application/json" });
     triggerDownload(blob, `${filename}.json`);
-    toast.success(`Exported ${filename}.json`);
+    toast.success(t("uiImport.exported").replace("{file}", `${filename}.json`));
   }
 
   async function exportExcel() {
@@ -91,7 +93,7 @@ export function useImportExport({ data, filename, onImport }: ImportExportOption
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, filename.slice(0, 31));
     XLSX.writeFile(wb, `${filename}.xlsx`);
-    toast.success(`Exported ${filename}.xlsx`);
+    toast.success(t("uiImport.exported").replace("{file}", `${filename}.xlsx`));
   }
 
   function handleJsonFile(e: ChangeEvent<HTMLInputElement>) {
@@ -104,7 +106,7 @@ export function useImportExport({ data, filename, onImport }: ImportExportOption
         const rows: Row[] = Array.isArray(parsed) ? parsed : [parsed];
         await onImport(rows);
       } catch {
-        toast.error("Invalid JSON file.");
+        toast.error(t("uiImport.invalidJson"));
       }
     };
     reader.readAsText(file);
@@ -123,7 +125,7 @@ export function useImportExport({ data, filename, onImport }: ImportExportOption
         const rows: Row[] = XLSX.utils.sheet_to_json(ws);
         await onImport(rows);
       } catch {
-        toast.error("Invalid Excel file.");
+        toast.error(t("uiImport.invalidExcel"));
       }
     };
     reader.readAsBinaryString(file);

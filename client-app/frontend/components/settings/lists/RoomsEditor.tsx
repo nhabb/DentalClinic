@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/Switch";
 import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
 import { fetchBranches, type Branch } from "@/lib/api/settings";
+import { useTranslation } from "@/lib/i18n";
 import {
   ROOM_KIND_WORD,
   addRoom,
@@ -28,6 +29,7 @@ const KINDS = Object.keys(ROOM_KIND_WORD) as RoomKind[];
  * keep it.
  */
 export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; delete: boolean } }) {
+  const { t } = useTranslation();
   const canEdit = can.edit;
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchId, setBranchId] = useState("");
@@ -51,10 +53,10 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
     try {
       setRooms(await fetchRooms(branchId, true));
     } catch (err) {
-      toast.error(errorText(err, "Could not load the rooms."));
+      toast.error(errorText(err, t("deskLists.rooms.loadFailed")));
       setRooms([]);
     }
-  }, [branchId]);
+  }, [branchId, t]);
 
   useEffect(() => {
     setRooms(null);
@@ -69,7 +71,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
       await load();
       return true;
     } catch (err) {
-      toast.error(errorText(err, "Could not save the change."));
+      toast.error(errorText(err, t("deskLists.saveFailed")));
       await load();
       return false;
     } finally {
@@ -90,7 +92,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
     e.preventDefault();
     const clean = name.trim();
     if (!clean) return;
-    if (await save(() => addRoom({ name: clean, kind, branch_id: Number(branchId) }), `"${clean}" added.`)) {
+    if (await save(() => addRoom({ name: clean, kind, branch_id: Number(branchId) }), t("deskLists.rooms.added").replace("{name}", clean))) {
       setName("");
     }
   };
@@ -99,17 +101,14 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
     <section className="rounded-lg border border-ink-200 bg-card">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-ink-100 px-5 py-4">
         <div>
-          <h3 className="text-[15px] font-semibold text-ink-900">Rooms</h3>
-          <p className="mt-0.5 text-sm text-ink-500">
-            Where patients go during a visit: treatment rooms, X-ray, consultation. They are the columns of the rooms
-            board (Appointments → Rooms), in this order.
-          </p>
+          <h3 className="text-[15px] font-semibold text-ink-900">{t("nav.rooms")}</h3>
+          <p className="mt-0.5 text-sm text-ink-500">{t("deskLists.rooms.help")}</p>
         </div>
         {branches.length > 1 && (
           <select
             value={branchId}
             onChange={(e) => setBranchId(e.target.value)}
-            aria-label="Branch"
+            aria-label={t("deskFloor.branch")}
             className={cn(inputClass, "h-10 w-auto min-w-40")}
           >
             {branches.map((b) => (
@@ -122,9 +121,9 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
       </header>
 
       {rooms === null ? (
-        <p className="px-5 py-4 text-sm text-ink-500">Loading…</p>
+        <p className="px-5 py-4 text-sm text-ink-500">{t("common.loading")}</p>
       ) : rooms.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-ink-500">No rooms in this branch yet.</p>
+        <p className="px-5 py-4 text-sm text-ink-500">{t("deskLists.rooms.empty")}</p>
       ) : (
         <ul className="divide-y divide-ink-100">
           {rooms.map((room, index) => (
@@ -133,7 +132,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
                 <span className="flex flex-col">
                   <button
                     type="button"
-                    aria-label={`Move ${room.name} up`}
+                    aria-label={t("deskLists.moveUp").replace("{name}", room.name)}
                     disabled={busy || index === 0}
                     onClick={() => move(index, -1)}
                     className="text-[10px] text-ink-400 hover:text-ink-700 disabled:opacity-30"
@@ -142,7 +141,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
                   </button>
                   <button
                     type="button"
-                    aria-label={`Move ${room.name} down`}
+                    aria-label={t("deskLists.moveDown").replace("{name}", room.name)}
                     disabled={busy || index === rooms.length - 1}
                     onClick={() => move(index, 1)}
                     className="text-[10px] text-ink-400 hover:text-ink-700 disabled:opacity-30"
@@ -155,7 +154,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
                 <input
                   defaultValue={room.name}
                   maxLength={60}
-                  aria-label="Room name"
+                  aria-label={t("deskLists.rooms.nameLabel")}
                   onBlur={(e) => {
                     const field = e.target;
                     const next = field.value.trim();
@@ -164,7 +163,7 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
                       return;
                     }
                     // A refused name goes back to the saved one.
-                    void save(() => updateRoom(room.id, { name: next }), `Renamed to "${next}".`).then((ok) => {
+                    void save(() => updateRoom(room.id, { name: next }), t("deskLists.rooms.renamed").replace("{name}", next)).then((ok) => {
                       if (!ok) field.value = room.name;
                     });
                   }}
@@ -179,18 +178,18 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
               {canEdit ? (
                 <select
                   value={room.kind}
-                  aria-label={`What ${room.name} is`}
+                  aria-label={t("deskLists.rooms.kindOf").replace("{name}", room.name)}
                   onChange={(e) => void save(() => updateRoom(room.id, { kind: e.target.value as RoomKind }))}
                   className="rounded-lg border border-ink-200 bg-card px-2 py-1 text-xs text-ink-700"
                 >
                   {KINDS.map((k) => (
                     <option key={k} value={k}>
-                      {ROOM_KIND_WORD[k]}
+                      {t(`deskLists.roomKind.${k}`)}
                     </option>
                   ))}
                 </select>
               ) : (
-                <span className="text-xs text-ink-500">{ROOM_KIND_WORD[room.kind]}</span>
+                <span className="text-xs text-ink-500">{t(`deskLists.roomKind.${room.kind}`)}</span>
               )}
               {canEdit && (
                 <Switch
@@ -198,18 +197,18 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
                   onChange={(on) =>
                     void save(
                       () => updateRoom(room.id, { is_active: on }),
-                      on ? `"${room.name}" is on the board again.` : `"${room.name}" is hidden.`,
+                      t(on ? "deskLists.onBoardAgain" : "deskLists.rooms.hidden").replace("{name}", room.name),
                     )
                   }
-                  label={room.is_active ? "Shown" : "Hidden"}
+                  label={room.is_active ? t("deskLists.roomShown") : t("deskLists.roomHidden")}
                 />
               )}
               {can.delete && (
                 <button
                   type="button"
-                  aria-label={`Delete ${room.name}`}
+                  aria-label={t("deskLists.deleteName").replace("{name}", room.name)}
                   disabled={busy}
-                  onClick={() => void save(() => deleteRoom(room.id), `"${room.name}" deleted.`)}
+                  onClick={() => void save(() => deleteRoom(room.id), t("deskLists.rooms.deleted").replace("{name}", room.name))}
                   className="rounded-lg p-1.5 text-ink-400 hover:bg-brick-50 hover:text-brick-700"
                 >
                   <FaTrash className="text-xs" />
@@ -226,30 +225,28 @@ export function RoomsEditor({ can }: { can: { create: boolean; edit: boolean; de
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={60}
-            placeholder="e.g. Room 3"
-            aria-label="New room name"
+            placeholder={t("deskLists.rooms.newPlaceholder")}
+            aria-label={t("deskLists.rooms.newName")}
             className={cn(inputClass, "h-10 min-w-0 flex-1")}
           />
           <select
             value={kind}
             onChange={(e) => setKind(e.target.value as RoomKind)}
-            aria-label="What the new room is"
+            aria-label={t("deskLists.rooms.newKind")}
             className={cn(inputClass, "h-10 w-auto")}
           >
             {KINDS.map((k) => (
               <option key={k} value={k}>
-                {ROOM_KIND_WORD[k]}
+                {t(`deskLists.roomKind.${k}`)}
               </option>
             ))}
           </select>
           <Button type="submit" disabled={busy || !name.trim()}>
-            <FaPlus /> Add room
+            <FaPlus /> {t("deskLists.rooms.add")}
           </Button>
         </form>
       )}
-      <p className="border-t border-ink-100 px-5 py-2.5 text-xs text-ink-400">
-        A hidden room is not on the board; visits that used it keep it. A room a visit used can be hidden, not deleted.
-      </p>
+      <p className="border-t border-ink-100 px-5 py-2.5 text-xs text-ink-400">{t("deskLists.rooms.hiddenHelp")}</p>
     </section>
   );
 }

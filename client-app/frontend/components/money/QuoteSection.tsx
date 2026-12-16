@@ -15,11 +15,12 @@ import {
 import { apiFetch } from "@/lib/api/client";
 import { cn, formatDateBeirut } from "@/lib/utils";
 import { usePermissions } from "@/lib/permissions";
+import { useTranslation } from "@/lib/i18n";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { money, printPlan, readError, type Plan, type PlanLine } from "@/components/billing/quote-doc";
-import { MONEY_WORD, PLAN_STATE_LABEL, PLAN_STATE_TONE } from "@/components/billing/money-words";
+import { MONEY_KEY, PLAN_STATE_KEY, PLAN_STATE_TONE } from "@/components/billing/money-words";
 import { ReissueBillModal, type PriceChange, type Reissue } from "@/components/quotes/ReissueBillModal";
 import { SectionCard } from "./SectionCard";
 
@@ -79,6 +80,7 @@ const readBox = (line: PlanLine, text: string | undefined): { amount: number } |
 
 export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props) {
   const router = useRouter();
+  const { t } = useTranslation();
   const { can } = usePermissions();
   const canPrice = can("billing:create");
   const canReplace = canPrice && can("billing:edit");
@@ -174,7 +176,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
   const save = async () => {
     if (!plan?.quote_id) return;
     if (changes.invalid > 0) {
-      toast.error("Every price must be a number of 0 or more.");
+      toast.error(t("monQuote.errPrices"));
       return;
     }
     if (changes.list.length === 0) {
@@ -202,11 +204,11 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
                   body: JSON.stringify({ amount: c.amount }),
                 });
                 if (!res.ok) {
-                  toast.error(await readError(res, `Could not price ${c.line.procedure}.`));
+                  toast.error(await readError(res, t("monQuote.priceFailed").replace("{name}", c.line.procedure)));
                   failed.set(key, before.get(key) ?? null);
                 }
               } catch {
-                toast.error(`Could not reach the server; ${c.line.procedure} was not priced.`);
+                toast.error(t("monQuote.priceUnreachable").replace("{name}", c.line.procedure));
                 failed.set(key, before.get(key) ?? null);
               }
             }),
@@ -221,7 +223,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
           for (const c of free) if (!failed.has(String(c.line.record_id))) delete next[String(c.line.record_id)];
           return next;
         });
-        if (failed.size === 0 && billed.length === 0) toast.success("Prices saved.");
+        if (failed.size === 0 && billed.length === 0) toast.success(t("monQuote.pricesSaved"));
         // A failed save stays in its box for the desk to retry: the editor
         // does not close over it.
         if (failed.size > 0 && billed.length === 0) {
@@ -285,18 +287,24 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
     await act(
       `/api/quotes/${plan.quote_id}/notes`,
       { method: "PATCH", body: JSON.stringify({ notes: notes.trim() }) },
-      "Note saved.",
-      "Could not save the note.",
+      t("monQuote.noteSaved"),
+      t("monQuote.noteFailed"),
     );
   };
 
   const meta = plan
     ? [
         plan.quote_number,
-        `${plan.counts.planned} planned · ${plan.counts.done} done · ${plan.counts.billed} on an invoice`,
+        t("monQuote.counts")
+          .replace("{planned}", String(plan.counts.planned))
+          .replace("{done}", String(plan.counts.done))
+          .replace("{billed}", String(plan.counts.billed)),
         plan.accepted_at
-          ? `Agreed ${formatDateBeirut(plan.accepted_at)}${plan.agreement_stale ? " · plan changed since" : ""}`
-          : "Not agreed yet",
+          ? t(plan.agreement_stale ? "monCommon.agreedChanged" : "monCommon.agreedOn").replace(
+              "{date}",
+              formatDateBeirut(plan.accepted_at),
+            )
+          : t("monQuote.notAgreed"),
       ]
         .filter(Boolean)
         .join(" · ")
@@ -307,7 +315,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
       <>
         {canPrice && plan.quote_id && !editing && (
           <Button size="sm" variant="outline" disabled={busy} onClick={startEditing}>
-            <FaPen /> Edit prices
+            <FaPen /> {t("monQuote.editPrices")}
           </Button>
         )}
         {canPrice && plan.quote_id && (
@@ -318,12 +326,12 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
               void act(
                 `/api/quotes/${plan.quote_id}/send`,
                 { method: "POST" },
-                "Given to the patient; what they were handed is recorded.",
-                "That did not work.",
+                t("monQuote.given"),
+                t("monQuote.failed"),
               )
             }
           >
-            <FaPaperPlane /> Give to patient
+            <FaPaperPlane /> {t("monQuote.give")}
           </Button>
         )}
         {canPrice && plan.quote_id && (!plan.accepted_at || plan.agreement_stale) && (
@@ -335,12 +343,12 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
               void act(
                 `/api/quotes/${plan.quote_id}/accept`,
                 { method: "POST" },
-                "Recorded that the patient agreed.",
-                "That did not work.",
+                t("monQuote.agreedDone"),
+                t("monQuote.failed"),
               )
             }
           >
-            <FaCheck /> {plan.accepted_at ? "Agree again" : "Patient agreed"}
+            <FaCheck /> {plan.accepted_at ? t("monQuote.agreeAgain") : t("monQuote.patientAgreed")}
           </Button>
         )}
         <Button
@@ -349,7 +357,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
           onClick={() => printPlan(plan, patient.label)}
           disabled={busy || editing}
         >
-          <FaPrint /> Print
+          <FaPrint /> {t("monCommon.print")}
         </Button>
       </>
     ) : undefined;
@@ -358,18 +366,17 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
 
   return (
     <>
-      <SectionCard id="quote" title="Quote" icon={<FaClipboardList />} meta={meta} acts={acts}>
+      <SectionCard id="quote" title={t(MONEY_KEY.quote)} icon={<FaClipboardList />} meta={meta} acts={acts}>
         {!plan || lines.length === 0 ? (
           <div className="rounded-lg border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
-            Nothing is planned for this patient yet. Plan the work on their chart; it appears
-            here to be priced.
+            {t("monQuote.empty")}
             <div className="mt-3">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => router.push(`/admin/patients?patient=${patient.id}&tab=chart`)}
               >
-                <FaTooth /> Open the dental plan
+                <FaTooth /> {t("monCommon.openDentalPlan")}
               </Button>
             </div>
           </div>
@@ -378,18 +385,20 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
             <div className="grid grid-cols-3 divide-x divide-ink-200 rounded-lg border border-ink-200 py-3 [&>div]:px-4">
               <div>
                 <div className="text-xs font-medium text-ink-500">
-                  {MONEY_WORD.quoteTotal}
+                  {t(MONEY_KEY.quoteTotal)}
                 </div>
                 <div className="mt-0.5 text-lg font-semibold tabular-nums text-ink-900">
                   ${money(plan.totals.plan)}
                 </div>
                 {plan.totals.unpriced_count > 0 && (
-                  <div className="text-xs text-honey-800">{plan.totals.unpriced_count} not priced</div>
+                  <div className="text-xs text-honey-800">
+                    {t("monCommon.notPricedCount").replace("{n}", String(plan.totals.unpriced_count))}
+                  </div>
                 )}
               </div>
               <div>
                 <div className="text-xs font-medium text-ink-500">
-                  {MONEY_WORD.billed}
+                  {t(MONEY_KEY.billed)}
                 </div>
                 <div className="mt-0.5 text-lg font-semibold tabular-nums text-ink-900">
                   ${money(plan.totals.billed_value)}
@@ -397,7 +406,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
               </div>
               <div>
                 <div className="text-xs font-medium text-ink-500">
-                  {MONEY_WORD.notYetBilled}
+                  {t(MONEY_KEY.notYetBilled)}
                 </div>
                 <div className="mt-0.5 text-lg font-semibold tabular-nums text-ink-900">
                   ${money(plan.totals.unbilled_value)}
@@ -407,15 +416,13 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
 
             {plan.agreement_stale && !editing && (
               <p className="rounded-xl bg-honey-50 px-3 py-2 text-xs font-medium text-honey-800 ring-1 ring-inset ring-honey-200">
-                The plan has changed since the patient agreed to it. Give them the new quote and
-                record that they agreed again.
+                {t("monQuote.staleNote")}
               </p>
             )}
 
             {editing && (
               <p className="text-xs text-ink-500">
-                Type the new prices, Enter moves to the next line, then press Save. A line on an
-                invoice (lock) is saved by reissuing that invoice with its new prices, after a confirm.
+                {t("monQuote.editHint")}
               </p>
             )}
 
@@ -439,19 +446,19 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium text-ink-900">{l.procedure}</div>
                       <div className="text-xs text-ink-500">
-                        {l.date ? formatDateBeirut(l.date) : "No date"}
+                        {l.date ? formatDateBeirut(l.date) : t("monCommon.noDate")}
                         {l.invoice_number && ` · ${l.invoice_number}`}
-                        {l.amount == null && !l.locked && " · not priced yet"}
-                        {changed && l.amount != null && ` · was $${money(l.amount)}`}
+                        {l.amount == null && !l.locked && ` · ${t("monQuote.notPricedYet")}`}
+                        {changed && l.amount != null && ` · ${t("monQuote.was").replace("{amount}", `$${money(l.amount)}`)}`}
                       </div>
                     </div>
-                    <Badge tone={PLAN_STATE_TONE[l.state]}>{PLAN_STATE_LABEL[l.state]}</Badge>
+                    <Badge tone={PLAN_STATE_TONE[l.state]}>{t(PLAN_STATE_KEY[l.state])}</Badge>
                     {editing && canEditLine(l) ? (
                       <span className="inline-flex items-center gap-1">
                         {l.locked && (
                           <FaLock
                             className="text-[10px] text-ink-400"
-                            title={`On ${l.invoice_number ?? "an invoice"} — a new price reissues that invoice`}
+                            title={t("monQuote.lockEditHint").replace("{number}", l.invoice_number ?? t("monCommon.anInvoice"))}
                           />
                         )}
                         <span className="text-ink-400">$</span>
@@ -469,7 +476,9 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
                               focusNextPrice(e.currentTarget);
                             }
                           }}
-                          aria-label={`Price for ${l.procedure}${l.locked ? `, on ${l.invoice_number ?? "an invoice"}` : ""}`}
+                          aria-label={(l.locked ? t("monQuote.priceAriaLocked") : t("monQuote.priceAria"))
+                            .replace("{name}", l.procedure)
+                            .replace("{number}", l.invoice_number ?? t("monCommon.anInvoice"))}
                           className={cn(
                             "w-24 rounded-lg border px-2 py-1 text-end text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/30",
                             invalid
@@ -488,12 +497,12 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
                             l.amount == null ? "text-honey-700" : "text-ink-900",
                           )}
                         >
-                          {l.amount == null ? "Unpriced" : `$${money(l.amount)}`}
+                          {l.amount == null ? t("monCommon.unpriced") : `$${money(l.amount)}`}
                         </span>
                         {l.locked && (
                           <FaLock
                             className="text-[10px] text-ink-400"
-                            title={`On ${l.invoice_number ?? "an invoice"}: its price belongs to that invoice`}
+                            title={t("monQuote.lockHint").replace("{number}", l.invoice_number ?? t("monCommon.anInvoice"))}
                           />
                         )}
                       </span>
@@ -507,47 +516,55 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-brand-200 bg-brand-50/60 px-4 py-3">
                 <div className="min-w-0 flex-1 text-sm">
                   {changes.list.length === 0 ? (
-                    <span className="text-ink-600">No price changed yet.</span>
+                    <span className="text-ink-600">{t("monQuote.noChange")}</span>
                   ) : (
                     <>
                       <span className="font-medium text-ink-900">
-                        {changes.list.length} price{changes.list.length === 1 ? "" : "s"} changed
+                        {t(changes.list.length === 1 ? "monQuote.changedOne" : "monQuote.changed").replace(
+                          "{n}",
+                          String(changes.list.length),
+                        )}
                       </span>
                       <span className="text-ink-600">
                         {" "}
-                        · {MONEY_WORD.quoteTotal} ${money(plan.totals.plan)} → ${money(newQuoteTotal)}
+                        · {t(MONEY_KEY.quoteTotal)} ${money(plan.totals.plan)} → ${money(newQuoteTotal)}
                       </span>
                       {changes.list.some((c) => c.line.locked) && (
                         <span className="block text-xs text-ink-500">
-                          {changes.list.filter((c) => c.line.locked).length} on an invoice: that invoice is
-                          reissued with the new prices when you save.
+                          {t("monQuote.lockedChanged").replace(
+                            "{n}",
+                            String(changes.list.filter((c) => c.line.locked).length),
+                          )}
                         </span>
                       )}
                     </>
                   )}
                   {changes.invalid > 0 && (
                     <span className="block text-xs text-red-600">
-                      {changes.invalid} price{changes.invalid === 1 ? " is" : "s are"} not a number of 0 or more.
+                      {t(changes.invalid === 1 ? "monQuote.invalidOne" : "monQuote.invalid").replace(
+                        "{n}",
+                        String(changes.invalid),
+                      )}
                     </span>
                   )}
                 </div>
                 <Button size="sm" variant="ghost" onClick={stopEditing} disabled={saving}>
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button size="sm" onClick={() => void save()} disabled={saving || changes.invalid > 0}>
-                  <FaCheck /> {saving ? "Saving…" : changes.list.length === 0 ? "Done" : "Save"}
+                  <FaCheck /> {saving ? t("monQuote.saving") : changes.list.length === 0 ? t("monQuote.done") : t("common.save")}
                 </Button>
               </div>
             )}
 
-            <FormField label="Note on the quote">
+            <FormField label={t("monQuote.note")}>
               <input
                 type="text"
                 value={notes ?? plan.notes ?? ""}
                 onChange={(e) => setNotes(e.target.value)}
                 onBlur={() => void saveNotes()}
                 disabled={!canPrice || busy}
-                placeholder="e.g. Patient prefers to stage the upper arch"
+                placeholder={t("monQuote.notePlaceholder")}
                 className={inputClass}
               />
             </FormField>
@@ -559,7 +576,7 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
                   onClick={() => setShowSends((v) => !v)}
                   className="text-xs font-medium text-ink-500 hover:text-ink-900"
                 >
-                  {showSends ? "Hide" : "Show"} what was given to the patient ({plan.sends.length})
+                  {t(showSends ? "monQuote.hideSends" : "monQuote.showSends").replace("{n}", String(plan.sends.length))}
                 </button>
                 {showSends && (
                   <ul className="mt-2 space-y-1 rounded-xl border border-ink-200 px-3 py-2 text-xs text-ink-600">
@@ -592,14 +609,17 @@ export function QuoteSection({ patient, plan, setPlan, reload, inFlight }: Props
           if (rest.length === 0) void reload(true);
         }}
         onDone={({ invoice, cancelled, paidFromPrepaid }) => {
-          const moved = paidFromPrepaid > 0 ? ` $${money(paidFromPrepaid)} moved onto it;` : "";
+          const moved =
+            paidFromPrepaid > 0 ? t("monQuote.movedOnto").replace("{amount}", `$${money(paidFromPrepaid)}`) : "";
           const owed =
             invoice.remaining_amount > 0
-              ? ` $${money(invoice.remaining_amount)} ${MONEY_WORD.unpaid.toLowerCase()}.`
-              : " Paid in full.";
-          toast.success(
-            `${cancelled.invoice_number} cancelled, ${invoice.invoice_number} issued at $${money(invoice.total_amount)}.${moved}${owed}`,
-          );
+              ? t("monCommon.amountUnpaid").replace("{amount}", `$${money(invoice.remaining_amount)}`)
+              : t("monCommon.paidInFull");
+          const reissuedText = t("monQuote.reissued")
+            .replace("{old}", cancelled.invoice_number)
+            .replace("{number}", invoice.invoice_number)
+            .replace("{amount}", `$${money(invoice.total_amount)}`);
+          toast.success([reissuedText, moved, owed].filter(Boolean).join(" "));
           if (reissues[0]) reissued(reissues[0]);
         }}
       />

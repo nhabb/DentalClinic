@@ -7,8 +7,9 @@ import { FormField, inputClass } from "@/components/ui/FormField";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/Switch";
 import { Modal } from "@/components/ui/Modal";
-import { cn, formatDateBeirut } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
+import { useTranslation } from "@/lib/i18n";
 import { deleteEmailSettings, saveEmailSettings, testEmail, type EmailSettings, type EmailSettingsInput } from "@/lib/api/whatsapp";
 import { EmailGoodToKnow, EmailTroubles, GmailSteps, HostingSteps, OutlookSteps, WhichOption } from "./EmailHelp";
 
@@ -27,6 +28,10 @@ interface Props {
   canEdit: boolean;
   canSend: boolean;
 }
+
+/** When the last test ran, in the page's language (Beirut time). */
+const testDay = (at: string, language: string) =>
+  new Date(at).toLocaleDateString(language, { timeZone: "Asia/Beirut", year: "numeric", month: "short", day: "numeric" });
 
 export function EmailCard({ email, onChange, canEdit, canSend }: Props) {
   const [editing, setEditing] = useState(!email.configured);
@@ -50,6 +55,7 @@ export function EmailCard({ email, onChange, canEdit, canSend }: Props) {
 }
 
 function EmailForm({ email, canEdit, onSaved, onCancel }: { email: EmailSettings; canEdit: boolean; onSaved: (e: EmailSettings) => void; onCancel?: () => void }) {
+  const { t } = useTranslation();
   const [fromName, setFromName] = useState(email.from_name ?? "");
   const [replyTo, setReplyTo] = useState(email.reply_to ?? "");
   const [own, setOwn] = useState(!!email.smtp_host);
@@ -65,9 +71,9 @@ function EmailForm({ email, canEdit, onSaved, onCancel }: { email: EmailSettings
 
   const save = async () => {
     setError("");
-    if (!fromName.trim()) return setError("Give the name patients will see as the sender.");
-    if (own && !host.trim()) return setError("Give the address of your mail server, or switch own server off.");
-    if (own && !fromEmail.trim()) return setError("With your own mail server, give the address the emails come from.");
+    if (!fromName.trim()) return setError(t("waEmail.fromNameMissing"));
+    if (own && !host.trim()) return setError(t("waEmail.hostMissing"));
+    if (own && !fromEmail.trim()) return setError(t("waEmail.fromEmailMissing"));
     const input: EmailSettingsInput = {
       from_name: fromName.trim(),
       ...(replyTo.trim() ? { reply_to: replyTo.trim() } : {}),
@@ -85,10 +91,10 @@ function EmailForm({ email, canEdit, onSaved, onCancel }: { email: EmailSettings
     setSaving(true);
     try {
       const saved = await saveEmailSettings(input);
-      toast.success("Email sender saved. Send yourself a test to be sure.");
+      toast.success(t("waEmail.saved"));
       onSaved(saved);
     } catch (err) {
-      setError(errorText(err, "Could not save the email sender."));
+      setError(errorText(err, t("waEmail.saveFailed")));
     } finally {
       setSaving(false);
     }
@@ -98,40 +104,40 @@ function EmailForm({ email, canEdit, onSaved, onCancel }: { email: EmailSettings
     <div className="space-y-6">
         {!email.uses_platform_mail && !email.configured && (
           <p className="rounded-lg border border-honey-200 bg-honey-50 px-3 py-2 text-[13px] text-honey-800">
-            This server has no mail server of its own, so emails can only go through yours.
+            {t("waEmail.noPlatformMail")}
           </p>
         )}
         <fieldset disabled={!canEdit || saving} className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Sender name" required hint="What patients see as the sender, e.g. your clinic name.">
+          <FormField label={t("waEmail.senderName")} required hint={t("waEmail.senderNameHint")}>
             <input value={fromName} onChange={(e) => setFromName(e.target.value)} className={inputClass} maxLength={80} />
           </FormField>
-          <FormField label="Replies go to" hint="Optional. The mailbox your desk reads.">
-            <input type="email" value={replyTo} onChange={(e) => setReplyTo(e.target.value)} className={inputClass} dir="ltr" placeholder="desk@yourclinic.com" />
+          <FormField label={t("waEmail.repliesGoTo")} hint={t("waEmail.repliesHint")}>
+            <input type="email" value={replyTo} onChange={(e) => setReplyTo(e.target.value)} className={inputClass} dir="ltr" placeholder={t("waEmail.replyPlaceholder")} />
           </FormField>
           <div className="sm:col-span-2">
-            <Switch checked={own} onChange={setOwn} label="Send from our own mail server" description="Off: through the platform's mail server, with your name as the sender. On: through your Google Workspace, Outlook or hosting mail server." />
+            <Switch checked={own} onChange={setOwn} label={t("waEmail.ownServer")} description={t("waEmail.ownServerDesc")} />
           </div>
           {own && (
             <>
-              <FormField label="Sender address" required hint="The address emails are sent from.">
-                <input type="email" value={fromEmail} onChange={(e) => setFromEmail(e.target.value)} className={inputClass} dir="ltr" placeholder="reminders@yourclinic.com" />
+              <FormField label={t("waEmail.senderAddress")} required hint={t("waEmail.senderAddressHint")}>
+                <input type="email" value={fromEmail} onChange={(e) => setFromEmail(e.target.value)} className={inputClass} dir="ltr" placeholder={t("waEmail.senderPlaceholder")} />
               </FormField>
-              <FormField label="Mail server (SMTP host)" required hint="Gmail: smtp.gmail.com · Microsoft 365: smtp.office365.com · others: see Help.">
+              <FormField label={t("waEmail.mailServer")} required hint={t("waEmail.mailServerHint")}>
                 <input value={host} onChange={(e) => setHost(e.target.value)} className={inputClass} dir="ltr" />
               </FormField>
-              <FormField label="Port" hint="587 works almost everywhere. Use 465 only if your provider says so, with TLS on.">
+              <FormField label={t("waEmail.port")} hint={t("waEmail.portHint")}>
                 <input type="number" min={1} max={65535} value={port} onChange={(e) => setPort(e.target.value)} className={cn(inputClass, "w-32")} />
               </FormField>
               <div className="flex items-end pb-1">
-                <Switch checked={secure} onChange={setSecure} label="TLS from the first byte (port 465)" size="sm" />
+                <Switch checked={secure} onChange={setSecure} label={t("waEmail.tlsFirstByte")} size="sm" />
               </div>
-              <FormField label="Login" hint="Almost always your full email address.">
+              <FormField label={t("waEmail.login")} hint={t("waEmail.loginHint")}>
                 <input value={user} onChange={(e) => setUser(e.target.value)} className={inputClass} dir="ltr" autoComplete="off" />
               </FormField>
-              <FormField label="Password" hint={email.has_smtp_password ? "Saved and hidden. Leave empty to keep it." : "Gmail, Yahoo and Zoho need an app password, not your sign-in password. Outlook and most hosts take the mailbox password."}>
+              <FormField label={t("login.password")} hint={email.has_smtp_password ? t("waEmail.passwordSavedHint") : t("waEmail.passwordHint")}>
                 <div className="relative">
                   <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} className={cn(inputClass, "pe-10")} dir="ltr" autoComplete="new-password" />
-                  <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute inset-y-0 end-2 text-ink-400 hover:text-ink-700" aria-label={showPassword ? "Hide" : "Show"}>
+                  <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute inset-y-0 end-2 text-ink-400 hover:text-ink-700" aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}>
                     {showPassword ? <FaEyeSlash /> : <FaEye />}
                   </button>
                 </div>
@@ -143,15 +149,15 @@ function EmailForm({ email, canEdit, onSaved, onCancel }: { email: EmailSettings
         <div className="flex flex-wrap justify-end gap-2 border-t border-ink-200 pt-4">
           {onCancel && (
             <Button variant="outline" onClick={onCancel} disabled={saving}>
-              Cancel
+              {t("common.cancel")}
             </Button>
           )}
           <Button onClick={() => void save()} disabled={!canEdit || saving}>
-            {saving ? "Saving…" : "Save email sender"}
+            {saving ? t("common.saving") : t("waEmail.saveSender")}
           </Button>
         </div>
         <div>
-          <h3 className="mb-1 text-sm font-semibold text-ink-900">Help</h3>
+          <h3 className="mb-1 text-sm font-semibold text-ink-900">{t("waConnection.help")}</h3>
           <WhichOption platformAvailable={email.uses_platform_mail} />
           <GmailSteps />
           <OutlookSteps />
@@ -163,6 +169,7 @@ function EmailForm({ email, canEdit, onSaved, onCancel }: { email: EmailSettings
 }
 
 function EmailPanel({ email, onChange, canEdit, canSend, onEdit }: { email: EmailSettings; onChange: (e: EmailSettings) => void; canEdit: boolean; canSend: boolean; onEdit: () => void }) {
+  const { t, language } = useTranslation();
   const [to, setTo] = useState(email.reply_to ?? "");
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -177,7 +184,7 @@ function EmailPanel({ email, onChange, canEdit, canSend, onEdit }: { email: Emai
       setResult({ ok: r.ok, text: r.message });
       onChange(r.email);
     } catch (err) {
-      setResult({ ok: false, text: errorText(err, "The test could not be sent.") });
+      setResult({ ok: false, text: errorText(err, t("waEmail.testFailed")) });
     } finally {
       setTesting(false);
     }
@@ -185,19 +192,19 @@ function EmailPanel({ email, onChange, canEdit, canSend, onEdit }: { email: Emai
   const toggle = async (enabled: boolean) => {
     try {
       onChange(await saveEmailSettings({ from_name: email.from_name ?? "", ...(email.reply_to ? { reply_to: email.reply_to } : {}), enabled }));
-      toast.success(enabled ? "Email reminders on." : "Email reminders paused.");
+      toast.success(enabled ? t("waEmail.remindersOn") : t("waEmail.remindersPaused"));
     } catch (err) {
-      toast.error(errorText(err, "Could not change it."));
+      toast.error(errorText(err, t("waEmail.changeFailed")));
     }
   };
   const remove = async () => {
     setRemoving(true);
     try {
       onChange(await deleteEmailSettings());
-      toast.success("Email sender removed.");
+      toast.success(t("waEmail.removed"));
       setConfirmRemove(false);
     } catch (err) {
-      toast.error(errorText(err, "Could not remove it."));
+      toast.error(errorText(err, t("waEmail.removeFailed")));
     } finally {
       setRemoving(false);
     }
@@ -207,47 +214,49 @@ function EmailPanel({ email, onChange, canEdit, canSend, onEdit }: { email: Emai
     <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm text-ink-700">{email.uses_platform_mail ? "Sent through the platform's mail server, with your name as the sender." : `Sent from ${email.from_email} through ${email.smtp_host}.`}</p>
-            {email.dry_run && <p className="mt-1 text-[13px] text-honey-800">Test mode: no email leaves this server.</p>}
+            <p className="text-sm text-ink-700">{email.uses_platform_mail
+                ? t("waEmail.viaPlatform")
+                : t("waEmail.viaOwn").replace("{from}", email.from_email ?? "").replace("{host}", email.smtp_host ?? "")}</p>
+            {email.dry_run && <p className="mt-1 text-[13px] text-honey-800">{t("waEmail.testMode")}</p>}
           </div>
-          <Switch checked={email.enabled} onChange={(v) => void toggle(v)} disabled={!canEdit} label="Send reminder emails" size="sm" />
+          <Switch checked={email.enabled} onChange={(v) => void toggle(v)} disabled={!canEdit} label={t("waEmail.sendReminderEmails")} size="sm" />
         </div>
         <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[11rem_minmax(0,1fr)]">
-          <dt className="text-ink-500">Sender name</dt>
+          <dt className="text-ink-500">{t("waEmail.senderName")}</dt>
           <dd className="text-ink-900">{email.from_name}</dd>
-          <dt className="text-ink-500">Replies go to</dt>
+          <dt className="text-ink-500">{t("waEmail.repliesGoTo")}</dt>
           <dd className="text-ink-900" dir="ltr">
-            {email.reply_to ?? "the platform default"}
+            {email.reply_to ?? t("waEmail.platformDefault")}
           </dd>
-          <dt className="text-ink-500">Last test</dt>
+          <dt className="text-ink-500">{t("waConnection.lastTest")}</dt>
           <dd className={cn(email.last_test_at && !email.last_test_ok ? "text-brick-800" : "text-ink-900")}>
             {email.last_test_at
-              ? `${formatDateBeirut(email.last_test_at)} · ${email.last_test_ok ? "passed" : "failed"}${!email.last_test_ok && email.last_error ? `: ${email.last_error}` : ""}`
-              : "Never tested"}
+              ? `${testDay(email.last_test_at, language)} · ${email.last_test_ok ? t("waConnection.passed") : t("waConnection.failed")}${!email.last_test_ok && email.last_error ? `: ${email.last_error}` : ""}`
+              : t("waConnection.neverTested")}
           </dd>
         </dl>
         {canEdit && (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={onEdit}>
-              Edit
+              {t("common.edit")}
             </Button>
             <Button variant="ghost" size="sm" className="text-brick-700" onClick={() => setConfirmRemove(true)}>
-              Remove
+              {t("common.remove")}
             </Button>
           </div>
         )}
         <section className="space-y-3 border-t border-ink-200 pt-5">
-          <h3 className="text-sm font-semibold text-ink-900">Send a test email</h3>
+          <h3 className="text-sm font-semibold text-ink-900">{t("waEmail.sendTestTitle")}</h3>
           <div className="flex flex-wrap items-center gap-2">
-            <input type="email" value={to} onChange={(e) => setTo(e.target.value)} className={cn(inputClass, "max-w-xs")} dir="ltr" placeholder="you@yourclinic.com" disabled={!canSend || testing} aria-label="Send the test to" />
+            <input type="email" value={to} onChange={(e) => setTo(e.target.value)} className={cn(inputClass, "max-w-xs")} dir="ltr" placeholder={t("waEmail.testPlaceholder")} disabled={!canSend || testing} aria-label={t("waEmail.testTo")} />
             <Button onClick={() => void runTest()} disabled={!canSend || testing || !to.trim()}>
-              {testing ? "Sending…" : "Send test"}
+              {testing ? t("auth.sending") : t("waEmail.sendTest")}
             </Button>
           </div>
           {result && <p className={cn("text-sm", result.ok ? "text-leaf-800" : "text-brick-800")}>{result.text}</p>}
         </section>
         <div>
-          <h3 className="mb-1 text-sm font-semibold text-ink-900">Help</h3>
+          <h3 className="mb-1 text-sm font-semibold text-ink-900">{t("waConnection.help")}</h3>
           <EmailGoodToKnow />
           <EmailTroubles />
           {!email.uses_platform_mail && (
@@ -259,19 +268,19 @@ function EmailPanel({ email, onChange, canEdit, canSend, onEdit }: { email: Emai
           )}
         </div>
       {confirmRemove && (
-        <Modal isOpen onClose={() => !removing && setConfirmRemove(false)} title="Remove the email sender?" description="No more reminder emails go out. The reminders keep their channel choice and send by email again once a sender is saved." maxWidth="max-w-md"
+        <Modal isOpen onClose={() => !removing && setConfirmRemove(false)} title={t("waEmail.removeTitle")} description={t("waEmail.removeDesc")} maxWidth="max-w-md"
           footer={
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setConfirmRemove(false)} disabled={removing}>
-                Keep it
+                {t("apptDialog.keepIt")}
               </Button>
               <Button variant="destructive" onClick={() => void remove()} disabled={removing}>
-                {removing ? "Removing…" : "Remove"}
+                {removing ? t("waEmail.removing") : t("common.remove")}
               </Button>
             </div>
           }
         >
-          <p className="text-sm text-ink-700">The saved mail password is deleted with it.</p>
+          <p className="text-sm text-ink-700">{t("waEmail.passwordDeleted")}</p>
         </Modal>
       )}
     </div>

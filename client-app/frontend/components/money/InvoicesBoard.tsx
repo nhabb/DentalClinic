@@ -18,9 +18,9 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import {
-  INVOICE_STATUS_LABEL,
+  INVOICE_STATUS_KEY,
   INVOICE_STATUS_TONE,
-  MONEY_WORD,
+  MONEY_KEY,
   type InvoiceStatus,
 } from "@/components/billing/money-words";
 import { NewInvoiceModal, type IssueOutcome } from "@/components/billing/NewInvoiceModal";
@@ -47,10 +47,11 @@ import {
  */
 
 function StatusBadge({ status }: { status: string }) {
+  const { t } = useTranslation();
   const known = status as InvoiceStatus;
   return (
     <Badge tone={INVOICE_STATUS_TONE[known] ?? "neutral"} dot>
-      {INVOICE_STATUS_LABEL[known] ?? status}
+      {INVOICE_STATUS_KEY[known] ? t(INVOICE_STATUS_KEY[known]) : status}
     </Badge>
   );
 }
@@ -110,15 +111,16 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
     await Promise.all([list.reload(), fetchClinicFigures()]);
     const drawn =
       outcome.paidFromBalance > 0
-        ? ` $${outcome.paidFromBalance.toFixed(2)} paid from their ${MONEY_WORD.prepaid.toLowerCase()} money.`
+        ? t("monCommon.paidFromPrepaid").replace("{amount}", `$${outcome.paidFromBalance.toFixed(2)}`)
         : "";
     const owed =
       invoice.remaining_amount > 0
-        ? ` $${invoice.remaining_amount.toFixed(2)} ${MONEY_WORD.unpaid.toLowerCase()}.`
-        : " Paid in full.";
-    toast.success(`${invoice.invoice_number} issued.${drawn}${owed}`, {
+        ? t("monCommon.amountUnpaid").replace("{amount}", `$${invoice.remaining_amount.toFixed(2)}`)
+        : t("monCommon.paidInFull");
+    const issued = t("monCommon.issued").replace("{number}", invoice.invoice_number);
+    toast.success([issued, drawn, owed].filter(Boolean).join(" "), {
       action: {
-        label: "Open",
+        label: t("monCommon.open"),
         onClick: () => router.push(`/admin/billing/patient/${invoice.patient.id}?bill=${invoice.id}`),
       },
     });
@@ -145,11 +147,11 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
         <div className="min-w-0">{heading}</div>
         <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => router.push("/admin/billing/analytics")}>
-          <FaChartLine /> Analytics
+          <FaChartLine /> {t("appointments.viewAnalytics")}
         </Button>
         {can("billing:create") && (
           <Button onClick={() => setShowBuilder(true)}>
-            <FaPlus /> New invoice
+            <FaPlus /> {t("monCommon.newInvoice")}
           </Button>
         )}
         </div>
@@ -159,13 +161,13 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
           ) : (
             <>
               <p className="mb-2 text-xs font-medium text-ink-500">
-                {MONEY_WORD.acrossTheClinic}
+                {t(MONEY_KEY.acrossTheClinic)}
               </p>
               <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                <StatsCard icon={FaFileInvoiceDollar} iconBgClass="bg-blue-100" iconColorClass="text-blue-600" value={clinicMoney(clinicFigures?.billed)} label={MONEY_WORD.billed} />
-                <StatsCard icon={FaCheckCircle} iconBgClass="bg-green-100" iconColorClass="text-green-600" value={clinicMoney(clinicFigures?.paid)} label={MONEY_WORD.paid} />
-                <StatsCard icon={FaClock} iconBgClass="bg-yellow-100" iconColorClass="text-yellow-600" value={clinicMoney(clinicFigures?.unpaid)} label={MONEY_WORD.unpaid} />
-                <StatsCard icon={FaHashtag} iconBgClass="bg-purple-100" iconColorClass="text-purple-600" value={clinicFigures ? String(clinicFigures.bills) : "—"} label={MONEY_WORD.bills} />
+                <StatsCard icon={FaFileInvoiceDollar} iconBgClass="bg-blue-100" iconColorClass="text-blue-600" value={clinicMoney(clinicFigures?.billed)} label={t(MONEY_KEY.billed)} />
+                <StatsCard icon={FaCheckCircle} iconBgClass="bg-green-100" iconColorClass="text-green-600" value={clinicMoney(clinicFigures?.paid)} label={t(MONEY_KEY.paid)} />
+                <StatsCard icon={FaClock} iconBgClass="bg-yellow-100" iconColorClass="text-yellow-600" value={clinicMoney(clinicFigures?.unpaid)} label={t(MONEY_KEY.unpaid)} />
+                <StatsCard icon={FaHashtag} iconBgClass="bg-purple-100" iconColorClass="text-purple-600" value={clinicFigures ? String(clinicFigures.bills) : "—"} label={t(MONEY_KEY.bills)} />
               </div>
 
               <ListToolbar
@@ -187,7 +189,7 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
                       { value: "Open", label: t("billing.statusOpen"), count: invoiceStatusCounts.Open },
                       { value: "Partial", label: t("billing.statusPartial"), count: invoiceStatusCounts.Partial },
                       { value: "Paid", label: t("billing.statusPaid"), count: invoiceStatusCounts.Paid },
-                      { value: "Cancelled", label: "Cancelled", count: invoiceStatusCounts.Cancelled },
+                      { value: "Cancelled", label: t("monInvoices.statusCancelled"), count: invoiceStatusCounts.Cancelled },
                     ],
                   },
                 ]}
@@ -197,7 +199,7 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
                 {list.loading && invoices.length === 0 ? (
                   <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-ink-100" />)}</div>
                 ) : invoices.length === 0 ? (
-                  <ListGap list={list} what="the invoices">
+                  <ListGap list={list} what={t("monInvoices.what")}>
                     <EmptyState
                       icon={FaFileInvoiceDollar}
                       title={hasInvoiceFilters ? t("billing.noInvoicesDesc") : t("billing.noInvoices")}
@@ -205,7 +207,7 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
                         hasInvoiceFilters ? (
                           <Button variant="outline" onClick={clearInvoiceFilters}>{t("common.clearFilters")}</Button>
                         ) : can("billing:create") ? (
-                          <Button onClick={() => setShowBuilder(true)}>New invoice</Button>
+                          <Button onClick={() => setShowBuilder(true)}>{t("monCommon.newInvoice")}</Button>
                         ) : undefined
                       }
                     />
@@ -215,7 +217,7 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
                     <table className="table-cards w-full text-sm">
                       <thead className="border-b border-ink-200 bg-ink-50/80">
                         <tr>
-                          {["Invoice", t("billing.colPatient"), t("billing.colDate"), "Due", t("billing.colProcedures"), MONEY_WORD.billTotal, MONEY_WORD.paid, MONEY_WORD.unpaid, t("billing.colStatus")].map((h) => (
+                          {[t("monCommon.invoice"), t("billing.colPatient"), t("billing.colDate"), t("money.due"), t("billing.colProcedures"), t(MONEY_KEY.billTotal), t(MONEY_KEY.paid), t(MONEY_KEY.unpaid), t("billing.colStatus")].map((h) => (
                             <th key={h} className="px-5 py-3 text-start text-xs font-medium text-ink-500 whitespace-nowrap">
                               {h}
                             </th>
@@ -227,7 +229,9 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
                           <tr
                             key={inv.id}
                             tabIndex={0}
-                            aria-label={`Open the money page of ${inv.patient.users.first_name} ${inv.patient.users.last_name} on ${inv.invoice_number}`}
+                            aria-label={t("monInvoices.openAria")
+                              .replace("{name}", `${inv.patient.users.first_name} ${inv.patient.users.last_name}`)
+                              .replace("{number}", inv.invoice_number)}
                             onClick={() => openPatient(inv)}
                             onKeyDown={(e) => {
                               if (e.key === "Enter" || e.key === " ") {
@@ -251,7 +255,7 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
                               {formatDateBeirut(inv.due_date)}
                               {daysOverdue(inv) > 0 && (
                                 <span className="ms-2 text-xs font-medium text-brick-700">
-                                  {daysOverdue(inv)}d overdue
+                                  {t("monCommon.daysOverdue").replace("{n}", String(daysOverdue(inv)))}
                                 </span>
                               )}
                             </td>
@@ -265,12 +269,12 @@ export function InvoicesBoard({ heading }: { heading?: ReactNode }) {
                               <StatusBadge status={inv.status} />
                               {inv.replaced_by && (
                                 <span className="mt-1 block text-[11px] text-brand-700">
-                                  {MONEY_WORD.replacedBy} {inv.replaced_by.invoice_number}
+                                  {t(MONEY_KEY.replacedBy)} {inv.replaced_by.invoice_number}
                                 </span>
                               )}
                               {inv.replaces && (
                                 <span className="mt-1 block text-[11px] text-ink-500">
-                                  {MONEY_WORD.replaces.toLowerCase()} {inv.replaces.invoice_number}
+                                  {t("monCommon.replacesLower").replace("{number}", inv.replaces.invoice_number)}
                                 </span>
                               )}
                             </td>

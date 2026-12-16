@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FaPlus } from "react-icons/fa";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 import { dayKey, statusLook, toMinutes, type CalAppointment } from "@/lib/appointments/calendar";
 import type { MoveTarget } from "@/components/appointments/CalendarTimeGrid";
 
@@ -37,8 +38,11 @@ export function CalendarMonth({
   canDrag?: (appointment: CalAppointment) => boolean;
   onMove?: (appointment: CalAppointment, to: MoveTarget) => void;
 }) {
+  const { t, language } = useTranslation();
   const today = dayKey(new Date());
-  const weekdays = days.slice(0, 7).map((d) => d.toLocaleDateString(undefined, { weekday: "short" }));
+  const weekdays = days.slice(0, 7).map((d) => d.toLocaleDateString(language, { weekday: "short" }));
+  const countWords = (n: number) =>
+    n === 1 ? t("deskCalendar.oneAppointment") : t("deskCalendar.nAppointments").replace("{n}", String(n));
   const [dragged, setDragged] = useState<CalAppointment | null>(null);
   const [dropDay, setDropDay] = useState<string | null>(null);
 
@@ -72,7 +76,7 @@ export function CalendarMonth({
               key={key}
               role="button"
               tabIndex={0}
-              aria-label={`${d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}: ${list.length} appointments`}
+              aria-label={`${d.toLocaleDateString(language, { weekday: "long", day: "numeric", month: "long" })}: ${countWords(list.length)}`}
               onClick={() => onOpenDay(key)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -112,7 +116,7 @@ export function CalendarMonth({
                 {onAdd && (
                   <button
                     type="button"
-                    aria-label="Add an appointment on this day"
+                    aria-label={t("deskCalendar.addOnDay")}
                     onClick={(e) => {
                       e.stopPropagation();
                       onAdd(key);
@@ -153,7 +157,7 @@ export function CalendarMonth({
                           e.stopPropagation();
                           onSelect(a);
                         }}
-                        title={`${a.start}–${a.end} ${a.patientName} · ${look.label}${draggable ? " · drag to another day to move it" : ""}`}
+                        title={`${a.start}–${a.end} ${a.patientName} · ${t(`apptStatus.${a.status}`)}${draggable ? ` · ${t("deskCalendar.dragToDay")}` : ""}`}
                         className={cn(
                           "flex w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 text-start text-[11.5px] leading-tight hover:brightness-95",
                           look.block,
@@ -171,7 +175,7 @@ export function CalendarMonth({
               </ul>
               {list.length > SHOWN_PER_DAY && (
                 <span className="mt-0.5 hidden px-1.5 text-[11px] font-semibold text-brand-700 sm:block">
-                  +{list.length - SHOWN_PER_DAY} more
+                  {t("deskCalendar.moreCount").replace("{n}", String(list.length - SHOWN_PER_DAY))}
                 </span>
               )}
             </div>

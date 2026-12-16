@@ -6,13 +6,9 @@ import { usePermissions } from "@/lib/permissions";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
 import { money } from "@/components/billing/quote-doc";
-import { MONEY_WORD } from "@/components/billing/money-words";
-import {
-  printReceipt,
-  RECEIPT_STATUS_LABEL,
-  RECEIPT_STATUS_TONE,
-  type ReceiptRow,
-} from "@/components/billing/receipt-doc";
+import { useTranslation } from "@/lib/i18n";
+import { MONEY_KEY, RECEIPT_STATUS_KEY, methodWord } from "@/components/billing/money-words";
+import { printReceipt, RECEIPT_STATUS_TONE, type ReceiptRow } from "@/components/billing/receipt-doc";
 import { SectionCard } from "./SectionCard";
 
 /*
@@ -29,9 +25,8 @@ type Props = {
   onRefund: () => void;
 };
 
-const methodLabel = (m: string) => m.replace(/_/g, " ");
-
 export function PaymentsSection({ receipts, prepaid, onReceive, onRefund }: Props) {
+  const { t } = useTranslation();
   const { can } = usePermissions();
   const canTake = can("billing:create");
   const canRefund = can("billing:edit");
@@ -40,27 +35,27 @@ export function PaymentsSection({ receipts, prepaid, onReceive, onRefund }: Prop
   const refunded = receipts.filter((r) => r.kind === "refund").reduce((s, r) => s + r.amount, 0);
   const meta =
     receipts.length === 0
-      ? "No money has moved yet"
-      : `$${money(received)} received${refunded > 0 ? ` · $${money(refunded)} refunded` : ""}${
-          prepaid > 0 ? ` · $${money(prepaid)} ${MONEY_WORD.prepaid.toLowerCase()}` : ""
-        }`;
+      ? t("monPaySection.metaEmpty")
+      : `${t("monPaySection.metaReceived").replace("{amount}", `$${money(received)}`)}${
+          refunded > 0 ? ` · ${t("monPaySection.metaRefunded").replace("{amount}", `$${money(refunded)}`)}` : ""
+        }${prepaid > 0 ? ` · ${t("monCommon.amountPrepaid").replace("{amount}", `$${money(prepaid)}`)}` : ""}`;
 
   return (
     <SectionCard
       id="payments"
-      title="Payments"
+      title={t("nav.payments")}
       icon={<FaMoneyBillWave />}
       meta={meta}
       acts={
         <>
           {canTake && (
             <Button size="sm" onClick={onReceive}>
-              <FaMoneyBillWave /> {MONEY_WORD.receivePayment}
+              <FaMoneyBillWave /> {t(MONEY_KEY.receivePayment)}
             </Button>
           )}
           {canRefund && prepaid > 0 && (
             <Button size="sm" variant="outline" onClick={onRefund}>
-              <FaUndo /> {MONEY_WORD.refund} ${money(prepaid)}
+              <FaUndo /> {t("monCommon.refundAmount").replace("{amount}", `$${money(prepaid)}`)}
             </Button>
           )}
         </>
@@ -68,8 +63,7 @@ export function PaymentsSection({ receipts, prepaid, onReceive, onRefund }: Prop
     >
       {receipts.length === 0 ? (
         <div className="rounded-lg border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
-          Nothing received yet. A payment pays their unpaid invoices oldest first; anything beyond
-          that stays {MONEY_WORD.prepaid.toLowerCase()} for the next invoice.
+          {t("monPaySection.empty")}
         </div>
       ) : (
         <ul className="divide-y divide-ink-100 overflow-hidden rounded-lg border border-ink-200">
@@ -89,20 +83,20 @@ export function PaymentsSection({ receipts, prepaid, onReceive, onRefund }: Prop
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-semibold text-ink-700">{r.document_number}</span>
                     <Badge tone="neutral" className="capitalize">
-                      {methodLabel(r.payment_method)}
+                      {methodWord(t, r.payment_method)}
                     </Badge>
                     {r.kind === "refund" ? (
                       <Badge tone="brick" icon={FaUndo}>
-                        {r.source ? `out of ${r.source.document_number}` : "refund"}
+                        {r.source ? t("monCommon.outOf").replace("{number}", r.source.document_number) : t("monCommon.refundLower")}
                       </Badge>
                     ) : (
                       r.status !== "refund" && (
-                        <Badge tone={RECEIPT_STATUS_TONE[r.status]}>{RECEIPT_STATUS_LABEL[r.status]}</Badge>
+                        <Badge tone={RECEIPT_STATUS_TONE[r.status]}>{t(RECEIPT_STATUS_KEY[r.status])}</Badge>
                       )
                     )}
                     {r.kind === "payment" && held > 0 && (
                       <Badge tone="brand">
-                        ${money(held)} {MONEY_WORD.prepaid.toLowerCase()}
+                        {t("monCommon.amountPrepaid").replace("{amount}", `$${money(held)}`)}
                       </Badge>
                     )}
                   </div>
@@ -111,21 +105,25 @@ export function PaymentsSection({ receipts, prepaid, onReceive, onRefund }: Prop
                       ? r.reason
                       : [
                           ...r.allocations.map(
-                            (a) => `$${money(a.amount)} → ${a.invoice?.invoice_number ?? "an invoice"}`,
+                            (a) => `$${money(a.amount)} → ${a.invoice?.invoice_number ?? t("monCommon.anInvoice")}`,
                           ),
-                          ...r.refunds.map((f) => `−$${money(f.amount)} refunded (${f.document_number})`),
-                        ].join(" · ") || `${MONEY_WORD.prepaid}: not on an invoice yet`}
+                          ...r.refunds.map((f) =>
+                            t("monCommon.refundedLine")
+                              .replace("{amount}", `−$${money(f.amount)}`)
+                              .replace("{number}", f.document_number),
+                          ),
+                        ].join(" · ") || t("monCommon.prepaidNotOnInvoice")}
                     {r.kind === "payment" && r.notes && ` · ${r.notes}`}
                   </div>
                 </div>
                 <div className="text-end text-xs text-ink-500">
                   <div className="tabular-nums">{formatDateBeirut(r.payment_date)}</div>
-                  {r.taken_by && <div>by {r.taken_by}</div>}
+                  {r.taken_by && <div>{t("monCommon.byName").replace("{name}", r.taken_by)}</div>}
                 </div>
                 <Button
                   size="sm"
                   variant="ghost"
-                  aria-label={`Print ${r.document_number}`}
+                  aria-label={t("monCommon.printNumber").replace("{number}", r.document_number)}
                   onClick={() => printReceipt(r)}
                 >
                   <FaPrint />

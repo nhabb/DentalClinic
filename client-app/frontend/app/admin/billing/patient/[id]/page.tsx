@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/button";
 import { useSignOut } from "@/lib/auth/useSignOut";
-import { MONEY_WORD } from "@/components/billing/money-words";
+import { useTranslation } from "@/lib/i18n";
 import { money } from "@/components/billing/quote-doc";
 import { ReceivePaymentModal, type ReceiveOutcome } from "@/components/billing/ReceivePaymentModal";
 import { RefundPrepaidModal } from "@/components/billing/RefundPrepaidModal";
@@ -47,6 +47,7 @@ export default function PatientMoneyPage() {
   const params = useParams<{ id: string }>();
   const patientId = Number(params?.id);
   const router = useRouter();
+  const { t } = useTranslation();
   const handleLogout = useSignOut();
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
@@ -92,9 +93,12 @@ export default function PatientMoneyPage() {
     const went = o.applied.map((a) => `${a.invoice_number} $${money(a.amount)}`);
     toast.success(
       [
-        `${o.receipt.document_number}: $${money(o.receipt.amount)} from ${who}.`,
-        went.length > 0 ? `Paid ${went.join(", ")}.` : "",
-        o.prepaid > 0 ? `$${money(o.prepaid)} stays ${MONEY_WORD.prepaid.toLowerCase()}.` : "",
+        t("monCommon.receivedFrom")
+          .replace("{number}", o.receipt.document_number)
+          .replace("{amount}", `$${money(o.receipt.amount)}`)
+          .replace("{name}", who),
+        went.length > 0 ? t("monCommon.receivedPaid").replace("{list}", went.join(", ")) : "",
+        o.prepaid > 0 ? t("monCommon.receivedStaysPrepaid").replace("{amount}", `$${money(o.prepaid)}`) : "",
       ]
         .filter(Boolean)
         .join(" "),
@@ -116,28 +120,28 @@ export default function PatientMoneyPage() {
         <AdminPageHeader
           eyebrow={
             refreshing ? (
-              <span className="text-brand-700">Money file · updating</span>
+              <span className="text-brand-700">{t("monPage.eyebrowUpdating")}</span>
             ) : (
-              "Money file"
+              t("monPage.eyebrow")
             )
           }
-          title={file?.patient.label ?? (loading ? "…" : "Patient")}
+          title={file?.patient.label ?? (loading ? "…" : t("billing.colPatient"))}
           actions={[
-            { key: "chart", label: "Open the dental plan", icon: <FaTooth />, href: `/admin/patients?patient=${patientId}&tab=chart` },
-            { key: "money", label: "Money", icon: <FaFileInvoiceDollar />, href: "/admin/money" },
+            { key: "chart", label: t("monCommon.openDentalPlan"), icon: <FaTooth />, href: `/admin/patients?patient=${patientId}&tab=chart` },
+            { key: "money", label: t("nav.money"), icon: <FaFileInvoiceDollar />, href: "/admin/money" },
           ]}
         />
 
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
           {loading && !file ? (
-            <LoadingSpinner label="Loading the money file" />
+            <LoadingSpinner label={t("monPage.loading")} />
           ) : missing || !file ? (
             <EmptyState
               icon={FaFileInvoiceDollar}
-              title="That patient could not be opened. They may not be in this clinic."
+              title={t("monPage.notFound")}
               action={
                 <Button variant="outline" onClick={() => router.push("/admin/money")}>
-                  Back to Money
+                  {t("monPage.backToMoney")}
                 </Button>
               }
             />

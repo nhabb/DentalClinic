@@ -1,4 +1,7 @@
+"use client";
+
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { useTranslation } from "@/lib/i18n";
 
 /**
  * Shown the instant the route is navigated to, before its code and data
@@ -7,9 +10,10 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
  * several seconds and read as stuck.
  */
 export default function Loading() {
+  const { t } = useTranslation();
   return (
     <div className="flex min-h-screen items-center justify-center bg-white">
-      <LoadingSpinner label="Opening the money file" />
+      <LoadingSpinner label={t("monPage.opening")} />
     </div>
   );
 }

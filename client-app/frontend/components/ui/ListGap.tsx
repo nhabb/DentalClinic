@@ -5,6 +5,7 @@ import { FaExclamationTriangle } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { useTranslation } from "@/lib/i18n";
 
 /**
  * What an API list shows when it has no rows: still loading, could not
@@ -22,16 +23,17 @@ export function ListGap({
   what: string;
   children: ReactNode;
 }) {
-  if (list.loading) return <LoadingSpinner label={`Loading ${what}`} />;
+  const { t } = useTranslation();
+  if (list.loading) return <LoadingSpinner label={t("uiListGap.loading").replace("{what}", what)} />;
   if (list.error) {
     return (
       <EmptyState
         icon={FaExclamationTriangle}
-        title={`Could not load ${what}`}
-        description="The server did not answer. Try again in a moment."
+        title={t("uiListGap.couldNotLoad").replace("{what}", what)}
+        description={t("uiListGap.noAnswer")}
         action={
           <Button variant="outline" onClick={() => void list.reload()}>
-            Try again
+            {t("common.retry")}
           </Button>
         }
       />

@@ -6,6 +6,7 @@ import * as Flags from "country-flag-icons/react/3x2";
 import { getCountries, getCountryCallingCode, type CountryCode } from "libphonenumber-js";
 import { ChevronDown, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 
 /** A country as the pickers show it: its code, its name in the page's language, its dialling code. */
 export interface CountryOption {
@@ -52,18 +53,19 @@ export function CountryFlag({ code, className }: { code: string; className?: str
 export function CountryPicker({
   value,
   onChange,
-  locale = "en",
+  locale: localeProp,
   show = "name",
   size = "md",
-  placeholder = "Choose a country",
-  label = "Country",
-  searchPlaceholder = "Search a country or a code",
-  emptyText = "No country found",
+  placeholder: placeholderProp,
+  label: labelProp,
+  searchPlaceholder: searchPlaceholderProp,
+  emptyText: emptyTextProp,
   disabled,
   className,
 }: {
   value: CountryCode | null;
   onChange: (code: CountryCode) => void;
+  /** The language of the country names; the page's own by default. */
   locale?: string;
   /** What the button shows beside the flag: the name, the dialling code (beside a phone number), or both. */
   show?: "name" | "dial" | "both";
@@ -76,6 +78,12 @@ export function CountryPicker({
   disabled?: boolean;
   className?: string;
 }) {
+  const { t, language } = useTranslation();
+  const locale = localeProp ?? language;
+  const placeholder = placeholderProp ?? t("phone.chooseCountry");
+  const label = labelProp ?? t("phone.country");
+  const searchPlaceholder = searchPlaceholderProp ?? t("phone.searchCountry");
+  const emptyText = emptyTextProp ?? t("phone.noCountry");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [place, setPlace] = useState<{ left: number; width: number; top?: number; bottom?: number } | null>(null);

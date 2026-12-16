@@ -2,6 +2,7 @@
 import { useRef } from "react";
 import { FaCamera } from "react-icons/fa";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 
 interface AvatarProps {
   name: string;
@@ -51,6 +52,7 @@ function getInitials(name: string) {
 }
 
 export function Avatar({ name, size = "lg", src, onUpload }: AvatarProps) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -82,7 +84,7 @@ export function Avatar({ name, size = "lg", src, onUpload }: AvatarProps) {
       <div
         role="button"
         tabIndex={0}
-        aria-label="Change profile photo"
+        aria-label={t("uiAvatar.changePhoto")}
         className={cn(baseClass, "group cursor-pointer", !src && tone)}
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {

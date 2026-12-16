@@ -20,6 +20,7 @@ import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { inputClass } from "@/components/ui/FormField";
 import { clinicToday } from "@/components/billing/quote-doc";
 import { cn, formatDateBeirut } from "@/lib/utils";
+import { useTranslation, type Language } from "@/lib/i18n";
 import { errorText } from "@/lib/api/request";
 import {
   addHelpingDoctor,
@@ -59,12 +60,12 @@ import { SendToLabModal } from "./SendToLabModal";
 import { labelsByKey, useClinicList } from "@/lib/useClinicList";
 import type { ListItem } from "@/lib/api/clinic-lists";
 import {
-  CONSULTATION_STATUS_WORD,
-  DIRECTION_WORD,
-  LAB_FILE_HINT,
-  LAB_STATUS_WORD,
+  CONSULTATION_STATUS_KEY,
+  DIRECTION_KEY,
+  LAB_FILE_HINT_KEY,
+  LAB_STATUS_KEY,
   NEXT_LAB_STEP,
-  STAFF_ONLY_NOTE,
+  STAFF_ONLY_NOTE_KEY,
   workTypeFor,
 } from "./work-case-words";
 
@@ -101,8 +102,19 @@ interface WorkCasePanelProps {
 const field = cn(inputClass, "h-9 rounded-lg px-2.5 text-sm");
 const TEETH = /^\d{1,2}(\s*,\s*\d{1,2})*$/;
 
-/** A date column (date-only, sent as midnight UTC) as the clinic reads it. */
-const day = (iso: string | null | undefined) => (iso ? formatDateBeirut(iso.slice(0, 10)) : "");
+type Translate = (key: string) => string;
+
+/** The page language's locale for dates and numbers, as the dashboard uses. */
+const localeOf = (language: Language) => (language === "ar" ? "ar-LB" : language === "fr" ? "fr-FR" : "en-US");
+
+/** A date column (date-only, sent as midnight UTC) as the clinic reads it, in the page's language. */
+const day = (iso: string | null | undefined, locale: string) => {
+  if (!iso) return "";
+  const date = iso.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return formatDateBeirut(date);
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric" });
+};
 
 const CONSULTATION_TONE: Record<ConsultationStatus, BadgeTone> = {
   requested: "honey",
@@ -120,6 +132,7 @@ const LAB_TONE: Record<LabCaseStatus, BadgeTone> = {
 };
 
 export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose }: WorkCasePanelProps) {
+  const { t } = useTranslation();
   const [adding, setAdding] = useState<"outside" | "lab" | null>(null);
   const seesOutside = can("specialists:read");
   const seesLab = can("lab:read");
@@ -146,14 +159,16 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose
       <div className="flex items-center gap-2">
         <p className="text-sm font-semibold text-gray-900">
           {record.procedure}
-          {record.tooth && <span className="font-normal text-gray-500"> · tooth {record.tooth}</span>}
+          {record.tooth && (
+            <span className="font-normal text-gray-500"> · {t("pfWorkCase.onTooth").replace("{tooth}", record.tooth)}</span>
+          )}
         </p>
-        <span className="text-xs text-gray-400">{seesLab ? "Team and lab case" : "Team"}</span>
+        <span className="text-xs text-gray-400">{seesLab ? t("pfWorkCase.teamAndLab") : t("pfWorkCase.team")}</span>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("common.close")}
             className="ms-auto inline-flex size-7 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700"
           >
             <FaTimes className="text-xs" />
@@ -161,11 +176,11 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose
         )}
       </div>
       <div className={cn("grid gap-3", seesLab && "lg:grid-cols-2")}>
-        <Section icon={FaUserFriends} title="Who did this work">
+        <Section icon={FaUserFriends} title={t("pfWorkCase.whoDid")}>
           <ul className="divide-y divide-gray-100">
             <li className="flex flex-wrap items-center gap-2 py-2 text-sm">
               <span className="font-medium text-gray-900">{record.doctor || "—"}</span>
-              <Badge tone="brand">Main doctor</Badge>
+              <Badge tone="brand">{t("pfWorkCase.mainDoctor")}</Badge>
             </li>
             {work.helpers.map((h) => (
               <li key={`clinic-${h.user_id}`} className="flex flex-wrap items-center gap-2 py-2 text-sm">
@@ -173,9 +188,13 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose
                 <Badge tone="neutral">{h.role_name}</Badge>
                 {can("records:edit") && (
                   <RemoveButton
-                    label={`Take ${h.name} off this work`}
+                    label={t("pfWorkCase.takeOff").replace("{name}", h.name)}
                     onConfirm={() =>
-                      act(() => removeHelpingDoctor(record.id, h.user_id), `${h.name} taken off.`, "Could not take them off.")
+                      act(
+                        () => removeHelpingDoctor(record.id, h.user_id),
+                        t("pfWorkCase.takenOff").replace("{name}", h.name),
+                        t("pfWorkCase.takeOffFailed"),
+                      )
                     }
                   />
                 )}
@@ -196,15 +215,15 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose
                   onPick={(doctor) =>
                     act(
                       () => addHelpingDoctor(record.id, doctor.user_id),
-                      `${doctor.name} added.`,
-                      "Could not add that doctor.",
+                      t("pfWorkCase.added").replace("{name}", doctor.name),
+                      t("pfWorkCase.addDoctorFailed"),
                     )
                   }
                 />
               )}
               {seesOutside && can("specialists:create") && adding !== "outside" && (
                 <Button size="sm" variant="outline" className="h-9" onClick={() => setAdding("outside")}>
-                  <FaPlus className="me-1.5 text-[10px]" /> Outside doctor
+                  <FaPlus className="me-1.5 text-[10px]" /> {t("pfWorkCase.outsideDoctor")}
                 </Button>
               )}
             </div>
@@ -223,9 +242,9 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose
         </Section>
 
         {seesLab && (
-          <Section icon={FaFlask} title="Lab case">
+          <Section icon={FaFlask} title={t("pfWorkCase.labCase")}>
             {work.lab.length === 0 && adding !== "lab" && (
-              <p className="py-2 text-sm text-gray-500">No lab case for this work.</p>
+              <p className="py-2 text-sm text-gray-500">{t("pfWorkCase.noLabCase")}</p>
             )}
             <ul className="divide-y divide-gray-100">
               {work.lab.map((l) => (
@@ -242,7 +261,7 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose
             </ul>
             {can("lab:create") && adding !== "lab" && (
               <Button size="sm" variant="outline" className="mt-2 h-9" onClick={() => setAdding("lab")}>
-                <FaPlus className="me-1.5 text-[10px]" /> {work.lab.length ? "Another lab case" : "New lab case"}
+                <FaPlus className="me-1.5 text-[10px]" /> {work.lab.length ? t("pfWorkCase.anotherLabCase") : t("pfWorkCase.newLabCase")}
               </Button>
             )}
             {adding === "lab" && (
@@ -262,7 +281,7 @@ export function WorkCasePanel({ patientId, record, work, can, onChanged, onClose
         )}
       </div>
       <p className="flex items-center gap-1.5 text-xs text-gray-500">
-        <FaLock className="text-[10px]" aria-hidden /> {STAFF_ONLY_NOTE}
+        <FaLock className="text-[10px]" aria-hidden /> {t(STAFF_ONLY_NOTE_KEY)}
       </p>
     </div>
   );
@@ -297,24 +316,29 @@ export function WorkCaseToggle({
   /** False without lab:read (a role, or a plan with no lab cases): nothing here offers a lab. */
   seesLab?: boolean;
 }) {
+  const { t, language } = useTranslation();
+  const locale = localeOf(language);
   const helped = [
     ...work.helpers.map((h) => h.name),
-    ...work.outside.filter((c) => c.status !== "cancelled").map((c) => c.specialist?.name ?? "Outside doctor"),
+    ...work.outside.filter((c) => c.status !== "cancelled").map((c) => c.specialist?.name ?? t("pfWorkCase.outsideDoctor")),
   ];
   const lab = work.lab.find((l) => l.status !== "cancelled") ?? null;
   const late = !!lab && lab.status === "sent" && !!lab.due_at && lab.due_at.slice(0, 10) < clinicToday();
   const labWhen =
     lab?.status === "sent" && lab.due_at
-      ? ` · due ${day(lab.due_at)}`
+      ? ` · ${t("pfWorkCase.dueOn").replace("{date}", day(lab.due_at, locale))}`
       : lab?.status === "fitted" && lab.fitted_at
-        ? ` · ${day(lab.fitted_at)}`
+        ? ` · ${day(lab.fitted_at, locale)}`
         : "";
 
   const empty = helped.length === 0 && !lab;
   const title =
-    [helped.length ? `Helped by ${helped.join(", ")}` : null, lab ? `${lab.lab?.name ?? "Lab"}: ${LAB_STATUS_WORD[lab.status]}` : null]
+    [
+      helped.length ? t("pfWorkCase.helpedBy").replace("{names}", helped.join(", ")) : null,
+      lab ? `${lab.lab?.name ?? t("pfWorkCase.lab")}: ${t(LAB_STATUS_KEY[lab.status])}` : null,
+    ]
       .filter(Boolean)
-      .join(" · ") || (seesLab ? "Add who helped, or send this work to a lab" : "Add who helped");
+      .join(" · ") || (seesLab ? t("pfWorkCase.addWhoHelpedOrLab") : t("pfWorkCase.addWhoHelped"));
 
   return (
     <button
@@ -330,14 +354,14 @@ export function WorkCaseToggle({
       {empty ? (
         <span className="inline-flex items-center gap-1">
           <FaPlus aria-hidden className="text-[9px]" />
-          {seesLab ? "Team & lab" : "Team"}
+          {seesLab ? t("pfWorkCase.teamAndLabShort") : t("pfWorkCase.team")}
         </span>
       ) : (
         <>
           {helped.length > 0 && (
             <span className="inline-flex min-w-0 items-center gap-1">
               <FaUserFriends aria-hidden className="shrink-0 text-[10px] opacity-60" />
-              <span className="truncate">with {helped[0]}</span>
+              <span className="truncate">{t("pfWorkCase.withName").replace("{name}", helped[0])}</span>
               {helped.length > 1 && <span className="shrink-0 tabular-nums opacity-70">+{helped.length - 1}</span>}
             </span>
           )}
@@ -349,8 +373,10 @@ export function WorkCaseToggle({
           {lab && (
             <span className={cn("inline-flex items-center gap-1 whitespace-nowrap", late && "text-brick-700")}>
               <FaFlask aria-hidden className={cn("shrink-0 text-[10px]", FLASK_TONE[late ? "brick" : LAB_TONE[lab.status]])} />
-              {late ? `Late${labWhen}` : `${LAB_STATUS_WORD[lab.status]}${labWhen}`}
-              {!!lab.files?.length && <FaPaperclip className="shrink-0 text-[9px] opacity-60" aria-label="Has files" />}
+              {late ? `${t("pfWorkCase.late")}${labWhen}` : `${t(LAB_STATUS_KEY[lab.status])}${labWhen}`}
+              {!!lab.files?.length && (
+                <FaPaperclip className="shrink-0 text-[9px] opacity-60" aria-label={t("pfWorkCase.hasFiles")} />
+              )}
             </span>
           )}
         </>
@@ -382,6 +408,7 @@ function Section({
 
 /** A remove button that asks once more in place, instead of a browser dialog. */
 function RemoveButton({ label, onConfirm }: { label: string; onConfirm: () => Promise<unknown> }) {
+  const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!asking) {
@@ -399,7 +426,7 @@ function RemoveButton({ label, onConfirm }: { label: string; onConfirm: () => Pr
   }
   return (
     <span className="ms-auto inline-flex items-center gap-1.5 text-xs">
-      <span className="text-gray-600">Remove?</span>
+      <span className="text-gray-600">{t("pfWorkCase.removeAsk")}</span>
       <button
         type="button"
         disabled={busy}
@@ -411,10 +438,10 @@ function RemoveButton({ label, onConfirm }: { label: string; onConfirm: () => Pr
           setAsking(false);
         }}
       >
-        Yes
+        {t("pfWorkCase.yes")}
       </button>
       <button type="button" className="rounded px-1.5 py-0.5 text-gray-500 hover:bg-gray-100" onClick={() => setAsking(false)}>
-        No
+        {t("pfWorkCase.no")}
       </button>
     </span>
   );
@@ -430,6 +457,7 @@ function AddTeamMember({
   excludeIds: string[];
   onPick: (m: TeamMember) => Promise<unknown>;
 }) {
+  const { t } = useTranslation();
   const [team, setTeam] = useState<TeamMember[] | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -449,7 +477,7 @@ function AddTeamMember({
   }, []);
   return (
     <select
-      aria-label="Add a clinic doctor or assistant who helped"
+      aria-label={t("pfWorkCase.addHelperAria")}
       className={cn(field, "w-auto min-w-[220px]")}
       value=""
       disabled={busy || team === null || choices.length === 0}
@@ -462,7 +490,11 @@ function AddTeamMember({
       }}
     >
       <option value="">
-        {team === null ? "Loading the team…" : choices.length ? "+ Doctor or assistant who helped" : "No one else on the team"}
+        {team === null
+          ? t("pfWorkCase.loadingTeam")
+          : choices.length
+            ? t("pfWorkCase.addHelperOption")
+            : t("pfWorkCase.noOneElse")}
       </option>
       {groups.map((g) => (
         <optgroup key={g.role} label={g.role}>
@@ -478,7 +510,8 @@ function AddTeamMember({
 }
 
 function OutsideDoctorRow({ consultation: c, can, act }: { consultation: Consultation; can: WorkCasePanelProps["can"]; act: Act }) {
-  const name = c.specialist?.name ?? "Outside doctor";
+  const { t, language } = useTranslation();
+  const name = c.specialist?.name ?? t("pfWorkCase.outsideDoctor");
   return (
     <li className="py-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -486,39 +519,45 @@ function OutsideDoctorRow({ consultation: c, can, act }: { consultation: Consult
           {name}
           {c.specialist?.specialty && <span className="text-gray-500">, {c.specialist.specialty}</span>}
         </span>
-        <Badge tone="clay">Outside</Badge>
+        <Badge tone="clay">{t("pfWorkCase.outside")}</Badge>
         {can("specialists:edit") ? (
           <select
-            aria-label={`Status of ${name}'s part`}
+            aria-label={t("pfWorkCase.statusOf").replace("{name}", name)}
             className={cn(field, "h-7 w-auto px-2 text-xs")}
             value={c.status}
             onChange={(e) =>
               act(
                 () => updateConsultation(c.id, { status: e.target.value as ConsultationStatus }),
-                "Status saved.",
-                "Could not save the status.",
+                t("pfWorkCase.statusSaved"),
+                t("pfWorkCase.statusFailed"),
               )
             }
           >
             {CONSULTATION_STATUSES.map((s) => (
               <option key={s} value={s}>
-                {CONSULTATION_STATUS_WORD[s]}
+                {t(CONSULTATION_STATUS_KEY[s])}
               </option>
             ))}
           </select>
         ) : (
-          <Badge tone={CONSULTATION_TONE[c.status]}>{CONSULTATION_STATUS_WORD[c.status]}</Badge>
+          <Badge tone={CONSULTATION_TONE[c.status]}>{t(CONSULTATION_STATUS_KEY[c.status])}</Badge>
         )}
         {can("specialists:delete") && (
           <RemoveButton
-            label={`Remove ${name} from this work`}
-            onConfirm={() => act(() => deleteConsultation(c.id), `${name} removed.`, "Could not remove them.")}
+            label={t("pfWorkCase.removeFromWork").replace("{name}", name)}
+            onConfirm={() =>
+              act(
+                () => deleteConsultation(c.id),
+                t("pfWorkCase.removedName").replace("{name}", name),
+                t("pfWorkCase.removeFailed"),
+              )
+            }
           />
         )}
       </div>
       <p className="mt-0.5 text-xs text-gray-500">
-        {DIRECTION_WORD[c.direction]}
-        {c.consultation_date && ` · ${day(c.consultation_date)}`}
+        {t(DIRECTION_KEY[c.direction])}
+        {c.consultation_date && ` · ${day(c.consultation_date, localeOf(language))}`}
         {c.reason && ` · ${c.reason}`}
       </p>
     </li>
@@ -536,6 +575,7 @@ function OutsideDoctorForm({
   onCancel: () => void;
   onSaved: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [specialists, setSpecialists] = useState<Specialist[] | null>(null);
   const [specialistId, setSpecialistId] = useState("");
   const [newName, setNewName] = useState("");
@@ -543,7 +583,11 @@ function OutsideDoctorForm({
   const [direction, setDirection] = useState<ConsultationDirection>("visiting");
   const [status, setStatus] = useState<ConsultationStatus>(record.status === "completed" ? "completed" : "scheduled");
   const [date, setDate] = useState(record.date || clinicToday());
-  const [reason, setReason] = useState(`${record.procedure}${record.tooth ? ` on tooth ${record.tooth}` : ""}`);
+  const [reason, setReason] = useState(() =>
+    record.tooth
+      ? t("pfWorkCase.defaultReason").replace("{procedure}", record.procedure).replace("{tooth}", record.tooth)
+      : record.procedure,
+  );
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -561,10 +605,10 @@ function OutsideDoctorForm({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!specialistId) return toast.error("Choose the outside doctor.");
+    if (!specialistId) return toast.error(t("pfWorkCase.chooseOutside"));
     if (specialistId === "new" && (!newName.trim() || !newSpecialty.trim()))
-      return toast.error("Give the outside doctor's name and specialty.");
-    if (!reason.trim()) return toast.error("Say what they did.");
+      return toast.error(t("pfWorkCase.giveOutsideName"));
+    if (!reason.trim()) return toast.error(t("pfWorkCase.sayWhatTheyDid"));
     setSaving(true);
     try {
       const id =
@@ -580,10 +624,10 @@ function OutsideDoctorForm({
         consultation_date: date || undefined,
         reason: reason.trim(),
       });
-      toast.success("Outside doctor added.");
+      toast.success(t("pfWorkCase.outsideAdded"));
       await onSaved();
     } catch (err) {
-      toast.error(errorText(err, "Could not add the outside doctor."));
+      toast.error(errorText(err, t("pfWorkCase.outsideAddFailed")));
     } finally {
       setSaving(false);
     }
@@ -593,24 +637,24 @@ function OutsideDoctorForm({
     <form onSubmit={submit} className="mt-3 space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-xs text-gray-600">
-          Outside doctor
+          {t("pfWorkCase.outsideDoctor")}
           <select className={field} value={specialistId} onChange={(e) => setSpecialistId(e.target.value)} disabled={specialists === null}>
-            <option value="">{specialists === null ? "Loading…" : "Choose…"}</option>
+            <option value="">{specialists === null ? t("common.loading") : t("pfWorkCase.choose")}</option>
             {(specialists ?? []).map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
                 {s.specialty ? `, ${s.specialty}` : ""}
               </option>
             ))}
-            <option value="new">+ Someone new</option>
+            <option value="new">{t("pfWorkCase.someoneNew")}</option>
           </select>
         </label>
         <label className="text-xs text-gray-600">
-          Their part
+          {t("pfWorkCase.theirPart")}
           <select className={field} value={direction} onChange={(e) => setDirection(e.target.value as ConsultationDirection)}>
             {CONSULTATION_DIRECTIONS.map((d) => (
               <option key={d} value={d}>
-                {DIRECTION_WORD[d]}
+                {t(DIRECTION_KEY[d])}
               </option>
             ))}
           </select>
@@ -618,35 +662,47 @@ function OutsideDoctorForm({
         {specialistId === "new" && (
           <>
             <label className="text-xs text-gray-600">
-              Name
-              <input className={field} value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Dr. Rami Saad" maxLength={255} />
+              {t("roles.name")}
+              <input
+                className={field}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder={t("pfWorkCase.namePlaceholder")}
+                maxLength={255}
+              />
             </label>
             <label className="text-xs text-gray-600">
-              Specialty
-              <input className={field} value={newSpecialty} onChange={(e) => setNewSpecialty(e.target.value)} placeholder="Oral surgeon" maxLength={255} />
+              {t("signup.specialty")}
+              <input
+                className={field}
+                value={newSpecialty}
+                onChange={(e) => setNewSpecialty(e.target.value)}
+                placeholder={t("pfWorkCase.specialtyPlaceholder")}
+                maxLength={255}
+              />
             </label>
           </>
         )}
         <label className="text-xs text-gray-600">
-          Date
+          {t("common.date")}
           <input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         <label className="text-xs text-gray-600">
-          Status
+          {t("common.status")}
           <select className={field} value={status} onChange={(e) => setStatus(e.target.value as ConsultationStatus)}>
             {CONSULTATION_STATUSES.map((s) => (
               <option key={s} value={s}>
-                {CONSULTATION_STATUS_WORD[s]}
+                {t(CONSULTATION_STATUS_KEY[s])}
               </option>
             ))}
           </select>
         </label>
         <label className="text-xs text-gray-600 sm:col-span-2">
-          What they did
+          {t("pfWorkCase.whatTheyDid")}
           <input className={field} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
         </label>
       </div>
-      <FormButtons saving={saving} onCancel={onCancel} label="Add outside doctor" />
+      <FormButtons saving={saving} onCancel={onCancel} label={t("pfWorkCase.addOutsideDoctor")} />
     </form>
   );
 }
@@ -666,49 +722,56 @@ function LabCaseRow({
   workTypeLabel: (key: string | null | undefined) => string;
   materialLabel: (key: string | null | undefined) => string;
 }) {
+  const { t, language } = useTranslation();
+  const locale = localeOf(language);
   const next = NEXT_LAB_STEP[l.status];
   const [sending, setSending] = useState(false);
   const late = l.status === "sent" && !!l.due_at && l.due_at.slice(0, 10) < clinicToday();
   const what = [
     workTypeLabel(l.work_type),
     l.material && materialLabel(l.material),
-    l.shade && `shade ${l.shade}`,
-    l.units && l.units > 1 && `${l.units} units`,
-    l.tooth_numbers && `teeth ${l.tooth_numbers}`,
+    l.shade && t("pfWorkCase.shadeOf").replace("{shade}", l.shade),
+    l.units && l.units > 1 && t("pfWorkCase.unitsN").replace("{n}", String(l.units)),
+    l.tooth_numbers && t("pfWorkCase.teethList").replace("{teeth}", l.tooth_numbers),
   ].filter(Boolean);
+  const dueOn = (iso: string) => t("pfWorkCase.dueOn").replace("{date}", day(iso, locale));
   const when =
     l.status === "fitted"
-      ? day(l.fitted_at)
+      ? day(l.fitted_at, locale)
       : l.status === "received"
-        ? day(l.received_at)
+        ? day(l.received_at, locale)
         : l.status === "sent"
-          ? [l.sent_at && `sent ${day(l.sent_at)}`, l.due_at && `due ${day(l.due_at)}`].filter(Boolean).join(" · ")
+          ? [l.sent_at && t("pfWorkCase.sentOn").replace("{date}", day(l.sent_at, locale)), l.due_at && dueOn(l.due_at)]
+              .filter(Boolean)
+              .join(" · ")
           : l.due_at
-            ? `due ${day(l.due_at)}`
+            ? dueOn(l.due_at)
             : "";
   return (
     <li className="py-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-gray-900">{l.lab?.name ?? "Lab"}</span>
-        <Badge tone={LAB_TONE[l.status]}>{LAB_STATUS_WORD[l.status]}</Badge>
-        {late && <Badge tone="brick">Late</Badge>}
+        <span className="font-medium text-gray-900">{l.lab?.name ?? t("pfWorkCase.lab")}</span>
+        <Badge tone={LAB_TONE[l.status]}>{t(LAB_STATUS_KEY[l.status])}</Badge>
+        {late && <Badge tone="brick">{t("pfWorkCase.late")}</Badge>}
         {when && <span className="text-xs text-gray-500">{when}</span>}
         {can("lab:delete") && (
           <RemoveButton
-            label="Delete this lab case"
-            onConfirm={() => act(() => deleteLabCase(l.id), "Lab case deleted.", "Could not delete the lab case.")}
+            label={t("pfWorkCase.deleteLabCase")}
+            onConfirm={() =>
+              act(() => deleteLabCase(l.id), t("pfWorkCase.labCaseDeleted"), t("pfWorkCase.labCaseDeleteFailed"))
+            }
           />
         )}
       </div>
       <p className="mt-0.5 text-xs text-gray-500">
         {what.join(" · ")}
-        {l.lab?.phone && ` · lab ${l.lab.phone}`}
+        {l.lab?.phone && ` · ${t("pfWorkCase.labPhone").replace("{phone}", l.lab.phone)}`}
       </p>
       {l.description && <p className="mt-0.5 text-xs text-gray-500">{l.description}</p>}
       <LabFiles labCase={l} can={can} act={act} onChanged={onChanged}>
         {can("lab:edit") && l.status !== "cancelled" && (
           <Button size="sm" className="h-7 px-2.5 text-xs" onClick={() => setSending(true)}>
-            <FaPaperPlane className="me-1 text-[10px]" /> Send to lab
+            <FaPaperPlane className="me-1 text-[10px]" /> {t("pfWorkCase.sendToLab")}
           </Button>
         )}
         {next && can("lab:edit") && (
@@ -719,12 +782,12 @@ function LabCaseRow({
             onClick={() =>
               act(
                 () => updateLabCase(l.id, { status: next.status }),
-                `${LAB_STATUS_WORD[next.status]}.`,
-                "Could not update the lab case.",
+                `${t(LAB_STATUS_KEY[next.status])}.`,
+                t("pfWorkCase.labCaseUpdateFailed"),
               )
             }
           >
-            {next.label}
+            {t(next.labelKey)}
           </Button>
         )}
       </LabFiles>
@@ -749,6 +812,7 @@ function LabCaseForm({
   onCancel: () => void;
   onSaved: () => Promise<void>;
 }) {
+  const { t, language } = useTranslation();
   const [labs, setLabs] = useState<Lab[] | null>(null);
   const [labId, setLabId] = useState("");
   const [newLab, setNewLab] = useState("");
@@ -784,12 +848,12 @@ function LabCaseForm({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!labId) return toast.error("Choose the lab.");
-    if (!workType) return toast.error("Choose the work the lab is making.");
-    if (labId === "new" && !newLab.trim()) return toast.error("Give the lab's name.");
-    if (teeth.trim() && !TEETH.test(teeth.trim())) return toast.error("Teeth are numbers separated by commas, e.g. 14,15.");
+    if (!labId) return toast.error(t("pfWorkCase.chooseLab"));
+    if (!workType) return toast.error(t("pfWorkCase.chooseWork"));
+    if (labId === "new" && !newLab.trim()) return toast.error(t("pfWorkCase.giveLabName"));
+    if (teeth.trim() && !TEETH.test(teeth.trim())) return toast.error(t("pfWorkCase.teethFormat"));
     const count = Number(units);
-    if (!Number.isInteger(count) || count < 1) return toast.error("Units is a whole number, 1 or more.");
+    if (!Number.isInteger(count) || count < 1) return toast.error(t("pfWorkCase.unitsFormat"));
     setSaving(true);
     try {
       const id = labId === "new" ? (await createLab({ name: newLab.trim() })).id : labId;
@@ -805,11 +869,17 @@ function LabCaseForm({
         due_at: due || undefined,
         description: note.trim() || undefined,
       });
-      const sent = files.length ? await uploadAll(created.id, files, setUploading) : 0;
-      toast.success(sent ? `Lab case added with ${sent} file${sent > 1 ? "s" : ""}.` : "Lab case added.");
+      const sent = files.length ? await uploadAll(created.id, files, setUploading, t, localeOf(language)) : 0;
+      toast.success(
+        sent > 1
+          ? t("pfWorkCase.labCaseAddedFilesMany").replace("{n}", String(sent))
+          : sent
+            ? t("pfWorkCase.labCaseAddedFilesOne")
+            : t("pfWorkCase.labCaseAdded"),
+      );
       await onSaved();
     } catch (err) {
-      toast.error(errorText(err, "Could not add the lab case."));
+      toast.error(errorText(err, t("pfWorkCase.labCaseAddFailed")));
     } finally {
       setSaving(false);
     }
@@ -819,29 +889,35 @@ function LabCaseForm({
     <form onSubmit={submit} className="mt-3 space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-xs text-gray-600">
-          Lab
+          {t("pfWorkCase.lab")}
           <select className={field} value={labId} onChange={(e) => setLabId(e.target.value)} disabled={labs === null}>
-            <option value="">{labs === null ? "Loading…" : "Choose…"}</option>
+            <option value="">{labs === null ? t("common.loading") : t("pfWorkCase.choose")}</option>
             {(labs ?? []).map((l) => (
               <option key={l.id} value={l.id}>
                 {l.name}
               </option>
             ))}
-            <option value="new">+ A new lab</option>
+            <option value="new">{t("pfWorkCase.newLab")}</option>
           </select>
         </label>
         {labId === "new" ? (
           <label className="text-xs text-gray-600">
-            Lab name
-            <input className={field} value={newLab} onChange={(e) => setNewLab(e.target.value)} placeholder="Dental Art Lab" maxLength={255} />
+            {t("pfWorkCase.labName")}
+            <input
+              className={field}
+              value={newLab}
+              onChange={(e) => setNewLab(e.target.value)}
+              placeholder={t("pfWorkCase.labNamePlaceholder")}
+              maxLength={255}
+            />
           </label>
         ) : (
           <span className="hidden sm:block" />
         )}
         <label className="text-xs text-gray-600">
-          Work
+          {t("pfFile.work")}
           <select className={field} value={workType} onChange={(e) => setWorkType(e.target.value)}>
-            {!workType && <option value="">{workTypes.length ? "Choose…" : "Loading…"}</option>}
+            {!workType && <option value="">{workTypes.length ? t("pfWorkCase.choose") : t("common.loading")}</option>}
             {workTypes.map((w) => (
               <option key={w.key} value={w.key}>
                 {w.label}
@@ -850,9 +926,9 @@ function LabCaseForm({
           </select>
         </label>
         <label className="text-xs text-gray-600">
-          Material
+          {t("pfWorkCase.material")}
           <select className={field} value={material} onChange={(e) => setMaterial(e.target.value)}>
-            <option value="">Not said</option>
+            <option value="">{t("pfWorkCase.notSaid")}</option>
             {materials.map((m) => (
               <option key={m.key} value={m.key}>
                 {m.label}
@@ -861,27 +937,27 @@ function LabCaseForm({
           </select>
         </label>
         <label className="text-xs text-gray-600">
-          Shade
+          {t("pfWorkCase.shade")}
           <input className={field} value={shade} onChange={(e) => setShade(e.target.value)} placeholder="A2" maxLength={20} />
         </label>
         <label className="text-xs text-gray-600">
-          Units
+          {t("pfWorkCase.units")}
           <input type="number" min={1} step={1} className={field} value={units} onChange={(e) => setUnits(e.target.value)} />
         </label>
         <label className="text-xs text-gray-600">
-          Teeth
+          {t("dentalChart.teeth")}
           <input className={field} value={teeth} onChange={(e) => setTeeth(e.target.value)} placeholder="14,15" />
         </label>
         <label className="text-xs text-gray-600">
-          Due back
+          {t("pfWorkCase.dueBack")}
           <input type="date" className={field} value={due} onChange={(e) => setDue(e.target.value)} />
         </label>
         <label className="text-xs text-gray-600 sm:col-span-2">
-          Note for the lab
+          {t("pfWorkCase.noteForLab")}
           <input className={field} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         </label>
         <label className="text-xs text-gray-600 sm:col-span-2">
-          Scans, photos and PDFs
+          {t("pfWorkCase.filesLabel")}
           <input
             type="file"
             multiple
@@ -889,11 +965,11 @@ function LabCaseForm({
             className="mt-1 block w-full text-xs text-gray-600 file:me-3 file:rounded-lg file:border file:border-gray-200 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-gray-700 hover:file:bg-gray-50"
             onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
           />
-          <span className="mt-1 block text-[11px] text-gray-400">{LAB_FILE_HINT}</span>
+          <span className="mt-1 block text-[11px] text-gray-400">{t(LAB_FILE_HINT_KEY)}</span>
         </label>
       </div>
-      {uploading && <p className="text-xs text-gray-600">Uploading {uploading}…</p>}
-      <FormButtons saving={saving} onCancel={onCancel} label="Add lab case" />
+      {uploading && <p className="text-xs text-gray-600">{t("pfWorkCase.uploadingWhat").replace("{what}", uploading)}</p>}
+      <FormButtons saving={saving} onCancel={onCancel} label={t("pfWorkCase.addLabCase")} />
     </form>
   );
 }
@@ -905,9 +981,15 @@ const FILE_ICON: Record<LabFileKind, ComponentType<{ className?: string }>> = {
   archive: FaFileArchive,
 };
 
-const sizeWord = (bytes: string | number) => {
+/** A file's size in MB or KB, in the page's language. */
+const sizeWord = (bytes: string | number, t: Translate, locale: string) => {
   const n = Number(bytes);
-  return n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+  return n >= 1024 * 1024
+    ? t("pfWorkCase.mb").replace(
+        "{n}",
+        (n / (1024 * 1024)).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+      )
+    : t("pfWorkCase.kb").replace("{n}", Math.max(1, Math.round(n / 1024)).toLocaleString(locale));
 };
 
 /**
@@ -915,23 +997,29 @@ const sizeWord = (bytes: string | number) => {
  * A file the lab case does not keep is refused here, in words, before any
  * upload starts; the API checks the same rules again.
  */
-async function uploadAll(labCaseId: string, files: File[], onProgress: (what: string | null) => void): Promise<number> {
+async function uploadAll(
+  labCaseId: string,
+  files: File[],
+  onProgress: (what: string | null) => void,
+  t: Translate,
+  locale: string,
+): Promise<number> {
   let sent = 0;
   for (const file of files) {
     if (!labFileKind(file.name)) {
-      toast.error(`${file.name}: ${LAB_FILE_HINT}`);
+      toast.error([file.name, t(LAB_FILE_HINT_KEY)].join(": "));
       continue;
     }
     if (file.size > LAB_FILE_MAX_BYTES) {
-      toast.error(`${file.name} is over 50 MB; zip it or export a lighter scan.`);
+      toast.error(t("pfWorkCase.fileTooBig").replace("{file}", file.name));
       continue;
     }
-    onProgress(`${file.name} (${sizeWord(file.size)})`);
+    onProgress(`${file.name} (${sizeWord(file.size, t, locale)})`);
     try {
       await uploadLabFile(labCaseId, file);
       sent++;
     } catch (err) {
-      toast.error(errorText(err, `Could not upload ${file.name}.`));
+      toast.error(errorText(err, t("pfWorkCase.uploadFailed").replace("{file}", file.name)));
     }
   }
   onProgress(null);
@@ -955,6 +1043,8 @@ function LabFiles({
   onChanged: WorkCasePanelProps["onChanged"];
   children?: ReactNode;
 }) {
+  const { t, language } = useTranslation();
+  const locale = localeOf(language);
   const picker = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const files = labCase.files ?? [];
@@ -965,14 +1055,16 @@ function LabFiles({
     try {
       await downloadLabFile(labCase.id, file);
     } catch (err) {
-      toast.error(errorText(err, `Could not download ${file.file_name}.`));
+      toast.error(errorText(err, t("pfWorkCase.downloadFailed").replace("{file}", file.file_name)));
     }
   };
 
   const attach = async (chosen: File[]) => {
-    const sent = await uploadAll(labCase.id, chosen, setUploading);
+    const sent = await uploadAll(labCase.id, chosen, setUploading, t, locale);
     if (sent) {
-      toast.success(`${sent} file${sent > 1 ? "s" : ""} attached.`);
+      toast.success(
+        sent > 1 ? t("pfWorkCase.filesAttachedMany").replace("{n}", String(sent)) : t("pfWorkCase.filesAttachedOne"),
+      );
       await onChanged();
     }
   };
@@ -987,16 +1079,22 @@ function LabFiles({
             <button
               type="button"
               onClick={() => download(f)}
-              title={`Download ${f.file_name}`}
+              title={t("pfWorkCase.downloadFile").replace("{file}", f.file_name)}
               className="max-w-[260px] truncate text-brand hover:underline"
             >
               {f.file_name}
             </button>
-            <span className="text-gray-400">{sizeWord(f.size_bytes)}</span>
+            <span className="text-gray-400">{sizeWord(f.size_bytes, t, locale)}</span>
             {canEdit && (
               <RemoveButton
-                label={`Remove ${f.file_name}`}
-                onConfirm={() => act(() => deleteLabFile(labCase.id, f.id), `${f.file_name} removed.`, "Could not remove the file.")}
+                label={t("pfWorkCase.removeFile").replace("{file}", f.file_name)}
+                onConfirm={() =>
+                  act(
+                    () => deleteLabFile(labCase.id, f.id),
+                    t("pfWorkCase.removedName").replace("{name}", f.file_name),
+                    t("pfWorkCase.fileRemoveFailed"),
+                  )
+                }
               />
             )}
           </div>
@@ -1022,11 +1120,11 @@ function LabFiles({
             variant="outline"
             className="h-7 px-2 text-xs"
             disabled={!!uploading}
-            title={LAB_FILE_HINT}
+            title={t(LAB_FILE_HINT_KEY)}
             onClick={() => picker.current?.click()}
           >
             <FaPaperclip className="me-1 text-[10px]" />
-            {uploading ? `Uploading ${uploading}…` : "Attach scan, photo or PDF"}
+            {uploading ? t("pfWorkCase.uploadingWhat").replace("{what}", uploading) : t("pfWorkCase.attach")}
           </Button>
         </div>
       )}
@@ -1035,13 +1133,14 @@ function LabFiles({
 }
 
 function FormButtons({ saving, onCancel, label }: { saving: boolean; onCancel: () => void; label: string }) {
+  const { t } = useTranslation();
   return (
     <div className="flex justify-end gap-2 pt-1">
       <Button type="button" size="sm" variant="ghost" onClick={onCancel} disabled={saving}>
-        Cancel
+        {t("common.cancel")}
       </Button>
       <Button type="submit" size="sm" disabled={saving}>
-        {saving ? "Saving…" : label}
+        {saving ? t("common.saving") : label}
       </Button>
     </div>
   );

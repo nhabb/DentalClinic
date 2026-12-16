@@ -5,12 +5,13 @@ import { toast } from "sonner";
 import { FaPlus, FaTrash } from "react-icons/fa";
 import { apiFetch } from "@/lib/api/client";
 import { formatDateBeirut } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
 import { FormField, inputClass } from "@/components/ui/FormField";
 import { PatientPicker } from "@/components/appointments/PatientPicker";
 import { clinicToday, money, readError } from "./quote-doc";
-import { MONEY_WORD } from "./money-words";
+import { MONEY_KEY } from "./money-words";
 import { replacementLines } from "./replace-bill";
 import { Invoice, normalizeInvoice } from "./invoice-doc";
 import { AdminPasswordField } from "./AdminPasswordField";
@@ -63,6 +64,8 @@ type BillableRecord = {
   state: "planned" | "done";
 };
 
+type Translate = (key: string) => string;
+
 /** A line being built: either a chart record or a free charge. */
 type DraftLine = {
   key: string;
@@ -72,7 +75,8 @@ type DraftLine = {
   amount: string;
   /** Chart work the user has not ticked is left off the invoice. */
   included: boolean;
-  hint: string;
+  /** The small print under the line, said in the page's language when drawn. */
+  hint: (t: Translate) => string;
   /** Came off the bill being replaced; it re-bills unless unticked. */
   fromReplaced?: boolean;
 };
@@ -107,9 +111,11 @@ function linesOfReplaced(inv: Invoice): DraftLine[] {
     tooth: l.tooth,
     amount: String(l.amount),
     included: true,
-    hint: l.recordId
-      ? `On ${inv.invoice_number} · re-invoiced as it stands unless you change it`
-      : `Charge on ${inv.invoice_number} · re-invoiced as it stands`,
+    hint: (t) =>
+      t(l.recordId ? "monInvoice.hintReplacedWork" : "monInvoice.hintReplacedCharge").replace(
+        "{number}",
+        inv.invoice_number,
+      ),
     fromReplaced: true,
   }));
 }
@@ -121,6 +127,7 @@ export function NewInvoiceModal({
   replacing = null,
   onCreated,
 }: NewInvoiceModalProps) {
+  const { t } = useTranslation();
   const [patientId, setPatientId] = useState<number | null>(null);
   /** The patient found by searching, for their name on the bill. */
   const [found, setFound] = useState<PatientOption | null>(null);
@@ -217,17 +224,17 @@ export function NewInvoiceModal({
           included: r.quoted_amount != null && !replacing,
           // Work in progress bills as readily as done work: a patient paying
           // for a crown before it is cut is the ordinary case.
-          hint:
+          hint: (t) =>
             (r.state === "done"
               ? r.treatment_date
-                ? `Done ${formatDateBeirut(r.treatment_date)}`
-                : "Done"
-              : "In progress — planned, not done yet") +
-            (r.quoted_amount == null ? " · not priced on the quote" : ""),
+                ? t("monInvoice.hintDoneOn").replace("{date}", formatDateBeirut(r.treatment_date))
+                : t("monInvoice.hintDone")
+              : t("monInvoice.hintInProgress")) +
+            (r.quoted_amount == null ? ` · ${t("monInvoice.hintNotPriced")}` : ""),
         }));
         setLines(replacing ? [...linesOfReplaced(replacing), ...fromPlan] : fromPlan);
       } catch {
-        if (!cancelled) toast.error("Could not load this patient's work not yet invoiced.");
+        if (!cancelled) toast.error(t("monInvoice.loadWorkFailed"));
       } finally {
         if (!cancelled) setLoadingWork(false);
       }
@@ -250,7 +257,7 @@ export function NewInvoiceModal({
         tooth: "",
         amount: "",
         included: true,
-        hint: "Charge with no chart record",
+        hint: (t) => t("monInvoice.hintFreeCharge"),
       },
     ]);
 
@@ -278,29 +285,29 @@ export function NewInvoiceModal({
   const patient = given?.id === patientId ? given : found?.id === patientId ? found : null;
   const patientLabel = replacing
     ? `${replacing.patient.users.first_name} ${replacing.patient.users.last_name}`
-    : (patient?.label ?? "patient");
+    : (patient?.label ?? t("monInvoice.patientFallback"));
 
   const submit = async () => {
     setError("");
-    if (!patientId) return setError("Choose the patient this invoice is for.");
-    if (included.length === 0) return setError("Add at least one line to invoice.");
+    if (!patientId) return setError(t("monInvoice.errPatient"));
+    if (included.length === 0) return setError(t("monInvoice.errNoLine"));
     for (const l of included) {
       const amount = parseFloat(l.amount);
       if (Number.isNaN(amount) || amount < 0)
-        return setError("Every line needs a price of 0 or more.");
+        return setError(t("monInvoice.errPrice"));
     }
     if (draftDiscount < 0 || draftDiscount > subtotal)
-      return setError("The discount cannot exceed the lines.");
+      return setError(t("monInvoice.errDiscountTooBig"));
     if (draftDiscount > 0 && discountReason.trim().length < 3)
-      return setError("Say why the discount is given.");
+      return setError(t("monInvoice.errDiscountReason"));
     if (draftVat < 0 || draftVat > 100)
-      return setError("VAT must be between 0% and 100%.");
+      return setError(t("monInvoice.errVat"));
     if (dueDate && dueDate < procedureDate)
-      return setError("The due date cannot be before the work date.");
+      return setError(t("monInvoice.errDueDate"));
     if (replacing && reason.trim().length < 3)
-      return setError("Say why the invoice is replaced; it is kept on the cancelled one.");
+      return setError(t("monInvoice.errReplaceReason"));
     if (replacing && replacing.amount_paid > 0 && !password)
-      return setError("Re-enter your password: money was received on this invoice, so replacing it is a clinic admin's act.");
+      return setError(t("monInvoice.errPassword"));
 
     const body = {
       procedure_date: procedureDate,
@@ -334,7 +341,7 @@ export function NewInvoiceModal({
           headers: replacing.amount_paid > 0 ? confirmPasswordHeaders(password) : {},
           body: JSON.stringify({ ...body, reason: reason.trim() }),
         });
-        if (!res.ok) throw new Error(await readError(res, "Could not replace the invoice."));
+        if (!res.ok) throw new Error(await readError(res, t("monInvoice.replaceFailed")));
         const answer = await res.json();
         const invoice = normalizeInvoice(answer.invoice);
         const drawn = (answer.paid_from_balance ?? []) as { amount: number | string }[];
@@ -347,7 +354,7 @@ export function NewInvoiceModal({
           method: "POST",
           body: JSON.stringify({ patient_id: patientId, ...body }),
         });
-        if (!res.ok) throw new Error(await readError(res, "Could not issue the invoice."));
+        if (!res.ok) throw new Error(await readError(res, t("monInvoice.issueFailed")));
         const invoice = normalizeInvoice(await res.json());
         onCreated(invoice, {
           paidFromBalance: round2(
@@ -368,12 +375,9 @@ export function NewInvoiceModal({
 
   if (!patientId) {
     return (
-      <Modal isOpen={open} onClose={onClose} title="New invoice: choose the patient" maxWidth="max-w-lg">
+      <Modal isOpen={open} onClose={onClose} title={t("monInvoice.choosePatientTitle")} maxWidth="max-w-lg">
         <div className="space-y-3">
-          <p className="text-sm text-gray-500">
-            Their done and in-progress work is loaded for you to tick, at the
-            prices the quote set; you can add any other charge on top.
-          </p>
+          <p className="text-sm text-gray-500">{t("monInvoice.choosePatientHint")}</p>
           {/* The API searches, so a clinic of any size answers as fast. */}
           <PatientPicker
             value={null}
@@ -395,8 +399,8 @@ export function NewInvoiceModal({
       onClose={onClose}
       title={
         replacing
-          ? `${MONEY_WORD.replaceBill} ${replacing.invoice_number} — ${patientLabel}`
-          : `New invoice — ${patientLabel}`
+          ? `${t(MONEY_KEY.replaceBill)} ${replacing.invoice_number} — ${patientLabel}`
+          : t("monInvoice.titleNew").replace("{name}", patientLabel)
       }
       maxWidth="max-w-2xl"
     >
@@ -404,21 +408,24 @@ export function NewInvoiceModal({
         {replacing ? (
           <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             <p>
-              <strong>{replacing.invoice_number}</strong> will be cancelled with your
-              reason and this invoice issued in its place; the two will name each other.
+              {t("monInvoice.replaceIntro")
+                .split("{number}")
+                .map((part, i) => (
+                  <span key={i}>
+                    {i > 0 && <strong>{replacing.invoice_number}</strong>}
+                    {part}
+                  </span>
+                ))}
             </p>
             <p>
               {replacing.amount_paid > 0
-                ? `$${money(replacing.amount_paid)} received on it goes back to the patient's receipts and is used on this invoice. Nothing is refunded.`
-                : "Nothing was received on it, so no money moves."}
+                ? t("monInvoice.replaceMoney").replace("{amount}", `$${money(replacing.amount_paid)}`)
+                : t("monInvoice.replaceNoMoney")}
             </p>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-gray-500">
-              Ticked chart work is attached to this invoice, so it can never be
-              invoiced twice.
-            </p>
+            <p className="text-sm text-gray-500">{t("monInvoice.tickedHint")}</p>
             {/* Opened on a patient (their money file): the invoice is theirs. */}
             {!given && (
               <button
@@ -426,19 +433,19 @@ export function NewInvoiceModal({
                 onClick={() => setPatientId(null)}
                 className="shrink-0 text-xs font-medium text-brand hover:underline"
               >
-                Change patient
+                {t("monInvoice.changePatient")}
               </button>
             )}
           </div>
         )}
 
         {loadingWork ? (
-          <p className="py-6 text-center text-sm text-gray-500">Loading work not yet invoiced…</p>
+          <p className="py-6 text-center text-sm text-gray-500">{t("monInvoice.loadingWork")}</p>
         ) : (
           <div className="space-y-4">
             {lines.length === 0 && (
               <p className="rounded-lg border border-dashed border-gray-200 px-3 py-6 text-center text-sm text-gray-500">
-                No chart work waiting to be invoiced. Add a charge below.
+                {t("monInvoice.noWork")}
               </p>
             )}
             {/* Tick everything, or clear it. A part-ticked list shows the
@@ -459,10 +466,12 @@ export function NewInvoiceModal({
                   className="flex-1 cursor-pointer select-none text-sm font-medium text-gray-700"
                 >
                   {allIncluded
-                    ? `All ${lines.length} lines ticked`
+                    ? t("monInvoice.allTicked").replace("{n}", String(lines.length))
                     : someIncluded
-                      ? `${included.length} of ${lines.length} ticked`
-                      : "Nothing ticked"}
+                      ? t("monInvoice.someTicked")
+                          .replace("{ticked}", String(included.length))
+                          .replace("{n}", String(lines.length))
+                      : t("monInvoice.noneTicked")}
                 </label>
                 <span className="text-sm font-semibold tabular-nums text-gray-900">
                   ${money(subtotal)}
@@ -482,7 +491,7 @@ export function NewInvoiceModal({
                   type="checkbox"
                   checked={l.included}
                   onChange={(e) => setLine(l.key, { included: e.target.checked })}
-                  aria-label={`Invoice ${l.procedure}`}
+                  aria-label={t("monInvoice.tickAria").replace("{name}", l.procedure)}
                 />
                 <div className="min-w-0 flex-1">
                   {l.recordId || l.fromReplaced ? (
@@ -490,7 +499,7 @@ export function NewInvoiceModal({
                       {l.procedure}
                       {l.tooth && (
                         <span className="ml-2 rounded bg-blue-50 px-1.5 py-0.5 text-xs font-semibold text-brand">
-                          Tooth {l.tooth}
+                          {t("monCommon.tooth").replace("{n}", l.tooth)}
                         </span>
                       )}
                     </p>
@@ -511,12 +520,12 @@ export function NewInvoiceModal({
                         type="text"
                         value={l.tooth}
                         onChange={(e) => setLine(l.key, { tooth: e.target.value })}
-                        placeholder="Tooth"
+                        placeholder={t("dentalChart.toothCol")}
                         className="w-20 rounded-lg border border-gray-200 px-2 py-1.5 text-sm text-gray-900"
                       />
                     </div>
                   )}
-                  <p className="text-xs text-gray-400">{l.hint}</p>
+                  <p className="text-xs text-gray-400">{l.hint(t)}</p>
                 </div>
                 <input
                   type="number"
@@ -532,7 +541,7 @@ export function NewInvoiceModal({
                     type="button"
                     onClick={() => removeLine(l.key)}
                     className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"
-                    title="Remove this line"
+                    title={t("monInvoice.removeLine")}
                   >
                     <FaTrash className="text-xs" />
                   </button>
@@ -544,14 +553,13 @@ export function NewInvoiceModal({
               onClick={addFreeLine}
               className="text-xs font-medium text-brand hover:underline"
             >
-              <FaPlus className="mr-1 inline text-[10px]" /> Add a charge (consultation,
-              product, fee)
+              <FaPlus className="mr-1 inline text-[10px]" /> {t("monInvoice.addCharge")}
             </button>
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <FormField label="Work done on *">
+          <FormField label={t("monInvoice.workDoneOn")}>
             <input
               type="date"
               value={procedureDate}
@@ -560,7 +568,7 @@ export function NewInvoiceModal({
               className={inputClass}
             />
           </FormField>
-          <FormField label="Payment due">
+          <FormField label={t("monInvoice.paymentDue")}>
             <input
               type="date"
               value={dueDate}
@@ -572,7 +580,7 @@ export function NewInvoiceModal({
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <FormField label="Discount">
+          <FormField label={t("patientPortal.billing.discountLine")}>
             <input
               type="number"
               min="0"
@@ -583,47 +591,47 @@ export function NewInvoiceModal({
               className={inputClass}
             />
           </FormField>
-          <FormField label={draftDiscount > 0 ? "Reason for the discount *" : "Reason for the discount"}>
+          <FormField label={draftDiscount > 0 ? t("monInvoice.discountReasonRequired") : t("monInvoice.discountReason")}>
             <input
               type="text"
               value={discountReason}
               onChange={(e) => setDiscountReason(e.target.value)}
-              placeholder="e.g. Family discount"
+              placeholder={t("monInvoice.discountReasonPlaceholder")}
               className={inputClass}
             />
           </FormField>
         </div>
 
-        <FormField label="VAT %">
+        <FormField label={t("monInvoice.vatLabel")}>
           <input
             type="number"
             min="0"
             max="100"
             step="0.01"
-            placeholder="0 (no VAT)"
+            placeholder={t("monInvoice.vatPlaceholder")}
             value={vatPercent}
             onChange={(e) => setVatPercent(e.target.value)}
             className={inputClass}
           />
         </FormField>
 
-        <FormField label="Note on the invoice">
+        <FormField label={t("monInvoice.note")}>
           <input
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Optional"
+            placeholder={t("monInvoice.optional")}
             className={inputClass}
           />
         </FormField>
 
         {replacing && (
-          <FormField label="Why the invoice is replaced *">
+          <FormField label={t("monInvoice.replaceReason")}>
             <input
               type="text"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Second crown not needed; first crown is a ceramic one"
+              placeholder={t("monInvoice.replaceReasonPlaceholder")}
               className={inputClass}
             />
           </FormField>
@@ -635,19 +643,21 @@ export function NewInvoiceModal({
         <div className="space-y-0.5 text-right text-sm text-gray-700">
           {(draftDiscount > 0 || vatAmount > 0) && (
             <>
-              <p>Lines: ${money(subtotal)}</p>
-              {draftDiscount > 0 && <p>Discount: −${money(draftDiscount)}</p>}
+              <p>{t("monInvoice.linesTotal").replace("{amount}", `$${money(subtotal)}`)}</p>
+              {draftDiscount > 0 && (
+                <p>{t("monInvoice.discountTotal").replace("{amount}", `−$${money(draftDiscount)}`)}</p>
+              )}
               {vatAmount > 0 && (
                 <p>
-                  VAT {draftVat}%: ${money(vatAmount)}
+                  {t("monCommon.vatPercent").replace("{p}", String(draftVat))}: ${money(vatAmount)}
                 </p>
               )}
             </>
           )}
-          <p className="font-semibold text-gray-900">Total to bill: ${money(total)}</p>
+          <p className="font-semibold text-gray-900">{t("monInvoice.totalToBill").replace("{amount}", `$${money(total)}`)}</p>
           {!replacing && (
             <p className="text-xs text-gray-500">
-              Money the patient has {MONEY_WORD.prepaid.toLowerCase()} pays it as it is issued; the rest is received on the Payments page.
+              {t("monInvoice.prepaidPays")}
             </p>
           )}
         </div>
@@ -660,16 +670,17 @@ export function NewInvoiceModal({
 
         <div className="flex items-center justify-end gap-2 border-t border-gray-200 pt-3">
           <Button variant="outline" onClick={onClose} disabled={saving} className="mr-auto">
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={saving || loadingWork || included.length === 0}>
             {saving
               ? replacing
-                ? "Replacing…"
-                : "Issuing…"
-              : replacing
-                ? `${MONEY_WORD.replaceBill} ($${money(total)})`
-                : `Issue invoice ($${money(total)})`}
+                ? t("monInvoice.replacing")
+                : t("monInvoice.issuing")
+              : t(replacing ? "monInvoice.replaceSubmit" : "monInvoice.issueSubmit").replace(
+                  "{amount}",
+                  `$${money(total)}`,
+                )}
           </Button>
         </div>
       </div>

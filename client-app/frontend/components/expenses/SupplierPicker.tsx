@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { FaPlus } from "react-icons/fa";
 import { apiFetch } from "@/lib/api/client";
 import { inputClass } from "@/components/ui/FormField";
+import { useTranslation } from "@/lib/i18n";
 import { mapSupplier, readError, type Supplier } from "./expense-types";
 
 /*
@@ -29,6 +30,7 @@ export function SupplierPicker({
   onAdded,
   canAdd,
 }: SupplierPickerProps) {
+  const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -43,7 +45,7 @@ export function SupplierPicker({
         body: JSON.stringify({ name: trimmed }),
       });
       if (!res.ok) {
-        toast.error(await readError(res, "Could not add that supplier."));
+        toast.error(await readError(res, t("expSupplier.addFailed")));
         return;
       }
       const supplier = mapSupplier(await res.json());
@@ -52,7 +54,7 @@ export function SupplierPicker({
       setAdding(false);
       setName("");
     } catch {
-      toast.error("Could not reach the server.");
+      toast.error(t("expCommon.unreachable"));
     } finally {
       setSaving(false);
     }
@@ -72,7 +74,7 @@ export function SupplierPicker({
               void add();
             }
           }}
-          placeholder="Supplier name"
+          placeholder={t("inventory.supplierName")}
           className={inputClass}
         />
         <button
@@ -81,14 +83,14 @@ export function SupplierPicker({
           disabled={saving || !name.trim()}
           className="shrink-0 rounded-xl bg-brand px-3 text-sm font-medium text-white disabled:opacity-50"
         >
-          {saving ? "…" : "Add"}
+          {saving ? "…" : t("common.add")}
         </button>
         <button
           type="button"
           onClick={() => setAdding(false)}
           className="shrink-0 rounded-xl border border-gray-200 px-3 text-sm text-gray-600"
         >
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     );
@@ -101,7 +103,7 @@ export function SupplierPicker({
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
       >
-        <option value="">No supplier</option>
+        <option value="">{t("expSupplier.noSupplier")}</option>
         {suppliers
           .filter((s) => s.is_active || s.id === value)
           .map((s) => (
@@ -114,7 +116,7 @@ export function SupplierPicker({
         <button
           type="button"
           onClick={() => setAdding(true)}
-          title="Add a supplier"
+          title={t("expSupplier.addSupplier")}
           className="shrink-0 rounded-xl border border-gray-200 px-3 text-sm text-gray-600 hover:border-brand hover:text-brand"
         >
           <FaPlus />

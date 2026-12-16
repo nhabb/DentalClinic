@@ -60,8 +60,9 @@ export default function PatientDashboard() {
           id: a.id,
           date: formatDateBeirut(a.appointment_date),
           time: a.start_time ? formatTimeBeirut(a.start_time) : "",
+          // The name only: "Dr." is added when shown, in the page's language.
           doctor: a.users_appointments_doctor_idTousers
-            ? `Dr. ${a.users_appointments_doctor_idTousers.first_name} ${a.users_appointments_doctor_idTousers.last_name}`
+            ? `${a.users_appointments_doctor_idTousers.first_name} ${a.users_appointments_doctor_idTousers.last_name}`
             : "",
           type: a.reason || "",
           status: a.status,
@@ -95,7 +96,12 @@ export default function PatientDashboard() {
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-ink-900">{appt.type || t("patientPortal.dashboard.visit")}</p>
         <p className="text-[13px] tabular-nums text-ink-500">
-          {[appt.doctor, withTime ? `${appt.date} ${appt.time}`.trim() : appt.date].filter(Boolean).join(" · ")}
+          {[
+            appt.doctor && t("uiPatientPages.doctorName").replace("{name}", appt.doctor),
+            withTime ? `${appt.date} ${appt.time}`.trim() : appt.date,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       </div>
       <Badge tone={STATUS_TONE[appt.status] ?? "neutral"}>{statusLabel(appt.status)}</Badge>

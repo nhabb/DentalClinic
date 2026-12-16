@@ -83,12 +83,13 @@ export default function LoginPage() {
         options: { redirectTo: `${window.location.origin}/auth/callback` },
       });
       if (error) {
-        toast.error(error.message);
+        // Supabase's own words are English: say it in the page's language.
+        toast.error(t("uiAuthPages.googleStartFailed"));
         setIsLoading(false);
       }
       // No error → browser redirects to Google — nothing more to do here
     } catch {
-      toast.error("Failed to start Google sign-in. Please try again.");
+      toast.error(t("uiAuthPages.googleStartFailed"));
       setIsLoading(false);
     }
   };
@@ -126,7 +127,7 @@ export default function LoginPage() {
       rememberUser(user);
       safeStorage.setItem(LAST_EMAIL, email.trim().toLowerCase());
 
-      toast.success("Logged in successfully.");
+      toast.success(t("uiAuthPages.loggedIn"));
       const redirect = homeFor(user.role);
       router.push(redirect);
     } catch {
@@ -254,7 +255,7 @@ export default function LoginPage() {
               >
                 <acc.icon className={`shrink-0 text-sm ${acc.color}`} />
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold text-ink-700">{acc.role}</span>
+                  <span className="block text-xs font-semibold text-ink-700">{t(`auth.role${acc.role}`)}</span>
                   <span className="block truncate text-[10px] text-ink-500">{acc.email}</span>
                 </span>
               </button>

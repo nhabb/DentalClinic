@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { FaChevronLeft, FaChevronRight, FaTimes } from "react-icons/fa";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 
 /* ──────────────────────────────────────────────────────────────────────────
  * MonthCalendar — a month grid that sums amounts per day and shades each day
@@ -63,6 +64,7 @@ export function MonthCalendar({
   month, onMonthChange, items, selectedDate, onSelectDate, locale, labels,
   ramp = BLUE_RAMP, formatter = defaultMoney, aside, className,
 }: MonthCalendarProps) {
+  const { t } = useTranslation();
   const todayKey = iso(new Date());
 
   const cal = useMemo(() => {
@@ -102,13 +104,13 @@ export function MonthCalendar({
           {labels.subtitle && <p className="mt-0.5 text-[13px] text-ink-500">{labels.subtitle}</p>}
         </div>
         <div className="flex items-center gap-0.5 rounded-lg border border-ink-200 p-0.5">
-          <button type="button" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month" className="rounded-md p-1.5 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900">
+          <button type="button" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label={t("uiMonth.previous")} className="rounded-md p-1.5 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900">
             <FaChevronLeft className="text-[10px] rtl:rotate-180" />
           </button>
           <span className="min-w-[140px] px-1 text-center text-sm font-medium capitalize text-ink-900">
             {month.toLocaleDateString(locale, { month: "long", year: "numeric" })}
           </span>
-          <button type="button" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month" className="rounded-md p-1.5 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900">
+          <button type="button" onClick={() => onMonthChange(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label={t("uiMonth.next")} className="rounded-md p-1.5 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900">
             <FaChevronRight className="text-[10px] rtl:rotate-180" />
           </button>
           <button type="button" onClick={() => onMonthChange(firstOfMonth())} className="ms-1 rounded-md px-2 py-1 text-xs font-medium text-brand-700 transition hover:bg-ink-100">

@@ -1,4 +1,5 @@
 import type { BadgeTone } from "@/components/ui/Badge";
+import type { ReceiptStatus } from "./receipt-doc";
 
 /*
  * One word per concept, spelled in one place.
@@ -88,12 +89,22 @@ export type PlanLineState =
   | "part_paid"
   | "paid";
 
+/** English, for the printed plan (`printPlan`); screens read `PLAN_STATE_KEY`. */
 export const PLAN_STATE_LABEL: Record<PlanLineState, string> = {
   planned: "Planned",
   done: "Done, not invoiced",
   billed: "Invoiced",
   part_paid: "Part paid",
   paid: "Paid",
+};
+
+/** The i18n key of each plan line state, for the screens. */
+export const PLAN_STATE_KEY: Record<PlanLineState, string> = {
+  planned: "dentalChart.planned",
+  done: "monStatus.planDone",
+  billed: MONEY_KEY.billed,
+  part_paid: "monStatus.planPartPaid",
+  paid: MONEY_KEY.paid,
 };
 
 /** A tone means one thing wherever it appears: the same colour on the chart,
@@ -121,9 +132,32 @@ export const INVOICE_STATUS_TONE: Record<InvoiceStatus, BadgeTone> = {
   cancelled: "neutral",
 };
 
-export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = {
-  open: "Unpaid",
-  partial: "Part paid",
-  paid: "Paid",
-  cancelled: "Cancelled",
+/** The i18n key of each invoice status: said of one invoice, so French and Arabic agree with it. */
+export const INVOICE_STATUS_KEY: Record<InvoiceStatus, string> = {
+  open: "patientPortal.billing.status.open",
+  partial: "monStatus.invoicePartPaid",
+  paid: "patientPortal.billing.status.paid",
+  cancelled: "patientPortal.billing.status.cancelled",
 };
+
+// ── Where a receipt stands, and how money moved ────────────────────────────
+
+/** The i18n key of each receipt status (the printed receipt keeps `RECEIPT_STATUS_LABEL`). */
+export const RECEIPT_STATUS_KEY: Record<ReceiptStatus, string> = {
+  open: "monStatus.receiptOpen",
+  partly_used: "monStatus.receiptPartlyUsed",
+  used: "monStatus.receiptUsed",
+  partly_refunded: "monStatus.receiptPartlyRefunded",
+  refunded: "monStatus.receiptRefunded",
+};
+
+/** The methods `PAYMENT_METHODS` lists, each with its word in en/fr/ar. */
+const KNOWN_METHODS = new Set(["cash", "card", "bank_transfer", "cheque", "insurance", "other"]);
+
+/**
+ * A payment method's name on screen, in the page's language. The printed
+ * receipt keeps the English of `PAYMENT_METHODS`; a method the list does not
+ * know (older data) is shown as stored.
+ */
+export const methodWord = (t: (key: string) => string, method: string): string =>
+  KNOWN_METHODS.has(method) ? t(`patientPortal.billing.methods.${method}`) : method.replace(/_/g, " ");

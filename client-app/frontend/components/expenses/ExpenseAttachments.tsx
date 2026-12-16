@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FaFileAlt, FaPaperclip, FaTrash } from "react-icons/fa";
 import { apiFetch } from "@/lib/api/client";
+import { useTranslation } from "@/lib/i18n";
 import { readError, type ExpenseAttachment } from "./expense-types";
 
 /*
@@ -20,28 +21,32 @@ interface ExpenseAttachmentsProps {
 
 export const ACCEPTED_FILES = "application/pdf,image/jpeg,image/png,image/webp";
 
-/** Upload one file to an expense. Shared with the add form, which uploads after saving. */
-export async function uploadExpenseFile(expenseId: number, file: File) {
+/**
+ * Upload one file to an expense. Shared with the add form, which uploads after saving.
+ * `failText` is the message shown when the API gives none, in the page's language.
+ */
+export async function uploadExpenseFile(expenseId: number, file: File, failText: string) {
   const body = new FormData();
   body.append("file", file);
   const res = await apiFetch(`/api/expenses/${expenseId}/attachments`, {
     method: "POST",
     body,
   });
-  if (!res.ok) throw new Error(await readError(res, `Could not upload ${file.name}.`));
+  if (!res.ok) throw new Error(await readError(res, failText));
   return res.json();
 }
 
-const sizeLabel = (bytes: number) =>
+const sizeLabel = (bytes: number, t: (key: string) => string) =>
   bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    ? t("expFiles.sizeMb").replace("{n}", (bytes / (1024 * 1024)).toFixed(1))
+    : t("expFiles.sizeKb").replace("{n}", String(Math.max(1, Math.round(bytes / 1024))));
 
 export function ExpenseAttachments({
   expenseId,
   canEdit,
   onChanged,
 }: ExpenseAttachmentsProps) {
+  const { t } = useTranslation();
   const [files, setFiles] = useState<ExpenseAttachment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -75,8 +80,9 @@ export function ExpenseAttachments({
     if (!list || list.length === 0) return;
     setBusy(true);
     try {
-      for (const file of Array.from(list)) await uploadExpenseFile(expenseId, file);
-      toast.success(list.length > 1 ? "Files attached." : "File attached.");
+      for (const file of Array.from(list))
+        await uploadExpenseFile(expenseId, file, t("expFiles.uploadFailed").replace("{name}", file.name));
+      toast.success(list.length > 1 ? t("expFiles.filesAttached") : t("expFiles.fileAttached"));
       await load();
     } catch (e) {
       toast.error((e as Error).message);
@@ -87,14 +93,14 @@ export function ExpenseAttachments({
   };
 
   const remove = async (file: ExpenseAttachment) => {
-    if (!window.confirm(`Remove ${file.file_name}?`)) return;
+    if (!window.confirm(t("expFiles.removeConfirm").replace("{name}", file.file_name))) return;
     setBusy(true);
     try {
       const res = await apiFetch(`/api/expenses/${expenseId}/attachments/${file.id}`, {
         method: "DELETE",
       });
       if (!res.ok) {
-        toast.error(await readError(res, "Could not remove that file."));
+        toast.error(await readError(res, t("expFiles.removeFailed")));
         return;
       }
       await load();
@@ -106,7 +112,7 @@ export function ExpenseAttachments({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-gray-700">Files</span>
+        <span className="text-sm font-medium text-gray-700">{t("expFiles.files")}</span>
         {canEdit && (
           <>
             <input
@@ -123,17 +129,15 @@ export function ExpenseAttachments({
               disabled={busy}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline disabled:opacity-50"
             >
-              <FaPaperclip /> {busy ? "Working…" : "Attach a file"}
+              <FaPaperclip /> {busy ? t("expFiles.working") : t("expFiles.attach")}
             </button>
           </>
         )}
       </div>
       {loading ? (
-        <p className="text-xs text-gray-400">Loading…</p>
+        <p className="text-xs text-gray-400">{t("common.loading")}</p>
       ) : files.length === 0 ? (
-        <p className="text-xs text-gray-500">
-          No file yet. Attach the supplier&apos;s PDF, or write the EX number on the paper bill and file it.
-        </p>
+        <p className="text-xs text-gray-500">{t("expFiles.noFiles")}</p>
       ) : (
         <ul className="divide-y divide-gray-100 rounded-xl border border-gray-100">
           {files.map((f) => (
@@ -146,14 +150,14 @@ export function ExpenseAttachments({
               >
                 <FaFileAlt className="shrink-0 text-gray-400" />
                 <span className="truncate">{f.file_name}</span>
-                <span className="shrink-0 text-xs text-gray-400">{sizeLabel(f.size_bytes)}</span>
+                <span className="shrink-0 text-xs text-gray-400">{sizeLabel(f.size_bytes, t)}</span>
               </a>
               {canEdit && (
                 <button
                   type="button"
                   onClick={() => void remove(f)}
                   disabled={busy}
-                  title="Remove"
+                  title={t("common.remove")}
                   className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-500 disabled:opacity-40"
                 >
                   <FaTrash className="text-xs" />

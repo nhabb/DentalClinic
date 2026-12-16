@@ -25,10 +25,10 @@ export default function WhatsAppSettings() {
       {!can("whatsapp:read") ? null : failed ? (
         <EmptyState
           icon={FaWhatsapp}
-          title="The WhatsApp settings could not be loaded."
+          title={t("whatsapp.loadFailed")}
           action={
             <Button variant="outline" onClick={() => void reload()}>
-              Try again
+              {t("common.retry")}
             </Button>
           }
         />

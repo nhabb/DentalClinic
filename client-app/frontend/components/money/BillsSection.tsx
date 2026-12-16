@@ -16,13 +16,15 @@ import {
 import { apiFetch } from "@/lib/api/client";
 import { cn, formatDateBeirut } from "@/lib/utils";
 import { usePermissions } from "@/lib/permissions";
+import { useTranslation } from "@/lib/i18n";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
 import { money } from "@/components/billing/quote-doc";
 import {
-  INVOICE_STATUS_LABEL,
+  INVOICE_STATUS_KEY,
   INVOICE_STATUS_TONE,
-  MONEY_WORD,
+  MONEY_KEY,
+  methodWord,
 } from "@/components/billing/money-words";
 import {
   daysOverdue,
@@ -62,9 +64,10 @@ type Props = {
 };
 
 function StatusBadge({ status }: { status: Invoice["status"] }) {
+  const { t } = useTranslation();
   return (
     <Badge tone={INVOICE_STATUS_TONE[status] ?? "neutral"} dot>
-      {INVOICE_STATUS_LABEL[status] ?? status}
+      {INVOICE_STATUS_KEY[status] ? t(INVOICE_STATUS_KEY[status]) : status}
     </Badge>
   );
 }
@@ -78,6 +81,7 @@ export function BillsSection({
   initialReplace = null,
   initialNewBill = false,
 }: Props) {
+  const { t } = useTranslation();
   const { can } = usePermissions();
   const canCreate = can("billing:create");
   const canEdit = can("billing:edit");
@@ -131,17 +135,18 @@ export function BillsSection({
     setBuilder({ open: false, replacing: null });
     const drawn =
       outcome.paidFromBalance > 0
-        ? ` $${money(outcome.paidFromBalance)} paid from their ${MONEY_WORD.prepaid.toLowerCase()} money.`
+        ? t("monCommon.paidFromPrepaid").replace("{amount}", `$${money(outcome.paidFromBalance)}`)
         : "";
     const owed =
       invoice.remaining_amount > 0
-        ? ` $${money(invoice.remaining_amount)} ${MONEY_WORD.unpaid.toLowerCase()}.`
-        : " Paid in full.";
-    toast.success(
-      outcome.replaced
-        ? `${outcome.replaced.invoice_number} cancelled. ${invoice.invoice_number} issued in its place.${drawn}${owed}`
-        : `${invoice.invoice_number} issued.${drawn}${owed}`,
-    );
+        ? t("monCommon.amountUnpaid").replace("{amount}", `$${money(invoice.remaining_amount)}`)
+        : t("monCommon.paidInFull");
+    const issued = outcome.replaced
+      ? t("monCommon.replacedIssued")
+          .replace("{old}", outcome.replaced.invoice_number)
+          .replace("{number}", invoice.invoice_number)
+      : t("monCommon.issued").replace("{number}", invoice.invoice_number);
+    toast.success([issued, drawn, owed].filter(Boolean).join(" "));
     setExpanded((s) => new Set(s).add(invoice.id));
     await reload(true);
   };
@@ -161,14 +166,14 @@ export function BillsSection({
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        setConfirmError(err.message ?? "The deletion was refused.");
+        setConfirmError(err.message ?? t("monBills.deleteRefused"));
         return;
       }
-      toast.success(confirm.kind === "invoice" ? "Invoice deleted." : "Payment row removed.");
+      toast.success(confirm.kind === "invoice" ? t("monBills.invoiceDeleted") : t("monBills.paymentRemoved"));
       setConfirm(null);
       await reload(true);
     } catch {
-      setConfirmError("The deletion could not be completed.");
+      setConfirmError(t("monBills.deleteFailed"));
     } finally {
       setConfirmBusy(false);
     }
@@ -177,30 +182,31 @@ export function BillsSection({
   const live = invoices.filter(isLive);
   const meta =
     invoices.length === 0
-      ? "No invoice yet"
-      : `${live.length} ${live.length === 1 ? "invoice" : "invoices"}${
-          invoices.length > live.length ? ` · ${invoices.length - live.length} cancelled` : ""
+      ? t("monBills.noInvoiceYet")
+      : `${(live.length === 1 ? t("monCommon.invoiceCountOne") : t("monCommon.invoiceCount")).replace("{n}", String(live.length))}${
+          invoices.length > live.length
+            ? ` · ${t("monBills.cancelledCount").replace("{n}", String(invoices.length - live.length))}`
+            : ""
         }`;
 
   return (
     <>
       <SectionCard
         id="bills"
-        title={MONEY_WORD.bills}
+        title={t(MONEY_KEY.bills)}
         icon={<FaFileInvoiceDollar />}
         meta={meta}
         acts={
           canCreate ? (
             <Button size="sm" onClick={() => setBuilder({ open: true, replacing: null })}>
-              <FaPlus /> New invoice
+              <FaPlus /> {t("monCommon.newInvoice")}
             </Button>
           ) : undefined
         }
       >
         {rows.length === 0 ? (
           <div className="rounded-lg border border-dashed border-ink-200 px-4 py-8 text-center text-sm text-ink-500">
-            This patient has never been invoiced. An invoice is made from the work on their quote, done
-            or still planned, at the quote&apos;s prices.
+            {t("monBills.empty")}
           </div>
         ) : (
           <ul className="divide-y divide-ink-100 overflow-hidden rounded-lg border border-ink-200">
@@ -234,33 +240,38 @@ export function BillsSection({
                         <StatusBadge status={inv.status} />
                         {inv.replaced_by && (
                           <Badge tone="brand">
-                            {MONEY_WORD.replacedBy} {inv.replaced_by.invoice_number}
+                            {t(MONEY_KEY.replacedBy)} {inv.replaced_by.invoice_number}
                           </Badge>
                         )}
                         {late > 0 && (
                           <Badge tone="brick" icon={FaRegClock}>
-                            {late}d overdue
+                            {t("monCommon.daysOverdue").replace("{n}", String(late))}
                           </Badge>
                         )}
                       </div>
                       <div className="mt-1 text-xs text-ink-500">
-                        {formatDateBeirut(inv.procedure_date)} · due {formatDateBeirut(inv.due_date)} ·{" "}
-                        {inv.line_items.length} {inv.line_items.length === 1 ? "item" : "items"}
-                        {inv.replaces && ` · ${MONEY_WORD.replaces.toLowerCase()} ${inv.replaces.invoice_number}`}
+                        {formatDateBeirut(inv.procedure_date)} ·{" "}
+                        {t("patientPortal.billing.due").replace("{date}", formatDateBeirut(inv.due_date))} ·{" "}
+                        {(inv.line_items.length === 1 ? t("monCommon.itemCountOne") : t("monCommon.itemCount")).replace(
+                          "{n}",
+                          String(inv.line_items.length),
+                        )}
+                        {inv.replaces &&
+                          ` · ${t("monCommon.replacesLower").replace("{number}", inv.replaces.invoice_number)}`}
                       </div>
                     </div>
 
                     <dl className="flex items-center gap-5 text-xs tabular-nums">
                       <div>
-                        <dt className="text-xs text-ink-500">{MONEY_WORD.billTotal}</dt>
+                        <dt className="text-xs text-ink-500">{t(MONEY_KEY.billTotal)}</dt>
                         <dd className="text-sm font-semibold tabular-nums text-ink-900">${money(inv.total_amount)}</dd>
                       </div>
                       <div>
-                        <dt className="text-xs text-ink-500">{MONEY_WORD.paid}</dt>
+                        <dt className="text-xs text-ink-500">{t(MONEY_KEY.paid)}</dt>
                         <dd className="text-sm font-semibold text-leaf-700">${money(inv.amount_paid)}</dd>
                       </div>
                       <div>
-                        <dt className="text-xs text-ink-500">{MONEY_WORD.unpaid}</dt>
+                        <dt className="text-xs text-ink-500">{t(MONEY_KEY.unpaid)}</dt>
                         <dd
                           className={cn(
                             "text-sm font-semibold",
@@ -276,7 +287,7 @@ export function BillsSection({
                     {canCreate && unpaid && (
                       <div onClick={(e) => e.stopPropagation()}>
                         <Button size="sm" onClick={() => onReceive(inv.id)}>
-                          <FaMoneyBillWave /> {MONEY_WORD.receivePayment}
+                          <FaMoneyBillWave /> {t(MONEY_KEY.receivePayment)}
                         </Button>
                       </div>
                     )}
@@ -286,14 +297,23 @@ export function BillsSection({
                     <div className="space-y-4 border-t border-ink-100 bg-ink-50/40 px-4 py-4 sm:ps-12">
                       {inv.status === "cancelled" && (
                         <p className="rounded-lg border border-ink-200 bg-card px-3 py-2 text-sm text-ink-700">
-                          <strong>Cancelled</strong>
-                          {inv.cancelled_at ? ` on ${formatDateBeirut(inv.cancelled_at)}` : ""}: {inv.cancel_reason}
+                          <strong>{t("patientPortal.billing.status.cancelled")}</strong>
+                          {inv.cancelled_at
+                            ? ` ${t("monBills.onDate").replace("{date}", formatDateBeirut(inv.cancelled_at))}`
+                            : ""}
+                          : {inv.cancel_reason}
                         </p>
                       )}
                       {inv.replaces && (
                         <p className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">
-                          {MONEY_WORD.replaces} <strong>{inv.replaces.invoice_number}</strong>, cancelled when this
-                          invoice was issued.
+                          {t("monBills.replacesNote")
+                            .split("{number}")
+                            .map((part, i) => (
+                              <span key={i}>
+                                {i > 0 && <strong>{inv.replaces?.invoice_number}</strong>}
+                                {part}
+                              </span>
+                            ))}
                         </p>
                       )}
                       {inv.notes && <p className="text-sm italic text-ink-600">{inv.notes}</p>}
@@ -306,7 +326,7 @@ export function BillsSection({
                                 {li.procedure_name}
                                 {li.tooth_number && (
                                   <span className="ms-2 inline-block rounded bg-blue-50 px-1.5 py-0.5 text-xs font-semibold text-brand">
-                                    Tooth {li.tooth_number}
+                                    {t("monCommon.tooth").replace("{n}", li.tooth_number)}
                                   </span>
                                 )}
                               </td>
@@ -315,14 +335,14 @@ export function BillsSection({
                           ))}
                           {(inv.discount_amount > 0 || inv.vat_amount > 0) && (
                             <tr className="text-ink-600">
-                              <td className="px-3 py-2">Subtotal</td>
+                              <td className="px-3 py-2">{t("monBills.subtotal")}</td>
                               <td className="px-3 py-2 text-end tabular-nums">${money(inv.subtotal)}</td>
                             </tr>
                           )}
                           {inv.discount_amount > 0 && (
                             <tr className="text-ink-600">
                               <td className="px-3 py-2">
-                                Discount
+                                {t("patientPortal.billing.discountLine")}
                                 {inv.discount_reason && (
                                   <span className="ms-2 text-xs italic text-ink-500">{inv.discount_reason}</span>
                                 )}
@@ -332,12 +352,12 @@ export function BillsSection({
                           )}
                           {inv.vat_amount > 0 && (
                             <tr className="text-ink-600">
-                              <td className="px-3 py-2">VAT {inv.vat_percent}%</td>
+                              <td className="px-3 py-2">{t("monCommon.vatPercent").replace("{p}", String(inv.vat_percent))}</td>
                               <td className="px-3 py-2 text-end tabular-nums">${money(inv.vat_amount)}</td>
                             </tr>
                           )}
                           <tr className="bg-ink-50 font-semibold">
-                            <td className="px-3 py-2">{MONEY_WORD.billTotal}</td>
+                            <td className="px-3 py-2">{t(MONEY_KEY.billTotal)}</td>
                             <td className="px-3 py-2 text-end tabular-nums">${money(inv.total_amount)}</td>
                           </tr>
                         </tbody>
@@ -346,7 +366,7 @@ export function BillsSection({
                       {inv.invoice_payments.length > 0 && (
                         <div className="space-y-1.5">
                           <h4 className="text-xs font-medium text-ink-500">
-                            Money on this invoice
+                            {t("monBills.moneyOnInvoice")}
                           </h4>
                           {inv.invoice_payments.map((p: InvoicePayment) => (
                             <div
@@ -363,7 +383,7 @@ export function BillsSection({
                                 {p.document_number && (
                                   <span className="font-mono text-xs text-ink-600">{p.document_number}</span>
                                 )}
-                                <span className="text-xs capitalize text-ink-500">{p.payment_method.replace(/_/g, " ")}</span>
+                                <span className="text-xs capitalize text-ink-500">{methodWord(t, p.payment_method)}</span>
                                 {(p.reason ?? p.notes) && (
                                   <span className="text-xs italic text-ink-500">{p.reason ?? p.notes}</span>
                                 )}
@@ -378,11 +398,14 @@ export function BillsSection({
                                       setConfirm({
                                         kind: "payment",
                                         id: p.id,
-                                        label: `${p.kind === "refund" ? "Refund" : "Payment"} of $${money(p.amount)}`,
+                                        label: t(p.kind === "refund" ? "monBills.refundOf" : "monBills.paymentOf").replace(
+                                          "{amount}",
+                                          `$${money(p.amount)}`,
+                                        ),
                                       });
                                     }}
                                     className="rounded p-1 text-red-300 hover:text-red-600"
-                                    title="Remove this row (admin, password required)"
+                                    title={t("monBills.removeRowHint")}
                                   >
                                     <FaTrash className="text-xs" />
                                   </button>
@@ -396,21 +419,21 @@ export function BillsSection({
                       {/* The corrections, inside the bill, in the order they are needed. */}
                       <div className="flex flex-wrap items-center gap-1.5 border-t border-ink-200/70 pt-3">
                         <Button size="sm" variant="ghost" onClick={() => printInvoice(inv)}>
-                          <FaPrint /> {inv.status === "paid" ? "Print receipt" : "Print"}
+                          <FaPrint /> {inv.status === "paid" ? t("monBills.printReceipt") : t("monCommon.print")}
                         </Button>
                         {canReplace && isLive(inv) && (
                           <Button
                             size="sm"
                             variant="ghost"
-                            title="Cancel this invoice and issue a corrected one in its place; money on it moves across"
+                            title={t("monBills.replaceHint")}
                             onClick={() => setBuilder({ open: true, replacing: inv })}
                           >
-                            <FaExchangeAlt /> {MONEY_WORD.replaceBill}
+                            <FaExchangeAlt /> {t(MONEY_KEY.replaceBill)}
                           </Button>
                         )}
                         {canEdit && isLive(inv) && (
                           <Button size="sm" variant="ghost" onClick={() => setCancelling(inv)}>
-                            <FaBan /> Cancel invoice
+                            <FaBan /> {t("monCommon.cancelInvoice")}
                           </Button>
                         )}
                         {canDelete && inv.invoice_payments.length === 0 && (
@@ -418,13 +441,17 @@ export function BillsSection({
                             size="sm"
                             variant="ghost"
                             className="ms-auto text-red-500 hover:text-red-700"
-                            title="For an invoice issued by mistake; admin, password required"
+                            title={t("monBills.deleteHint")}
                             onClick={() => {
                               setConfirmError("");
-                              setConfirm({ kind: "invoice", id: inv.id, label: `Invoice ${inv.invoice_number}` });
+                              setConfirm({
+                                kind: "invoice",
+                                id: inv.id,
+                                label: t("monBills.invoiceLabel").replace("{number}", inv.invoice_number),
+                              });
                             }}
                           >
-                            <FaTrash /> Delete
+                            <FaTrash /> {t("common.delete")}
                           </Button>
                         )}
                       </div>
@@ -453,12 +480,8 @@ export function BillsSection({
 
       <PasswordConfirmModal
         open={!!confirm}
-        title={confirm?.kind === "payment" ? "Remove this payment row" : "Delete this invoice"}
-        description={
-          confirm
-            ? `${confirm.label} will be removed permanently. Prefer a refund or a cancellation when money was actually received.`
-            : ""
-        }
+        title={confirm?.kind === "payment" ? t("monBills.confirmRemoveRow") : t("monBills.confirmDeleteInvoice")}
+        description={confirm ? t("monBills.confirmText").replace("{what}", confirm.label) : ""}
         busy={confirmBusy}
         error={confirmError}
         onConfirm={handleConfirmedDelete}

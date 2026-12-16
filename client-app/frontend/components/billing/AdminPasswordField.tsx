@@ -2,6 +2,7 @@
 
 import { FaLock } from "react-icons/fa";
 import { FormField, inputClass } from "@/components/ui/FormField";
+import { useTranslation } from "@/lib/i18n";
 
 /**
  * The clinic admin's own password, asked again when money already received
@@ -18,16 +19,14 @@ export function AdminPasswordField({
   onChange: (value: string) => void;
   onEnter?: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-2 rounded-xl border border-ink-200 bg-ink-50/60 px-3 py-3">
       <p className="flex items-start gap-2 text-xs text-ink-700">
         <FaLock className="mt-0.5 shrink-0 text-ink-400" aria-hidden />
-        <span>
-          Money already received on this invoice moves, so this is a clinic admin&apos;s act. It is written to
-          the audit log under your name.
-        </span>
+        <span>{t("monPassword.adminNote")}</span>
       </p>
-      <FormField label="Your password (clinic admin) *">
+      <FormField label={t("monPassword.adminLabel")}>
         <input
           type="password"
           autoComplete="current-password"
@@ -36,7 +35,7 @@ export function AdminPasswordField({
           onKeyDown={(e) => {
             if (e.key === "Enter") onEnter?.();
           }}
-          placeholder="Re-enter your password to confirm"
+          placeholder={t("monPassword.placeholder")}
           className={inputClass}
         />
       </FormField>

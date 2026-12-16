@@ -23,7 +23,7 @@ export function PayContact({
 }) {
   const { t } = useTranslation();
   const w = (key: string) => t(`settings.subscription.${key}`);
-  const subject = plan ? `Basmaflow: ${plan.name}` : "Basmaflow subscription";
+  const subject = plan ? `Basmaflow: ${plan.name}` : t("uiPayContact.subject");
   const whatsapp = whatsappHref(plan ? t("plan.wantPlan").replace("{plan}", plan.name) : subject);
 
   return (

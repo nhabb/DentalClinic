@@ -11,8 +11,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useImportExport, type ImportExportOptions } from "@/components/ui/useImportExport";
+import { useTranslation } from "@/lib/i18n";
 
 export default function ImportExportMenu({ data, filename, onImport }: ImportExportOptions) {
+  const { t } = useTranslation();
   const io = useImportExport({ data, filename, onImport });
 
   return (
@@ -24,12 +26,12 @@ export default function ImportExportMenu({ data, filename, onImport }: ImportExp
         <DropdownMenuTrigger asChild>
           <Button variant="outline" className="gap-1">
             <Download className="h-4 w-4" />
-            Export
+            {t("common.export")}
             <ChevronDown className="h-3 w-3 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuLabel>Export as</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("uiImport.exportAs")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={io.exportExcel}>
             <FileSpreadsheet className="h-4 w-4 text-ink-500" />
@@ -47,12 +49,12 @@ export default function ImportExportMenu({ data, filename, onImport }: ImportExp
         <DropdownMenuTrigger asChild>
           <Button variant="outline" className="gap-1">
             <Upload className="h-4 w-4" />
-            Import
+            {t("common.import")}
             <ChevronDown className="h-3 w-3 opacity-60" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuLabel>Import from</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("uiImport.importFrom")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={io.importExcel}>
             <FileSpreadsheet className="h-4 w-4 text-ink-500" />

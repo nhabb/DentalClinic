@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { FaBell, FaEdit, FaPause, FaPlay, FaTrash } from "react-icons/fa";
 import { apiFetch } from "@/lib/api/client";
+import { useTranslation } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -47,35 +48,47 @@ type Reminder = {
   notes: string | null;
 };
 
-const REPEATS: { value: Repeat; label: string }[] = [
-  { value: "daily", label: "Every day" },
-  { value: "weekly", label: "Every week" },
-  { value: "monthly", label: "Every month" },
-  { value: "quarterly", label: "Every 3 months" },
-  { value: "yearly", label: "Every year" },
+type Translate = (key: string) => string;
+
+/** The choices of "Repeats", as word keys. */
+const REPEATS: { value: Repeat; labelKey: string }[] = [
+  { value: "daily", labelKey: "expRepeat.everyDay" },
+  { value: "weekly", labelKey: "expRepeat.everyWeek" },
+  { value: "monthly", labelKey: "expRepeat.everyMonth" },
+  { value: "quarterly", labelKey: "expRepeat.every3Months" },
+  { value: "yearly", labelKey: "expRepeat.everyYear" },
 ];
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
+/** Weekday 0 (Sunday) to 6 and month 1 to 12, named in the page's language. 7 Jan 2024 was a Sunday. */
+const weekdayName = (i: number, locale: string) =>
+  new Date(2024, 0, 7 + i).toLocaleDateString(locale, { weekday: "long" });
+const monthName = (m: number, locale: string) =>
+  new Date(2024, m - 1, 1).toLocaleDateString(locale, { month: "long" });
 
-const dayLabel = (d: number) => (d === 0 ? "the last day" : `day ${d}`);
+const dayLabel = (d: number, t: Translate) =>
+  d === 0 ? t("expRepeat.theLastDay") : t("expRepeat.dayN").replace("{n}", String(d));
 
-/** "Every month on day 1", said the way a person would. */
-export function describeRule(r: Pick<Reminder, "repeat" | "weekday" | "day_of_month" | "month_of_year">) {
+/** "Every month on day 1", said the way a person would, in the page's language. */
+export function describeRule(
+  r: Pick<Reminder, "repeat" | "weekday" | "day_of_month" | "month_of_year">,
+  t: Translate,
+  locale: string,
+) {
   switch (r.repeat) {
     case "daily":
-      return "Every day";
+      return t("expRepeat.everyDay");
     case "weekly":
-      return `Every ${WEEKDAYS[r.weekday ?? 0]}`;
+      return t("expRepeat.everyWeekday").replace("{weekday}", weekdayName(r.weekday ?? 0, locale));
     case "monthly":
-      return `Every month on ${dayLabel(r.day_of_month ?? 1)}`;
+      return t("expRepeat.monthlyOn").replace("{day}", dayLabel(r.day_of_month ?? 1, t));
     case "quarterly":
-      return `Every 3 months on ${dayLabel(r.day_of_month ?? 1)}`;
-    case "yearly":
-      return `Every year on ${MONTHS[(r.month_of_year ?? 1) - 1]} ${r.day_of_month === 0 ? "(last day)" : r.day_of_month}`;
+      return t("expRepeat.quarterlyOn").replace("{day}", dayLabel(r.day_of_month ?? 1, t));
+    case "yearly": {
+      const month = monthName(r.month_of_year ?? 1, locale);
+      return r.day_of_month === 0
+        ? t("expRepeat.yearlyOnLastDay").replace("{month}", month)
+        : t("expRepeat.yearlyOn").replace("{month}", month).replace("{day}", String(r.day_of_month));
+    }
   }
 }
 
@@ -128,6 +141,8 @@ export function RemindersPanel({
   canEdit,
   canDelete,
 }: RemindersPanelProps) {
+  const { t, language } = useTranslation();
+  const locale = language === "ar" ? "ar-LB" : language === "fr" ? "fr-FR" : "en-US";
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Reminder | "new" | null>(null);
@@ -174,12 +189,12 @@ export function RemindersPanel({
   };
 
   const save = async () => {
-    if (!form.title.trim()) return toast.error("Give it a title, e.g. Clinic rent.");
+    if (!form.title.trim()) return toast.error(t("expRepeat.needTitle"));
     const amount = parseFloat(form.amount);
     if (!form.amountVaries && (!Number.isFinite(amount) || amount <= 0))
-      return toast.error("Enter the amount, or tick “The amount changes each time”.");
+      return toast.error(t("expRepeat.needAmount"));
     if (form.end_mode === "on" && !form.end_on_date)
-      return toast.error("Pick the day it ends.");
+      return toast.error(t("expRepeat.needEndDate"));
 
     const body = {
       title: form.title.trim(),
@@ -203,10 +218,10 @@ export function RemindersPanel({
         { method: editing === "new" ? "POST" : "PATCH", body: JSON.stringify(body) },
       );
       if (!res.ok) {
-        toast.error(await readError(res, "Could not save the reminder."));
+        toast.error(await readError(res, t("expRepeat.saveFailed")));
         return;
       }
-      toast.success(editing === "new" ? "Repeating expense added." : "Repeating expense saved.");
+      toast.success(editing === "new" ? t("expRepeat.added") : t("expRepeat.saved"));
       setEditing(null);
       await load();
       onChanged();
@@ -220,15 +235,15 @@ export function RemindersPanel({
       method: "PATCH",
       body: JSON.stringify({ is_active: active }),
     });
-    if (!res.ok) return toast.error(await readError(res, "Could not change it."));
+    if (!res.ok) return toast.error(await readError(res, t("expCommon.changeFailed")));
     await load();
     if (active) onChanged();
   };
 
   const remove = async (r: Reminder) => {
-    if (!window.confirm(`Delete “${r.title}”? Expenses it already created stay.`)) return;
+    if (!window.confirm(t("expRepeat.deleteConfirm").replace("{title}", r.title))) return;
     const res = await apiFetch(`/api/expense-reminders/${r.id}`, { method: "DELETE" });
-    if (!res.ok) return toast.error(await readError(res, "Could not delete it."));
+    if (!res.ok) return toast.error(await readError(res, t("expRepeat.deleteFailed")));
     await load();
   };
 
@@ -240,27 +255,27 @@ export function RemindersPanel({
     <div className="space-y-4">
       {canCreate && reminders.length > 0 && (
         <div className="flex justify-end">
-          <Button onClick={openNew}>New repeating expense</Button>
+          <Button onClick={openNew}>{t("expRepeat.newTitle")}</Button>
         </div>
       )}
 
       {loading ? (
-        <p className="text-sm text-gray-400">Loading…</p>
+        <p className="text-sm text-gray-400">{t("common.loading")}</p>
       ) : reminders.length === 0 ? (
         <EmptyState
           icon={FaBell}
-          title="No repeating expenses yet."
-          action={canCreate ? <Button onClick={openNew}>New repeating expense</Button> : undefined}
+          title={t("expRepeat.empty")}
+          action={canCreate ? <Button onClick={openNew}>{t("expRepeat.newTitle")}</Button> : undefined}
         />
       ) : (
         <div className="overflow-hidden rounded-lg border border-ink-200 bg-white">
           <table className="table-cards w-full text-sm">
             <thead className="bg-ink-50/80 text-xs text-ink-500">
               <tr>
-                <th className="px-4 py-3 text-start">Expense</th>
-                <th className="px-4 py-3 text-start">Repeats</th>
-                <th className="px-4 py-3 text-end">Amount</th>
-                <th className="px-4 py-3 text-start">Next</th>
+                <th className="px-4 py-3 text-start">{t("expRepeat.colExpense")}</th>
+                <th className="px-4 py-3 text-start">{t("expRepeat.colRepeats")}</th>
+                <th className="px-4 py-3 text-end">{t("expenses.amount")}</th>
+                <th className="px-4 py-3 text-start">{t("expRepeat.colNext")}</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -274,23 +289,23 @@ export function RemindersPanel({
                       {r.supplier ? ` · ${r.supplier.name}` : ""}
                     </p>
                   </td>
-                  <td className="px-4 py-3 text-gray-700">{describeRule(r)}</td>
+                  <td className="px-4 py-3 text-gray-700">{describeRule(r, t, locale)}</td>
                   <td className="px-4 py-3 text-end tabular-nums">
-                    {r.amount == null ? <span className="text-gray-500">varies</span> : formatAmount(r.amount)}
+                    {r.amount == null ? <span className="text-gray-500">{t("expRepeat.varies")}</span> : formatAmount(r.amount)}
                   </td>
                   <td className="px-4 py-3 text-gray-700">
-                    {!r.is_active ? "Paused" : r.next_due_on ?? "Ended"}
+                    {!r.is_active ? t("expRepeat.paused") : r.next_due_on ?? t("expRepeat.ended")}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">
                       {canEdit && (
                         <>
-                          <button type="button" title="Edit" onClick={() => openEdit(r)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-brand">
+                          <button type="button" title={t("common.edit")} onClick={() => openEdit(r)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-brand">
                             <FaEdit />
                           </button>
                           <button
                             type="button"
-                            title={r.is_active ? "Pause" : "Resume"}
+                            title={r.is_active ? t("expRepeat.pause") : t("expRepeat.resume")}
                             onClick={() => void setActive(r, !r.is_active)}
                             className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
                           >
@@ -299,7 +314,7 @@ export function RemindersPanel({
                         </>
                       )}
                       {canDelete && (
-                        <button type="button" title="Delete" onClick={() => void remove(r)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-red-500">
+                        <button type="button" title={t("common.delete")} onClick={() => void remove(r)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-red-500">
                           <FaTrash />
                         </button>
                       )}
@@ -315,22 +330,22 @@ export function RemindersPanel({
       <Modal
         isOpen={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing === "new" ? "New repeating expense" : "Edit repeating expense"}
+        title={editing === "new" ? t("expRepeat.newTitle") : t("expRepeat.editTitle")}
         maxWidth="max-w-xl"
       >
         <div className="space-y-4">
-          <FormField label="Title *">
-            <input type="text" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Clinic rent" className={inputClass} />
+          <FormField label={t("expRepeat.titleLabel")}>
+            <input type="text" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder={t("expRepeat.titlePlaceholder")} className={inputClass} />
           </FormField>
           <div className="grid grid-cols-2 gap-4">
-            <FormField label="Category">
+            <FormField label={t("expenses.category")}>
               <select value={form.category} onChange={(e) => set("category", e.target.value)} className={inputClass}>
                 {categories
                   .filter((c) => c.is_active || c.key === form.category)
                   .map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
               </select>
             </FormField>
-            <FormField label="Supplier">
+            <FormField label={t("inventory.supplier")}>
               <SupplierPicker
                 suppliers={suppliers}
                 value={form.supplier_id}
@@ -340,7 +355,7 @@ export function RemindersPanel({
               />
             </FormField>
           </div>
-          <FormField label="Amount">
+          <FormField label={t("expenses.amount")}>
             <input
               type="number"
               min="0"
@@ -352,67 +367,67 @@ export function RemindersPanel({
             />
             <label className="mt-1 flex items-center gap-2 text-xs text-gray-600">
               <input type="checkbox" checked={form.amountVaries} onChange={(e) => set("amountVaries", e.target.checked)} />
-              The amount changes each time (it is filled in from the bill)
+              {t("expRepeat.amountVaries")}
             </label>
           </FormField>
           <div className="grid grid-cols-2 gap-4">
-            <FormField label="Repeats *">
+            <FormField label={t("expRepeat.repeatsLabel")}>
               <select value={form.repeat} onChange={(e) => set("repeat", e.target.value as Repeat)} className={inputClass}>
-                {REPEATS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                {REPEATS.map((r) => <option key={r.value} value={r.value}>{t(r.labelKey)}</option>)}
               </select>
             </FormField>
             {form.repeat === "weekly" && (
-              <FormField label="On *">
+              <FormField label={t("expRepeat.onLabel")}>
                 <select value={form.weekday} onChange={(e) => set("weekday", Number(e.target.value))} className={inputClass}>
-                  {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+                  {[0, 1, 2, 3, 4, 5, 6].map((i) => <option key={i} value={i}>{weekdayName(i, locale)}</option>)}
                 </select>
               </FormField>
             )}
             {["monthly", "quarterly", "yearly"].includes(form.repeat) && (
-              <FormField label="Day *">
+              <FormField label={t("expRepeat.dayLabel")}>
                 <select value={form.day_of_month} onChange={(e) => set("day_of_month", Number(e.target.value))} className={inputClass}>
                   {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}
-                  <option value={0}>Last day of the month</option>
+                  <option value={0}>{t("expRepeat.lastDayOfMonth")}</option>
                 </select>
               </FormField>
             )}
           </div>
           {form.repeat === "yearly" && (
-            <FormField label="Month *">
+            <FormField label={t("expRepeat.monthLabel")}>
               <select value={form.month_of_year} onChange={(e) => set("month_of_year", Number(e.target.value))} className={inputClass}>
-                {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => <option key={m} value={m}>{monthName(m, locale)}</option>)}
               </select>
             </FormField>
           )}
           <div className="grid grid-cols-2 gap-4">
-            <FormField label="Starts on *">
+            <FormField label={t("expRepeat.startsOn")}>
               <input type="date" value={form.start_date} onChange={(e) => set("start_date", e.target.value)} className={inputClass} />
             </FormField>
-            <FormField label="Ends">
+            <FormField label={t("timeRange.ends")}>
               <select value={form.end_mode} onChange={(e) => set("end_mode", e.target.value as EndMode)} className={inputClass}>
-                <option value="never">Never</option>
-                <option value="after">After a number of times</option>
-                <option value="on">On a date</option>
+                <option value="never">{t("expRepeat.never")}</option>
+                <option value="after">{t("expRepeat.endAfter")}</option>
+                <option value="on">{t("expRepeat.endOn")}</option>
               </select>
             </FormField>
           </div>
           {form.end_mode === "after" && (
-            <FormField label="How many times *">
+            <FormField label={t("expRepeat.howManyTimes")}>
               <input type="number" min="1" value={form.end_after_count} onChange={(e) => set("end_after_count", e.target.value)} className={inputClass} />
             </FormField>
           )}
           {form.end_mode === "on" && (
-            <FormField label="Last day *">
+            <FormField label={t("expRepeat.lastDay")}>
               <input type="date" min={form.start_date} value={form.end_on_date} onChange={(e) => set("end_on_date", e.target.value)} className={inputClass} />
             </FormField>
           )}
-          <FormField label="Notes">
-            <input type="text" value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Optional" className={inputClass} />
+          <FormField label={t("expenses.notes")}>
+            <input type="text" value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder={t("expRepeat.optional")} className={inputClass} />
           </FormField>
-          <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">{describeRule(form)}</p>
+          <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">{describeRule(form, t, locale)}</p>
           <div className="flex justify-end gap-2 border-t border-gray-200 pt-3">
-            <Button variant="outline" onClick={() => setEditing(null)} disabled={saving}>Cancel</Button>
-            <Button onClick={() => void save()} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
+            <Button variant="outline" onClick={() => setEditing(null)} disabled={saving}>{t("common.cancel")}</Button>
+            <Button onClick={() => void save()} disabled={saving}>{saving ? t("common.saving") : t("common.save")}</Button>
           </div>
         </div>
       </Modal>

@@ -7,7 +7,8 @@ import { formatDateBeirut } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
 import { FormField, inputClass } from "@/components/ui/FormField";
-import { MONEY_WORD } from "./money-words";
+import { useTranslation } from "@/lib/i18n";
+import { MONEY_KEY, methodWord } from "./money-words";
 import { PAYMENT_METHODS } from "./payment-methods";
 import { clinicToday, money, readError } from "./quote-doc";
 
@@ -75,6 +76,7 @@ export function ReceivePaymentModal({
   onReceived,
   initialInvoiceId = null,
 }: Props) {
+  const { t } = useTranslation();
   const [bills, setBills] = useState<OpenBill[]>([]);
   const [prepaidNow, setPrepaidNow] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -99,7 +101,7 @@ export function ReceivePaymentModal({
     (async () => {
       try {
         const res = await apiFetch(`/api/billing/patients/${patient.id}/ledger`);
-        if (!res.ok) throw new Error(await readError(res, "Could not read what they owe."));
+        if (!res.ok) throw new Error(await readError(res, t("monReceive.readFailed")));
         const ledger = await res.json();
         if (cancelled) return;
         const open: OpenBill[] = (ledger.open_invoices ?? []).map(
@@ -160,7 +162,7 @@ export function ReceivePaymentModal({
   const submit = async () => {
     setError("");
     const value = parseFloat(amount);
-    if (!Number.isFinite(value) || value <= 0) return setError("Enter the amount received.");
+    if (!Number.isFinite(value) || value <= 0) return setError(t("monReceive.amountRequired"));
 
     setSaving(true);
     try {
@@ -175,7 +177,7 @@ export function ReceivePaymentModal({
           invoice_ids: bills.filter((b) => ticked.has(b.id)).map((b) => b.id),
         }),
       });
-      if (!res.ok) throw new Error(await readError(res, "Could not record the payment."));
+      if (!res.ok) throw new Error(await readError(res, t("monReceive.recordFailed")));
       const ledger = await res.json();
       const receiptId = Number(ledger.receipt?.id);
       const row = (ledger.payments ?? []).find(
@@ -213,13 +215,13 @@ export function ReceivePaymentModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`${MONEY_WORD.receivePayment}${patient.label ? ` — ${patient.label}` : ""}`}
-      description="Say how much came in and how. It pays the ticked bills, oldest first; anything left stays prepaid for their next bill."
+      title={`${t(MONEY_KEY.receivePayment)}${patient.label ? ` — ${patient.label}` : ""}`}
+      description={t("monReceive.description")}
       maxWidth="max-w-lg"
     >
       <div className="space-y-4">
         <div className="grid grid-cols-3 gap-3">
-          <FormField label="Amount *">
+          <FormField label={t("monCommon.amountRequired")}>
             <input
               type="number"
               min="0.01"
@@ -233,16 +235,16 @@ export function ReceivePaymentModal({
               className={inputClass}
             />
           </FormField>
-          <FormField label="Paid by *">
+          <FormField label={t("monReceive.paidBy")}>
             <select value={method} onChange={(e) => setMethod(e.target.value)} className={inputClass}>
               {PAYMENT_METHODS.map((m) => (
                 <option key={m.value} value={m.value}>
-                  {m.label}
+                  {methodWord(t, m.value)}
                 </option>
               ))}
             </select>
           </FormField>
-          <FormField label="On *">
+          <FormField label={t("monCommon.onDate")}>
             <input
               type="date"
               value={paymentDate}
@@ -256,7 +258,7 @@ export function ReceivePaymentModal({
         {/* ── Goes to ────────────────────────────────────────────────────── */}
         <div className="rounded-xl border border-ink-200">
           <div className="flex items-center justify-between border-b border-ink-100 px-3 py-2 text-xs font-medium text-ink-500">
-            <span>Goes to</span>
+            <span>{t("monReceive.goesTo")}</span>
             {bills.length > 1 && (
               <button
                 type="button"
@@ -267,17 +269,14 @@ export function ReceivePaymentModal({
                   )
                 }
               >
-                {ticked.size === bills.length ? "Untick all" : "Tick all"}
+                {ticked.size === bills.length ? t("monReceive.untickAll") : t("monReceive.tickAll")}
               </button>
             )}
           </div>
           {loading ? (
-            <p className="px-3 py-4 text-center text-sm text-ink-500">Reading their invoices…</p>
+            <p className="px-3 py-4 text-center text-sm text-ink-500">{t("monReceive.reading")}</p>
           ) : bills.length === 0 ? (
-            <p className="px-3 py-3 text-sm text-ink-600">
-              No {MONEY_WORD.unpaid.toLowerCase()} invoices. The full amount stays{" "}
-              {MONEY_WORD.prepaid.toLowerCase()} and pays their next invoice automatically.
-            </p>
+            <p className="px-3 py-3 text-sm text-ink-600">{t("monReceive.noUnpaid")}</p>
           ) : (
             <ul className="divide-y divide-ink-100">
               {split.onBills.map(({ bill, part }) => (
@@ -292,9 +291,9 @@ export function ReceivePaymentModal({
                     <span className="font-mono text-xs font-semibold text-ink-700">
                       {bill.invoice_number}
                     </span>
-                    <span className="text-xs text-ink-500">due {formatDateBeirut(bill.due_date)}</span>
+                    <span className="text-xs text-ink-500">{t("patientPortal.billing.due").replace("{date}", formatDateBeirut(bill.due_date))}</span>
                     <span className="ms-auto text-xs tabular-nums text-ink-500">
-                      {MONEY_WORD.unpaid.toLowerCase()} ${money(bill.remaining_amount)}
+                      {t("monReceive.unpaidAmount").replace("{amount}", `$${money(bill.remaining_amount)}`)}
                     </span>
                     <span
                       className={`w-20 text-end text-sm font-semibold tabular-nums ${
@@ -314,7 +313,7 @@ export function ReceivePaymentModal({
                 split.prepaid > 0 ? "bg-brand-50/60 text-brand-800" : "text-ink-500"
               }`}
             >
-              <span>Stays {MONEY_WORD.prepaid.toLowerCase()} for their next invoice</span>
+              <span>{t("monReceive.staysPrepaid")}</span>
               <span className="font-semibold tabular-nums">${money(split.prepaid)}</span>
             </div>
           )}
@@ -322,17 +321,16 @@ export function ReceivePaymentModal({
 
         {prepaidNow > 0 && bills.length > 0 && (
           <p className="text-xs text-ink-500">
-            They already have ${money(prepaidNow)} {MONEY_WORD.prepaid.toLowerCase()}. It pays an invoice as
-            it is issued; to put it on one of these invoices now, use their money file.
+            {t("monReceive.alreadyPrepaid").replace("{amount}", `$${money(prepaidNow)}`)}
           </p>
         )}
 
-        <FormField label="Note">
+        <FormField label={t("monCommon.note")}>
           <input
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Optional, e.g. first instalment on the implant"
+            placeholder={t("monReceive.notePlaceholder")}
             className={inputClass}
           />
         </FormField>
@@ -345,11 +343,11 @@ export function ReceivePaymentModal({
 
         <div className="flex items-center justify-end gap-2 border-t border-gray-200 pt-3">
           <Button variant="outline" onClick={onClose} disabled={saving} className="mr-auto">
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={saving || loading || value <= 0}>
             <FaMoneyBillWave className="mr-2" />
-            {saving ? "Recording…" : `Receive $${money(value)}`}
+            {saving ? t("monCommon.recording") : t("monReceive.submit").replace("{amount}", `$${money(value)}`)}
           </Button>
         </div>
       </div>

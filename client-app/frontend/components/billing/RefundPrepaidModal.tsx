@@ -7,7 +7,8 @@ import { apiFetch } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
 import { FormField, inputClass } from "@/components/ui/FormField";
-import { MONEY_WORD } from "./money-words";
+import { useTranslation } from "@/lib/i18n";
+import { MONEY_KEY, methodWord } from "./money-words";
 import { PAYMENT_METHODS } from "./payment-methods";
 import { clinicToday, money, readError } from "./quote-doc";
 
@@ -34,6 +35,7 @@ interface Props {
 }
 
 export function RefundPrepaidModal({ patient, onClose, onRefunded }: Props) {
+  const { t } = useTranslation();
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState("cash");
   const [date, setDate] = useState(clinicToday());
@@ -55,10 +57,10 @@ export function RefundPrepaidModal({ patient, onClose, onRefunded }: Props) {
   const submit = async () => {
     setError("");
     const value = parseFloat(amount);
-    if (!Number.isFinite(value) || value <= 0) return setError("Enter the amount handed back.");
+    if (!Number.isFinite(value) || value <= 0) return setError(t("monRefund.amountRequired"));
     if (value > patient.prepaid + 0.005)
-      return setError(`They have $${money(patient.prepaid)} ${MONEY_WORD.prepaid.toLowerCase()}, not more.`);
-    if (reason.trim().length < 3) return setError("Say why the money goes back.");
+      return setError(t("monRefund.notMore").replace("{amount}", `$${money(patient.prepaid)}`));
+    if (reason.trim().length < 3) return setError(t("monRefund.reasonRequired"));
     setSaving(true);
     try {
       const res = await apiFetch(`/api/billing/patients/${patient.id}/credit-refunds`, {
@@ -70,13 +72,17 @@ export function RefundPrepaidModal({ patient, onClose, onRefunded }: Props) {
           reason: reason.trim(),
         }),
       });
-      if (!res.ok) throw new Error(await readError(res, "The refund was refused."));
+      if (!res.ok) throw new Error(await readError(res, t("monRefund.refused")));
       const body = await res.json();
       const numbers = ((body?.refunds ?? []) as { document_number?: string }[])
         .map((r) => r.document_number)
         .filter(Boolean)
         .join(", ");
-      toast.success(`Refunded $${money(value)} to ${patient.label}${numbers ? ` (${numbers})` : ""}.`);
+      toast.success(
+        (numbers ? t("monRefund.doneNumbers").replace("{numbers}", numbers) : t("monRefund.done"))
+          .replace("{amount}", `$${money(value)}`)
+          .replace("{name}", patient.label),
+      );
       onRefunded();
       onClose();
     } catch (e) {
@@ -90,13 +96,13 @@ export function RefundPrepaidModal({ patient, onClose, onRefunded }: Props) {
     <Modal
       isOpen={!!patient}
       onClose={onClose}
-      title={`${MONEY_WORD.refund} — ${patient.label}`}
-      description={`They have $${money(patient.prepaid)} ${MONEY_WORD.prepaid.toLowerCase()}. Money already on an invoice is released by cancelling or replacing that invoice.`}
+      title={`${t(MONEY_KEY.refund)} — ${patient.label}`}
+      description={t("monRefund.description").replace("{amount}", `$${money(patient.prepaid)}`)}
       maxWidth="max-w-md"
     >
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
-          <FormField label="Amount handed back *">
+          <FormField label={t("monRefund.amount")}>
             <input
               type="number"
               min="0.01"
@@ -108,17 +114,17 @@ export function RefundPrepaidModal({ patient, onClose, onRefunded }: Props) {
               className={inputClass}
             />
           </FormField>
-          <FormField label="Handed back by *">
+          <FormField label={t("monCommon.handedBackBy")}>
             <select value={method} onChange={(e) => setMethod(e.target.value)} className={inputClass}>
               {PAYMENT_METHODS.map((m) => (
                 <option key={m.value} value={m.value}>
-                  {m.label}
+                  {methodWord(t, m.value)}
                 </option>
               ))}
             </select>
           </FormField>
         </div>
-        <FormField label="On *">
+        <FormField label={t("monCommon.onDate")}>
           <input
             type="date"
             value={date}
@@ -127,12 +133,12 @@ export function RefundPrepaidModal({ patient, onClose, onRefunded }: Props) {
             className={inputClass}
           />
         </FormField>
-        <FormField label="Reason *">
+        <FormField label={t("monCommon.reasonRequired")}>
           <input
             type="text"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Stopped treatment"
+            placeholder={t("monRefund.reasonPlaceholder")}
             className={inputClass}
           />
         </FormField>
@@ -143,11 +149,13 @@ export function RefundPrepaidModal({ patient, onClose, onRefunded }: Props) {
         )}
         <div className="flex justify-end gap-2 border-t border-gray-200 pt-3">
           <Button variant="outline" onClick={onClose} disabled={saving}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button variant="destructive" onClick={submit} disabled={saving}>
             <FaUndo className="mr-2" />
-            {saving ? "Recording…" : `${MONEY_WORD.refund} $${money(parseFloat(amount) || 0)}`}
+            {saving
+              ? t("monCommon.recording")
+              : t("monCommon.refundAmount").replace("{amount}", `$${money(parseFloat(amount) || 0)}`)}
           </Button>
         </div>
       </div>

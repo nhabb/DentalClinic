@@ -17,6 +17,7 @@ import {
 import { apiFetch } from "@/lib/api/client";
 import { formatDateBeirut } from "@/lib/utils";
 import { usePermissions } from "@/lib/permissions";
+import { useTranslation } from "@/lib/i18n";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -26,7 +27,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Modal } from "@/components/ui/Modal";
 import { StatsCard } from "@/components/ui/StatsCard";
 import { Avatar } from "@/components/ui/Avatar";
-import { MONEY_WORD } from "@/components/billing/money-words";
+import { MONEY_KEY, RECEIPT_STATUS_KEY, methodWord } from "@/components/billing/money-words";
 import { money, clinicToday } from "@/components/billing/quote-doc";
 import {
   ReceivePaymentModal,
@@ -40,7 +41,6 @@ import {
 import {
   normalizeReceipt,
   printReceipt,
-  RECEIPT_STATUS_LABEL,
   RECEIPT_STATUS_TONE,
   type ReceiptRow,
 } from "@/components/billing/receipt-doc";
@@ -92,23 +92,26 @@ type Prepaid = {
 type ByMethod = { method: string; payments: number; refunds: number; net: number; count: number };
 
 const num = (v: unknown) => Number(v ?? 0);
-const methodLabel = (m: string) => m.replace(/_/g, " ");
 
-/** The receipt filters the desk asks for (the API applies them); "refunds" lists RF rows. */
+/** The receipt filters the desk asks for (the API applies them); "refunds" lists RF rows. Values are i18n keys. */
 const RECEIPT_FILTERS = {
-  all: "All",
-  open: "Prepaid",
-  used: "Applied",
-  refunds: "Refunds",
+  all: "common.all",
+  open: MONEY_KEY.prepaid,
+  used: MONEY_KEY.applied,
+  refunds: "monPayments.filterRefunds",
 } as const;
 type ReceiptFilter = keyof typeof RECEIPT_FILTERS;
 
-/** The windows a desk actually asks for. "Today" is the clinic's day. */
+/**
+ * The windows a desk actually asks for. "Today" is the clinic's day. Values
+ * are the label's i18n key; the sentences that name a window are under
+ * `monPayments.receivedIn`, `.nothingWasReceived` and `.nothingReceived`.
+ */
 const WINDOWS = {
-  today: "Today",
-  week: "Last 7 days",
-  month: "This month",
-  all: "All time",
+  today: "common.today",
+  week: "monPayments.windowWeek",
+  month: "monPayments.windowMonth",
+  all: "monPayments.windowAll",
 } as const;
 type WindowId = keyof typeof WINDOWS;
 
@@ -130,6 +133,7 @@ export type PaymentsView = "owed" | "taken" | "prepaid";
 /** The three money lists of the clinic, one at a time; Money's menu picks which. */
 export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?: ReactNode }) {
   const router = useRouter();
+  const { t } = useTranslation();
   const { can } = usePermissions();
   const canTake = can("billing:create");
   const canRefund = can("billing:edit");
@@ -220,7 +224,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
         setPrepaidHeld(num(all.total_credit_held));
       }
     } catch {
-      toast.error("Could not reach the server.");
+      toast.error(t("monPayments.serverDown"));
     } finally {
       setIsLoading(false);
     }
@@ -246,9 +250,12 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
   const sayReceived = (who: string, o: ReceiveOutcome) => {
     const went = o.applied.map((a) => `${a.invoice_number} $${money(a.amount)}`);
     const parts = [
-      `${o.receipt.document_number}: $${money(o.receipt.amount)} from ${who}.`,
-      went.length > 0 ? `Paid ${went.join(", ")}.` : "",
-      o.prepaid > 0 ? `$${money(o.prepaid)} stays ${MONEY_WORD.prepaid.toLowerCase()}.` : "",
+      t("monCommon.receivedFrom")
+        .replace("{number}", o.receipt.document_number)
+        .replace("{amount}", `$${money(o.receipt.amount)}`)
+        .replace("{name}", who),
+      went.length > 0 ? t("monCommon.receivedPaid").replace("{list}", went.join(", ")) : "",
+      o.prepaid > 0 ? t("monCommon.receivedStaysPrepaid").replace("{amount}", `$${money(o.prepaid)}`) : "",
     ].filter(Boolean);
     toast.success(parts.join(" "));
   };
@@ -264,7 +271,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
           <Button
             onClick={() => setPicking(true)}
           >
-            <FaCashRegister /> {MONEY_WORD.receivePayment}
+            <FaCashRegister /> {t(MONEY_KEY.receivePayment)}
           </Button>
         )}
       </div>
@@ -273,7 +280,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
           ) : (
             <>
               <p className="mb-2 text-xs font-medium text-ink-500">
-                {MONEY_WORD.acrossTheClinic}
+                {t(MONEY_KEY.acrossTheClinic)}
               </p>
               <div className="mb-3 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <StatsCard
@@ -281,28 +288,28 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                   iconBgClass="bg-green-100"
                   iconColorClass="text-green-600"
                   value={`$${money(takenNet)}`}
-                  label={`Received ${WINDOWS[window_].toLowerCase()}`}
+                  label={t(`monPayments.receivedIn.${window_}`)}
                 />
                 <StatsCard
                   icon={FaWallet}
                   iconBgClass="bg-yellow-100"
                   iconColorClass="text-yellow-600"
                   value={`$${money(totalOwed)}`}
-                  label={MONEY_WORD.unpaid}
+                  label={t(MONEY_KEY.unpaid)}
                 />
                 <StatsCard
                   icon={FaRegClock}
                   iconBgClass="bg-red-100"
                   iconColorClass="text-red-600"
                   value={`$${money(overdueOwed)}`}
-                  label="Overdue"
+                  label={t("monPayments.overdue")}
                 />
                 <StatsCard
                   icon={FaPiggyBank}
                   iconBgClass="bg-blue-100"
                   iconColorClass="text-blue-600"
                   value={`$${money(prepaidHeld)}`}
-                  label={`${MONEY_WORD.prepaid}, held`}
+                  label={t("monPayments.prepaidHeld")}
                 />
               </div>
 
@@ -311,14 +318,17 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                   they add up to it. */}
               <p className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-500">
                 {byMethod.length === 0 ? (
-                  <span>Nothing was received {WINDOWS[window_].toLowerCase()}.</span>
+                  <span>{t(`monPayments.nothingWasReceived.${window_}`)}</span>
                 ) : (
                   byMethod.map((m) => (
                     <span key={m.method} className="capitalize">
-                      {methodLabel(m.method)}{" "}
+                      {methodWord(t, m.method)}{" "}
                       <strong className="tabular-nums text-ink-800">${money(m.net)}</strong>
                       {m.refunds > 0 && (
-                        <span className="text-brick-700"> (−${money(m.refunds)} refunded)</span>
+                        <span className="text-brick-700">
+                          {" "}
+                          ({t("monPaySection.metaRefunded").replace("{amount}", `−$${money(m.refunds)}`)})
+                        </span>
                       )}
                     </span>
                   ))
@@ -331,10 +341,10 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                   onChange: setSearch,
                   placeholder:
                     view === "taken"
-                      ? "Search by patient, phone, RT / RF or invoice number"
+                      ? t("monPayments.searchTaken")
                       : view === "owed"
-                        ? "Search by patient, phone or invoice number"
-                        : "Search by patient or phone",
+                        ? t("monPayments.searchOwed")
+                        : t("monPayments.searchPrepaid"),
                 }}
                 shown={view === "owed" ? owedList.total : view === "taken" ? takenList.total : prepaidList.total}
                 total={
@@ -344,7 +354,13 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                       ? takenList.counts?.all ?? 0
                       : prepaidList.counts?.all ?? 0
                 }
-                unitLabel={view === "owed" ? "invoices" : view === "taken" ? "receipts" : "patients"}
+                unitLabel={
+                  view === "owed"
+                    ? t("billing.invoicesCount")
+                    : view === "taken"
+                      ? t("monPayments.unitReceipts")
+                      : t("monPayments.unitPatients")
+                }
                 groups={
                   view === "taken"
                     ? [
@@ -355,7 +371,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                           onChange: (v: string) => setReceiptFilter(v as ReceiptFilter),
                           options: (Object.keys(RECEIPT_FILTERS) as ReceiptFilter[]).map((id) => ({
                             value: id,
-                            label: RECEIPT_FILTERS[id],
+                            label: t(RECEIPT_FILTERS[id]),
                             count: takenList.counts?.[id] ?? 0,
                           })),
                         },
@@ -366,7 +382,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                           onChange: (v: string) => setWindow(v as WindowId),
                           options: (Object.keys(WINDOWS) as WindowId[]).map((id) => ({
                             value: id,
-                            label: WINDOWS[id],
+                            label: t(WINDOWS[id]),
                           })),
                         },
                       ]
@@ -377,10 +393,10 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
               {/* ── Who owes money, longest overdue first ─────────────────── */}
               {view === "owed" &&
                 (owed.length === 0 ? (
-                  <ListGap list={owedList} what="the unpaid invoices">
+                  <ListGap list={owedList} what={t("monPayments.whatOwed")}>
                     <EmptyState
                       icon={FaCashRegister}
-                      title={q ? `No ${MONEY_WORD.unpaid.toLowerCase()} invoice matches “${q}”` : `Nothing is ${MONEY_WORD.unpaid.toLowerCase()}`}
+                      title={q ? t("monPayments.noOwedMatch").replace("{q}", q) : t("monPayments.nothingUnpaid")}
                     />
                   </ListGap>
                 ) : (
@@ -388,12 +404,12 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                     <table className="table-cards w-full text-sm">
                       <thead className="bg-ink-50/80 text-xs text-ink-500">
                         <tr>
-                          <th className="px-4 py-3 text-start">Patient</th>
-                          <th className="px-4 py-3 text-start">Invoice</th>
-                          <th className="px-4 py-3 text-start">Due</th>
-                          <th className="px-4 py-3 text-end">{MONEY_WORD.billTotal}</th>
-                          <th className="px-4 py-3 text-end">{MONEY_WORD.paid}</th>
-                          <th className="px-4 py-3 text-end">{MONEY_WORD.unpaid}</th>
+                          <th className="px-4 py-3 text-start">{t("billing.colPatient")}</th>
+                          <th className="px-4 py-3 text-start">{t("monCommon.invoice")}</th>
+                          <th className="px-4 py-3 text-start">{t("money.due")}</th>
+                          <th className="px-4 py-3 text-end">{t(MONEY_KEY.billTotal)}</th>
+                          <th className="px-4 py-3 text-end">{t(MONEY_KEY.paid)}</th>
+                          <th className="px-4 py-3 text-end">{t(MONEY_KEY.unpaid)}</th>
                           <th className="px-4 py-3" />
                         </tr>
                       </thead>
@@ -402,7 +418,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                           <tr
                             key={r.id}
                             tabIndex={0}
-                            aria-label={`Open the money file of ${r.patient_name}`}
+                            aria-label={t("monCommon.openMoneyFileOf").replace("{name}", r.patient_name)}
                             onClick={() => openFile(r.patient_id)}
                             onKeyDown={(e) => {
                               if (e.key === "Enter" || e.key === " ") {
@@ -425,7 +441,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                               {formatDateBeirut(r.due_date)}
                               {r.days_overdue > 0 && (
                                 <Badge tone="brick" className="ms-2">
-                                  {r.days_overdue}d overdue
+                                  {t("monCommon.daysOverdue").replace("{n}", String(r.days_overdue))}
                                 </Badge>
                               )}
                             </td>
@@ -450,7 +466,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                                     })
                                   }
                                 >
-                                  <FaMoneyBillWave /> {MONEY_WORD.receivePayment}
+                                  <FaMoneyBillWave /> {t(MONEY_KEY.receivePayment)}
                                 </Button>
                               )}
                             </td>
@@ -465,10 +481,10 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
               {/* ── Receipts and refunds, newest first ───────────────────── */}
               {view === "taken" &&
                 (taken.length === 0 ? (
-                  <ListGap list={takenList} what="the receipts">
+                  <ListGap list={takenList} what={t("monPayments.whatReceipts")}>
                     <EmptyState
                       icon={FaReceipt}
-                      title={q ? `No receipt matches “${q}”` : `Nothing received ${WINDOWS[window_].toLowerCase()}`}
+                      title={q ? t("monPayments.noReceiptMatch").replace("{q}", q) : t(`monPayments.nothingReceived.${window_}`)}
                     />
                   </ListGap>
                 ) : (
@@ -480,7 +496,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                         <li
                           key={r.id}
                           tabIndex={0}
-                          aria-label={`Open the money file of ${r.patient_name}`}
+                          aria-label={t("monCommon.openMoneyFileOf").replace("{name}", r.patient_name)}
                           onClick={open}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
@@ -504,22 +520,24 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                               </span>
                               <span className="font-medium text-ink-900">{r.patient_name}</span>
                               <Badge tone="neutral" className="capitalize">
-                                {methodLabel(r.payment_method)}
+                                {methodWord(t, r.payment_method)}
                               </Badge>
                               {r.kind === "refund" ? (
                                 <Badge tone="brick">
-                                  {r.source ? `out of ${r.source.document_number}` : "refund"}
+                                  {r.source
+                                    ? t("monCommon.outOf").replace("{number}", r.source.document_number)
+                                    : t("monCommon.refundLower")}
                                 </Badge>
                               ) : (
                                 r.status !== "refund" && (
                                   <Badge tone={RECEIPT_STATUS_TONE[r.status]}>
-                                    {RECEIPT_STATUS_LABEL[r.status]}
+                                    {t(RECEIPT_STATUS_KEY[r.status])}
                                   </Badge>
                                 )
                               )}
                               {r.kind === "payment" && held > 0 && (
                                 <Badge tone="brand">
-                                  ${money(held)} {MONEY_WORD.prepaid.toLowerCase()}
+                                  {t("monCommon.amountPrepaid").replace("{amount}", `$${money(held)}`)}
                                 </Badge>
                               )}
                             </div>
@@ -529,24 +547,26 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                                 : [
                                     ...r.allocations.map(
                                       (a) =>
-                                        `$${money(a.amount)} → ${a.invoice?.invoice_number ?? "an invoice"}`,
+                                        `$${money(a.amount)} → ${a.invoice?.invoice_number ?? t("monCommon.anInvoice")}`,
                                     ),
-                                    ...r.refunds.map(
-                                      (f) => `−$${money(f.amount)} refunded (${f.document_number})`,
+                                    ...r.refunds.map((f) =>
+                                      t("monCommon.refundedLine")
+                                        .replace("{amount}", `−$${money(f.amount)}`)
+                                        .replace("{number}", f.document_number),
                                     ),
-                                  ].join(" · ") || `${MONEY_WORD.prepaid}: not on an invoice yet`}
+                                  ].join(" · ") || t("monCommon.prepaidNotOnInvoice")}
                               {r.kind === "payment" && r.notes && ` · ${r.notes}`}
                             </div>
                           </div>
                           <div className="text-end text-xs text-ink-500">
                             <div className="tabular-nums">{formatDateBeirut(r.payment_date)}</div>
-                            {r.taken_by && <div>by {r.taken_by}</div>}
+                            {r.taken_by && <div>{t("monCommon.byName").replace("{name}", r.taken_by)}</div>}
                           </div>
                           <div onClick={(e) => e.stopPropagation()}>
                             <Button
                               size="sm"
                               variant="ghost"
-                              aria-label={`Print ${r.document_number}`}
+                              aria-label={t("monCommon.printNumber").replace("{number}", r.document_number)}
                               onClick={() => printReceipt(r)}
                             >
                               <FaPrint />
@@ -564,10 +584,10 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
               {/* ── Who is holding prepaid money ──────────────────────────── */}
               {view === "prepaid" &&
                 (prepaid.length === 0 ? (
-                  <ListGap list={prepaidList} what="who holds prepaid money">
+                  <ListGap list={prepaidList} what={t("monPayments.whatPrepaid")}>
                     <EmptyState
                       icon={FaPiggyBank}
-                      title={q ? `Nobody matches “${q}”` : `Nobody has ${MONEY_WORD.prepaid.toLowerCase()} money`}
+                      title={q ? t("monPayments.nobodyMatches").replace("{q}", q) : t("monPayments.nobodyPrepaid")}
                     />
                   </ListGap>
                 ) : (
@@ -575,10 +595,10 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                     <table className="table-cards w-full text-sm">
                       <thead className="bg-ink-50/80 text-xs text-ink-500">
                         <tr>
-                          <th className="px-4 py-3 text-start">Patient</th>
-                          <th className="px-4 py-3 text-start">Since</th>
-                          <th className="px-4 py-3 text-start">Receipts</th>
-                          <th className="px-4 py-3 text-end">{MONEY_WORD.prepaid}</th>
+                          <th className="px-4 py-3 text-start">{t("billing.colPatient")}</th>
+                          <th className="px-4 py-3 text-start">{t("monPayments.since")}</th>
+                          <th className="px-4 py-3 text-start">{t("monPayments.receipts")}</th>
+                          <th className="px-4 py-3 text-end">{t(MONEY_KEY.prepaid)}</th>
                           <th className="px-4 py-3" />
                         </tr>
                       </thead>
@@ -587,7 +607,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                           <tr
                             key={r.patient_id}
                             tabIndex={0}
-                            aria-label={`Open the money file of ${r.patient_name}`}
+                            aria-label={t("monCommon.openMoneyFileOf").replace("{name}", r.patient_name)}
                             onClick={() => openFile(r.patient_id)}
                             onKeyDown={(e) => {
                               if (e.key === "Enter" || e.key === " ") {
@@ -618,7 +638,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
                                     setRefunding({ id: r.patient_id, label: r.patient_name, prepaid: r.prepaid })
                                   }
                                 >
-                                  <FaUndo /> {MONEY_WORD.refund}
+                                  <FaUndo /> {t(MONEY_KEY.refund)}
                                 </Button>
                               )}
                             </td>
@@ -636,8 +656,8 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
       <Modal
         isOpen={picking}
         onClose={() => setPicking(false)}
-        title={`${MONEY_WORD.receivePayment}: from whom?`}
-        description="It pays their unpaid invoices, oldest first; anything beyond that stays prepaid for their next invoice."
+        title={t("monPayments.pickTitle")}
+        description={t("monPayments.pickDescription")}
         maxWidth="max-w-lg"
       >
         {/* The API searches, so a clinic of any size answers as fast. */}
@@ -659,7 +679,7 @@ export function PaymentsBoard({ view, heading }: { view: PaymentsView; heading?:
         initialInvoiceId={receiving?.invoiceId ?? null}
         onClose={() => setReceiving(null)}
         onReceived={(outcome) => {
-          const who = receiving?.patient.label ?? "the patient";
+          const who = receiving?.patient.label ?? t("monPayments.thePatient");
           setReceiving(null);
           refresh();
           sayReceived(who, outcome);

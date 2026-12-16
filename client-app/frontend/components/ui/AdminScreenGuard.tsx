@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { screenPermission } from "@/lib/adminAccess";
@@ -20,6 +21,7 @@ export function AdminScreenGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { loading, user, can, lockedByPlan } = usePermissions();
   const needed = screenPermission(pathname);
+  const { t } = useTranslation();
 
   // Login page, open screens, or still resolving the user: render as is.
   if (!needed || loading || !user) return <>{children}</>;
@@ -33,18 +35,27 @@ export function AdminScreenGuard({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-white p-6">
       <div className="w-full max-w-md">
-        <h1 className="text-lg font-semibold text-ink-900">This section is not available to your role</h1>
+        <h1 className="text-lg font-semibold text-ink-900">{t("uiGuard.notForRole")}</h1>
         <p className="mt-2 text-sm text-ink-600">
-          Your role <span className="font-medium text-ink-900">{user.role}</span> does not have the permission{" "}
-          <code className="rounded-md bg-ink-100 px-1.5 py-0.5 text-xs text-ink-800">{needed}</code>. A clinic
-          administrator can grant it on the Roles page.
+          {fillIn(t("uiGuard.roleLacks"), {
+            role: <span className="font-medium text-ink-900">{user.role}</span>,
+            permission: <code className="rounded-md bg-ink-100 px-1.5 py-0.5 text-xs text-ink-800">{needed}</code>,
+          })}
         </p>
         <Link href="/admin" className={cn(buttonVariants(), "mt-5")}>
-          Back to dashboard
+          {t("patientPortal.backToDashboard")}
         </Link>
       </div>
     </main>
   );
+}
+
+/** A translated sentence with elements in place of its {placeholders}, wherever each language puts them. */
+function fillIn(text: string, parts: Record<string, ReactNode>): ReactNode[] {
+  return text.split(/(\{\w+\})/).map((piece, i) => {
+    const name = /^\{(\w+)\}$/.exec(piece)?.[1];
+    return <Fragment key={i}>{name && name in parts ? parts[name] : piece}</Fragment>;
+  });
 }
 
 /** What a plan leaves out: its name, which plan has it, and what it does. */

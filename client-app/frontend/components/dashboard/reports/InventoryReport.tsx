@@ -29,6 +29,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Card, Kpi, Donut, ChartTooltip, money, SERIES, INK, STOCK_COLOR } from "@/components/dashboard/chart-kit";
 import { pct } from "@/components/dashboard/date-range";
 import { FilterSelect } from "@/components/dashboard/FilterSelect";
+import { useTranslation } from "@/lib/i18n";
 
 interface Item {
   id: number;
@@ -56,13 +57,23 @@ const prevMonthKey = (key: string) => {
   const [y, m] = key.split("-").map(Number);
   return monthKey(new Date(y, m - 2, 1));
 };
-const monthName = (m: number, style: "short" | "long" = "short") =>
-  new Date(2000, m - 1, 1).toLocaleDateString(undefined, { month: style });
-const monthLabel = (key: string) => {
+const monthName = (locale: string, m: number, style: "short" | "long" = "short") =>
+  new Date(2000, m - 1, 1).toLocaleDateString(locale, { month: style });
+const monthLabel = (locale: string, key: string) => {
   const [y, m] = key.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+  return new Date(y, m - 1, 1).toLocaleDateString(locale, { month: "short", year: "numeric" });
 };
 
+/** The word for each category the app names itself; a category the clinic typed is shown as typed. */
+const CATEGORY_WORD: Record<string, string> = {
+  Disposables: "inventory.disposables",
+  Materials: "inventory.materials",
+  Medications: "inventory.medications",
+  Instruments: "inventory.instruments",
+  General: "rptStock.general",
+};
+
+/** The category's canonical name, the key CATEGORY_WORD translates; a category the clinic typed is capitalised. */
 const categoryLabel = (c: string) => {
   const key = (c || "").toLowerCase();
   const known: Record<string, string> = {
@@ -75,6 +86,10 @@ const categoryLabel = (c: string) => {
 };
 
 export default function InventoryReport() {
+  const { t, language } = useTranslation();
+  const locale = language === "ar" ? "ar-LB" : language === "fr" ? "fr-FR" : "en-US";
+  const catName = (c: string) => (CATEGORY_WORD[c] ? t(CATEGORY_WORD[c]) : c);
+  const allOf = (c: string) => t("rptInventory.allOfCategory").replace("{category}", catName(c).toLowerCase());
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -103,7 +118,7 @@ export default function InventoryReport() {
         setItems(mapped);
       })
       .catch(() => {
-        if (!cancelled) toast.error("Failed to load inventory analytics.");
+        if (!cancelled) toast.error(t("rptInventory.loadFailed"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -164,7 +179,7 @@ export default function InventoryReport() {
         if (!cancelled) setPurchases(rows);
       })
       .catch(() => {
-        if (!cancelled) toast.error("Failed to load purchase history.");
+        if (!cancelled) toast.error(t("rptInventory.purchasesFailed"));
       })
       .finally(() => {
         if (!cancelled) setPurchasesLoading(false);
@@ -188,19 +203,21 @@ export default function InventoryReport() {
     const counts = new Map<string, number>();
     items.forEach((i) => counts.set(i.category, (counts.get(i.category) ?? 0) + 1));
     return [
-      { value: ALL, label: "All categories" },
-      ...[...counts.keys()].sort().map((c) => ({ value: c, label: c, hint: String(counts.get(c)) })),
+      { value: ALL, label: t("inventory.allCategories") },
+      ...[...counts.keys()].sort().map((c) => ({ value: c, label: catName(c), hint: String(counts.get(c)) })),
     ];
-  }, [items]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, t]);
   // The item list follows the category; an item outside the new category is dropped.
   const itemOptions = useMemo(
     () => [
-      { value: ALL, label: categoryFilter === ALL ? "All items" : `All ${categoryFilter.toLowerCase()}` },
+      { value: ALL, label: categoryFilter === ALL ? t("inventory.statusAll") : allOf(categoryFilter) },
       ...[...categoryItems]
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((i) => ({ value: String(i.id), label: i.name, hint: i.category })),
+        .map((i) => ({ value: String(i.id), label: i.name, hint: catName(i.category) })),
     ],
-    [categoryItems, categoryFilter],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [categoryItems, categoryFilter, t],
   );
   useEffect(() => {
     if (itemFilter !== ALL && !categoryItems.some((i) => String(i.id) === itemFilter)) setItemFilter(ALL);
@@ -214,10 +231,10 @@ export default function InventoryReport() {
   }, [items, thisYear]);
   const lastMonthOfYear = year === thisYear ? now.getMonth() + 1 : 12;
   const monthOptions = [
-    { value: ALL, label: "All months" },
+    { value: ALL, label: t("expenses.allMonths") },
     ...Array.from({ length: 12 }, (_, i) => ({
       value: pad2(i + 1),
-      label: monthName(i + 1, "long"),
+      label: monthName(locale, i + 1, "long"),
       disabled: i + 1 > lastMonthOfYear,
     })),
   ];
@@ -268,7 +285,7 @@ export default function InventoryReport() {
   const spendChart = Array.from({ length: 12 }, (_, i) => {
     const key = monthKey(new Date(thisYear, now.getMonth() - 11 + i, 1));
     const [y, m] = key.split("-").map(Number);
-    return { key, label: `${monthName(m)} ${String(y).slice(2)}`, spend: spendOf(scopedIds, key) };
+    return { key, label: `${monthName(locale, m)} ${String(y).slice(2)}`, spend: spendOf(scopedIds, key) };
   });
   const cellMax = Math.max(0, ...spendByItem.flatMap((r) => r.row));
   const focusIdx = focusMonth ? months.indexOf(focusMonth) : -1;
@@ -278,12 +295,16 @@ export default function InventoryReport() {
   const priorSpend = focusMonth
     ? spendOf(scopedIds, prevMonthKey(focusMonth))
     : months.reduce((s, m) => s + spendOf(scopedIds, `${year - 1}${m.slice(4)}`), 0);
-  const periodLabel = focusMonth ? monthLabel(focusMonth) : year === thisYear ? `${year} to date` : String(year);
-  const compareLabel = focusMonth
-    ? "vs. previous month"
+  const periodLabel = focusMonth
+    ? monthLabel(locale, focusMonth)
     : year === thisYear
-      ? "vs. same period last year"
-      : "vs. previous year";
+      ? t("rptInventory.yearToDate").replace("{year}", String(year))
+      : String(year);
+  const compareLabel = focusMonth
+    ? t("rptInventory.vsPrevMonth")
+    : year === thisYear
+      ? t("rptInventory.vsSamePeriodLastYear")
+      : t("rptInventory.vsPrevYear");
 
   const lowCount = scopedItems.filter((i) => i.status === "low").length;
   const outCount = scopedItems.filter((i) => i.status === "out").length;
@@ -295,11 +316,12 @@ export default function InventoryReport() {
     (itemFilter === ALL ? items : scopedItems).forEach((i) => (counts[i.category] = (counts[i.category] ?? 0) + 1));
     return Object.entries(counts).map(([cat, count], i) => ({
       key: cat,
-      label: cat,
+      label: catName(cat),
       value: count,
       color: SERIES[i % SERIES.length],
     }));
-  }, [items, scopedItems, itemFilter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, scopedItems, itemFilter, t]);
 
   const stockByCategory = useMemo(() => {
     const cats = Array.from(new Set(scopedItems.map((i) => i.category))).sort();
@@ -307,13 +329,17 @@ export default function InventoryReport() {
       const rows = scopedItems.filter((i) => i.category === c);
       return {
         key: c,
-        label: c,
+        label: catName(c),
         ok: rows.filter((r) => r.status === "ok").length,
         low: rows.filter((r) => r.status === "low").length,
         out: rows.filter((r) => r.status === "out").length,
       };
     });
-  }, [scopedItems]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopedItems, t]);
+
+  const stockWord = (s: "ok" | "low" | "out") =>
+    s === "ok" ? t("inventory.okBadge") : s === "low" ? t("adminDashboard.home.low") : t("rptInventory.out");
 
   const lowStock = scopedItems
     .filter((i) => i.status !== "ok")
@@ -324,34 +350,34 @@ export default function InventoryReport() {
   return (
     <div>
       {loading && items.length === 0 ? (
-        <LoadingSpinner label="Loading inventory analytics" />
+        <LoadingSpinner label={t("rptInventory.loading")} />
       ) : (
         <>
           {/* Filters share the full width: 2×2 on small screens, one row from lg up. */}
           <div className="mb-5 flex flex-wrap items-center gap-2 lg:flex-nowrap">
             <FilterSelect
-              label="Category"
+              label={t("inventory.category")}
               value={categoryFilter}
               options={categoryOptions}
               onChange={setCategoryFilter}
               className="basis-[calc(50%-4px)] lg:basis-0 flex-1"
             />
             <FilterSelect
-              label="Item"
+              label={t("inventory.item")}
               value={itemFilter}
               options={itemOptions}
               onChange={setItemFilter}
               className="basis-[calc(50%-4px)] lg:basis-0 flex-1"
             />
             <FilterSelect
-              label="Month"
+              label={t("rptInventory.month")}
               value={monthFilter}
               options={monthOptions}
               onChange={setMonthFilter}
               className="basis-[calc(50%-4px)] lg:basis-0 flex-1"
             />
             <FilterSelect
-              label="Year"
+              label={t("rptInventory.year")}
               value={yearFilter}
               options={yearOptions}
               onChange={setYearFilter}
@@ -363,33 +389,33 @@ export default function InventoryReport() {
                 onClick={resetFilters}
                 className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 lg:w-auto"
               >
-                <FaTimes className="text-[10px]" /> Reset filters
+                <FaTimes className="text-[10px]" /> {t("rptInventory.resetFilters")}
               </button>
             )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
             <Kpi
-              label={itemFilter !== ALL ? "Items" : categoryFilter === ALL ? "Total items" : categoryFilter}
+              label={itemFilter !== ALL ? t("rptInventory.items") : categoryFilter === ALL ? t("inventory.totalItems") : catName(categoryFilter)}
               value={scopedItems.length.toLocaleString()}
-              sub="Current stock"
+              sub={t("inventory.currentStock")}
             />
             <Kpi
-              label="Low stock"
+              label={t("inventory.lowStock")}
               value={lowCount.toLocaleString()}
               tone={lowCount > 0 ? "warn" : "neutral"}
-              sub="Current stock"
+              sub={t("inventory.currentStock")}
             />
             <Kpi
-              label="Out of stock"
+              label={t("inventory.statusOut")}
               value={outCount.toLocaleString()}
               tone={outCount > 0 ? "bad" : "neutral"}
-              sub="Current stock"
+              sub={t("inventory.currentStock")}
             />
-            <Kpi label="Estimated value" value={money(totalValue)} sub="Quantity × unit cost" />
+            <Kpi label={t("rptInventory.estimatedValue")} value={money(totalValue)} sub={t("rptInventory.valueHint")} />
             <Kpi
               icon={<FaShoppingCart />}
-              label={`Spend · ${periodLabel}`}
+              label={t("rptInventory.spendFor").replace("{period}", periodLabel)}
               value={purchasesLoading ? "…" : money(periodSpend)}
               sub={compareLabel}
               delta={purchasesLoading ? null : pct(periodSpend, priorSpend)}
@@ -397,17 +423,23 @@ export default function InventoryReport() {
           </div>
 
           <Card
-            title={`Monthly spend${itemFilter !== ALL ? ` · ${scopedItems[0]?.name ?? ""}` : categoryFilter !== ALL ? ` · ${categoryFilter}` : " by item"}`}
-            subtitle="Stock-in quantity × unit cost paid"
+            title={
+              itemFilter !== ALL
+                ? `${t("rptInventory.monthlySpend")} · ${scopedItems[0]?.name ?? ""}`
+                : categoryFilter !== ALL
+                  ? `${t("rptInventory.monthlySpend")} · ${catName(categoryFilter)}`
+                  : t("rptInventory.monthlySpendByItem")
+            }
+            subtitle={t("rptInventory.spendHint")}
             className="mb-5"
           >
             {purchasesLoading ? (
               <p className="flex h-[200px] items-center justify-center text-sm text-gray-400">
-                Loading purchase history…
+                {t("rptInventory.loadingPurchases")}
               </p>
             ) : (
               <>
-                <p className="mb-2 text-xs font-medium text-ink-500">Last 12 months</p>
+                <p className="mb-2 text-xs font-medium text-ink-500">{t("adminDashboard.last12Months")}</p>
                 <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height={180}>
                   <BarChart data={spendChart} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} barCategoryGap="25%">
                     <CartesianGrid vertical={false} stroke={INK.grid} />
@@ -428,7 +460,7 @@ export default function InventoryReport() {
                     <Tooltip cursor={{ fill: "rgba(0,0,0,0.03)" }} content={<ChartTooltip formatter={money} />} />
                     <Bar
                       dataKey="spend"
-                      name="Spend"
+                      name={t("rptInventory.spend")}
                       fill={SERIES[0]}
                       radius={[4, 4, 0, 0]}
                       maxBarSize={36}
@@ -445,24 +477,23 @@ export default function InventoryReport() {
                 </ResponsiveContainer>
 
                 <p className="mt-5 mb-2 text-xs font-medium text-ink-500">
-                  By item · {focusMonth ? monthLabel(focusMonth) : year}
+                  {t("rptInventory.byItemFor").replace("{period}", focusMonth ? monthLabel(locale, focusMonth) : String(year))}
                 </p>
                 {spendByItem.length === 0 ? (
                   <p className="flex h-24 items-center justify-center text-sm text-gray-400">
-                    No stock-in purchases
-                    {itemFilter !== ALL
-                      ? " for this item"
+                    {(itemFilter !== ALL
+                      ? t("rptInventory.noPurchasesItem")
                       : categoryFilter !== ALL
-                        ? ` in ${categoryFilter.toLowerCase()}`
-                        : ""}{" "}
-                    in {year}.
+                        ? t("rptInventory.noPurchasesCategory").replace("{category}", catName(categoryFilter).toLowerCase())
+                        : t("rptInventory.noPurchases")
+                    ).replace("{year}", String(year))}
                   </p>
                 ) : (
                   <div className="max-h-[360px] overflow-auto rounded-lg border border-ink-200">
                     <table className="w-full text-xs">
                       <thead className="sticky top-0 z-10 bg-white">
                         <tr className="border-b border-gray-100 text-gray-500">
-                          <th className="sticky start-0 bg-white px-3 py-2 text-start font-medium">Item</th>
+                          <th className="sticky start-0 bg-white px-3 py-2 text-start font-medium">{t("inventory.item")}</th>
                           {months.map((m, i) => (
                             <th
                               key={m}
@@ -471,7 +502,7 @@ export default function InventoryReport() {
                                 i === focusIdx && "text-brand",
                               )}
                             >
-                              {monthName(i + 1)}
+                              {monthName(locale, i + 1)}
                             </th>
                           ))}
                           <th className="px-3 py-2 text-end font-medium">{year}</th>
@@ -479,11 +510,11 @@ export default function InventoryReport() {
                             className="whitespace-nowrap px-3 py-2 text-end font-medium"
                             title={
                               focusMonth
-                                ? `${monthLabel(focusMonth)} vs. the month before`
-                                : "Latest month vs. the month before"
+                                ? t("rptInventory.vsMonthBefore").replace("{month}", monthLabel(locale, focusMonth))
+                                : t("rptInventory.latestVsMonthBefore")
                             }
                           >
-                            MoM
+                            {t("rptInventory.mom")}
                           </th>
                         </tr>
                       </thead>
@@ -519,7 +550,7 @@ export default function InventoryReport() {
                                 <p className="truncate font-medium text-gray-900" title={item.name}>
                                   {item.name}
                                 </p>
-                                <p className="truncate text-[10px] text-gray-400">{item.category}</p>
+                                <p className="truncate text-[10px] text-gray-400">{catName(item.category)}</p>
                               </td>
                               {row.map((v, i) => (
                                 <td
@@ -567,10 +598,10 @@ export default function InventoryReport() {
                         <tr className="border-t border-gray-200 font-semibold text-gray-900">
                           <td className="sticky start-0 bg-white px-3 py-2">
                             {itemFilter !== ALL
-                              ? "Total"
+                              ? t("adminDashboard.home.total")
                               : categoryFilter === ALL
-                                ? "All items"
-                                : `All ${categoryFilter.toLowerCase()}`}
+                                ? t("inventory.statusAll")
+                                : allOf(categoryFilter)}
                           </td>
                           {monthTotals.map((v, i) => (
                             <td
@@ -598,15 +629,15 @@ export default function InventoryReport() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
             <Card
-              title="Stock health by category"
-              subtitle="OK / low / out"
+              title={t("adminDashboard.stockHealth")}
+              subtitle={t("rptInventory.okLowOut")}
               className="lg:col-span-2"
               action={
                 <div className="flex items-center gap-3 text-[11px] text-gray-500">
                   {(["ok", "low", "out"] as const).map((s) => (
                     <span key={s} className="inline-flex items-center gap-1">
                       <span className="h-2 w-2 rounded-sm" style={{ background: STOCK_COLOR[s] }} />
-                      {s === "ok" ? "OK" : s === "low" ? "Low" : "Out"}
+                      {stockWord(s)}
                     </span>
                   ))}
                 </div>
@@ -614,7 +645,7 @@ export default function InventoryReport() {
             >
               {stockByCategory.length === 0 ? (
                 <p className="flex h-[200px] items-center justify-center text-sm text-gray-400">
-                  No inventory items yet.
+                  {t("rptInventory.noItems")}
                 </p>
               ) : (
                 <ResponsiveContainer initialDimension={{ width: 1, height: 1 }} width="100%" height={200}>
@@ -640,7 +671,7 @@ export default function InventoryReport() {
                         key={s}
                         dataKey={s}
                         stackId="stock"
-                        name={s === "ok" ? "OK" : s === "low" ? "Low" : "Out"}
+                        name={stockWord(s)}
                         fill={STOCK_COLOR[s]}
                         stroke={INK.surface}
                         strokeWidth={2}
@@ -658,30 +689,30 @@ export default function InventoryReport() {
               )}
             </Card>
 
-            <Card title="By category">
+            <Card title={t("rptInventory.byCategory")}>
               <Donut
                 slices={categorySlices}
                 selected={categoryFilter === ALL ? null : categoryFilter}
                 onSelect={(key) => setCategoryFilter((prev) => (prev === key ? ALL : key))}
-                emptyLabel="No inventory items yet."
-                hint="items"
+                emptyLabel={t("rptInventory.noItems")}
+                hint={t("inventory.items")}
               />
             </Card>
           </div>
 
           <Card
-            title="Low-stock alerts"
+            title={t("rptInventory.lowStockAlerts")}
             action={
               <Link
                 href="/admin/inventory"
                 className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
               >
-                Manage <FaChevronRight className="text-[9px] rtl:rotate-180" />
+                {t("common.manage")} <FaChevronRight className="text-[9px] rtl:rotate-180" />
               </Link>
             }
           >
             {lowStock.length === 0 ? (
-              <p className="text-sm text-gray-500">All items are well stocked.</p>
+              <p className="text-sm text-gray-500">{t("rptInventory.allWellStocked")}</p>
             ) : (
               <ul className="max-h-[260px] space-y-2 overflow-y-auto pe-1">
                 {lowStock.map((item) => (
@@ -705,7 +736,7 @@ export default function InventoryReport() {
                         {item.name}
                       </p>
                       <p className="truncate text-[11px] text-gray-500">
-                        {item.quantity} / min {item.minimum}
+                        {item.quantity} / {t("inventory.min")} {item.minimum}
                       </p>
                     </div>
                     <div className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-white">

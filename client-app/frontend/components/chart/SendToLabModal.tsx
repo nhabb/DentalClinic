@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/FormField";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 import { errorText } from "@/lib/api/request";
 import { previewLabSend, sendLabCase, type LabCase, type LabSendPreview } from "@/lib/api/work-case";
 
@@ -34,7 +35,8 @@ export function SendToLabModal({
   const [preview, setPreview] = useState<LabSendPreview | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<"email" | "whatsapp" | null>(null);
-  const labName = labCase.lab?.name ?? "the lab";
+  const { t } = useTranslation();
+  const labName = labCase.lab?.name ?? t("pfLabSend.theLab");
 
   // The message as the lab will read it: at once on open, then once typing pauses.
   useEffect(() => {
@@ -65,9 +67,9 @@ export function SendToLabModal({
     setBusy("email");
     try {
       const r = await sendLabCase(labCase.id, { channel: "email", note, mark_sent: markSent });
-      await done(`Sent to ${labName} at ${r.to}.`);
+      await done(t("pfLabSend.sentTo").replace("{lab}", labName).replace("{to}", r.to));
     } catch (err) {
-      toast.error(errorText(err, "Could not send the email."));
+      toast.error(errorText(err, t("pfLabSend.emailFailed")));
     } finally {
       setBusy(null);
     }
@@ -82,10 +84,10 @@ export function SendToLabModal({
       const r = await sendLabCase(labCase.id, { channel: "whatsapp", note, mark_sent: markSent });
       if (tab && r.url) tab.location.href = r.url;
       else if (r.url) window.location.href = r.url;
-      await done("WhatsApp is open with the message typed in: press Send there.");
+      await done(t("pfLabSend.whatsappOpen"));
     } catch (err) {
       tab?.close();
-      toast.error(errorText(err, "Could not prepare the WhatsApp message."));
+      toast.error(errorText(err, t("pfLabSend.whatsappFailed")));
     } finally {
       setBusy(null);
     }
@@ -95,77 +97,80 @@ export function SendToLabModal({
     <Modal
       isOpen={open}
       onClose={onClose}
-      title={`Send case #${labCase.id} to ${labName}`}
-      description="The case, your explanation and links to its files. The patient is named by initials only."
+      title={t("pfLabSend.title").replace("{id}", String(labCase.id)).replace("{lab}", labName)}
+      description={t("pfLabSend.description")}
       maxWidth="max-w-2xl"
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="ghost" onClick={onClose} disabled={!!busy}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="outline"
             onClick={openWhatsApp}
             disabled={!!busy || !preview?.phone}
-            title={preview?.phone ? `WhatsApp to +${preview.phone}` : "The lab has no phone number on file"}
+            title={preview?.phone ? t("pfLabSend.whatsappTo").replace("{phone}", `+${preview.phone}`) : t("pfLabSend.noPhone")}
           >
             <FaWhatsapp className="me-1.5 text-leaf-600" />
-            {busy === "whatsapp" ? "Opening…" : "Open in WhatsApp"}
+            {busy === "whatsapp" ? t("pfLabSend.opening") : t("pfLabSend.openWhatsApp")}
           </Button>
           <Button
             onClick={sendEmail}
             disabled={!!busy || !preview?.email}
-            title={preview?.email ? `Email to ${preview.email}` : "The lab has no email on file"}
+            title={preview?.email ? t("pfLabSend.emailTo").replace("{email}", preview.email) : t("pfLabSend.noEmail")}
           >
             <FaEnvelope className="me-1.5" />
-            {busy === "email" ? "Sending…" : "Send email"}
+            {busy === "email" ? t("auth.sending") : t("pfLabSend.sendEmail")}
           </Button>
         </div>
       }
     >
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2 text-xs">
-          <Reach icon={FaEnvelope} value={preview?.email ?? null} missing="No email on file" />
-          <Reach icon={FaWhatsapp} value={preview?.phone ? `+${preview.phone}` : null} missing="No WhatsApp number" />
+          <Reach icon={FaEnvelope} value={preview?.email ?? null} missing={t("pfLabSend.noEmailChip")} />
+          <Reach icon={FaWhatsapp} value={preview?.phone ? `+${preview.phone}` : null} missing={t("pfLabSend.noWhatsApp")} />
           {preview && (!preview.email || !preview.phone) && (
             <Link href="/admin/settings/lists?tab=lab" className="self-center text-brand-700 hover:underline">
-              Add it in Settings, Lists, Lab
+              {t("pfLabSend.addInSettings")}
             </Link>
           )}
         </div>
 
         <label className="block text-sm font-medium text-ink-800">
-          Explanation for the lab
+          {t("pfLabSend.explanation")}
           <textarea
             className={cn(inputClass, "mt-1.5 h-auto min-h-24 py-2.5")}
             value={note}
             maxLength={2000}
-            placeholder="What the technician should know: shade details, margins, the try-in date…"
+            placeholder={t("pfLabSend.explanationPlaceholder")}
             onChange={(e) => setNote(e.target.value)}
           />
         </label>
 
         <div>
           <div className="mb-1.5 flex items-center justify-between gap-2">
-            <span className="text-sm font-medium text-ink-800">What the lab receives</span>
+            <span className="text-sm font-medium text-ink-800">{t("pfLabSend.receives")}</span>
             {preview && preview.files > 0 && (
               <span className="flex items-center gap-1 text-xs text-ink-500">
-                <FaPaperclip className="text-[10px]" /> {preview.files} file{preview.files > 1 ? "s" : ""} as links, valid 7 days
+                <FaPaperclip className="text-[10px]" />{" "}
+                {preview.files > 1
+                  ? t("pfLabSend.filesLinksMany").replace("{n}", String(preview.files))
+                  : t("pfLabSend.filesLinksOne")}
               </span>
             )}
           </div>
           <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-ink-200 bg-ink-50 px-3.5 py-3 font-sans text-xs leading-relaxed text-ink-800">
-            {failed ? "The preview could not be loaded." : preview ? preview.text : "Loading…"}
+            {failed ? t("pfLabSend.previewFailed") : preview ? preview.text : t("common.loading")}
           </pre>
           <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-500">
-            <FaLock className="text-[10px]" /> No price or cost is ever sent.
+            <FaLock className="text-[10px]" /> {t("pfLabSend.noPrice")}
           </p>
         </div>
 
         {labCase.status === "ordered" && (
           <label className="flex items-center gap-2 text-sm text-ink-700">
             <input type="checkbox" checked={markSent} onChange={(e) => setMarkSent(e.target.checked)} />
-            Mark the case as sent to the lab
+            {t("pfLabSend.markSent")}
           </label>
         )}
       </div>

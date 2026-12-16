@@ -34,6 +34,7 @@ import {
   within,
   pct,
 } from "@/components/dashboard/date-range";
+import { useTranslation } from "@/lib/i18n";
 
 interface Appt {
   id: number;
@@ -42,7 +43,7 @@ interface Appt {
   type: string;
   /** 0 when the appointment names no doctor. */
   doctorId: number;
-  /** From the row itself: the doctor may be an admin, whom /users/doctors does not list. */
+  /** From the row itself: the doctor may be an admin, whom /users/doctors does not list. Without the "Dr." title. */
   doctorName: string;
 }
 
@@ -51,28 +52,31 @@ interface Appt {
 function doctorOf(a: any): { id: number; name: string } {
   const doc = a.users_appointments_doctor_idTousers;
   const id = Number(a.doctor_id ?? doc?.id ?? 0);
-  const name = doc ? `Dr. ${[doc.first_name, doc.last_name].filter(Boolean).join(" ")}` : "";
+  const name = doc ? [doc.first_name, doc.last_name].filter(Boolean).join(" ") : "";
   return { id, name };
 }
 
 const RANGE_LABEL: Record<RangeKey, string> = {
-  "7d": "7D",
-  "30d": "30D",
-  "90d": "90D",
-  "6m": "6M",
-  "12m": "12M",
-  all: "All",
+  "7d": "rptCommon.range7d",
+  "30d": "rptCommon.range30d",
+  "90d": "rptCommon.range90d",
+  "6m": "rptCommon.range6m",
+  "12m": "rptCommon.range12m",
+  all: "rptCommon.rangeAll",
 };
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** The type an appointment with no reason is counted under; shown in the page's language. */
+const CHECKUP = "Checkup";
 
-const bucketLabel = (b: { start: string; end: string }, g: ReturnType<typeof granularityFor>) => {
+const bucketLabel = (locale: string, b: { start: string; end: string }, g: ReturnType<typeof granularityFor>) => {
   const d = new Date(`${b.start}T12:00:00`);
-  if (g === "month") return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (g === "month") return d.toLocaleDateString(locale, { month: "short", year: "2-digit" });
+  return d.toLocaleDateString(locale, { month: "short", day: "numeric" });
 };
 
 export default function AppointmentsReport() {
+  const { t, language } = useTranslation();
+  const locale = language === "ar" ? "ar-LB" : language === "fr" ? "fr-FR" : "en-US";
   const [range, setRange] = useState<RangeKey>("6m");
   const [appointments, setAppointments] = useState<Appt[]>([]);
   const [loading, setLoading] = useState(true);
@@ -95,7 +99,7 @@ export default function AppointmentsReport() {
               id: Number(a.id),
               date: a.appointment_date ? String(a.appointment_date).slice(0, 10) : "",
               status: a.status,
-              type: (a.reason || "Checkup").replace(/^Rescheduled: /, ""),
+              type: (a.reason || CHECKUP).replace(/^Rescheduled: /, ""),
               doctorId: doctor.id,
               doctorName: doctor.name,
             };
@@ -103,7 +107,7 @@ export default function AppointmentsReport() {
         );
       })
       .catch(() => {
-        if (!cancelled) toast.error("Failed to load appointment analytics.");
+        if (!cancelled) toast.error(t("rptAppointments.loadFailed"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -134,7 +138,17 @@ export default function AppointmentsReport() {
     for (const a of appointments) if (a.doctorName && !names.has(a.doctorId)) names.set(a.doctorId, a.doctorName);
     return names;
   }, [appointments]);
-  const doctorName = (id: number) => (id ? (doctorNames.get(id) ?? "Doctor") : "No doctor named");
+  const doctorName = (id: number) => {
+    if (!id) return t("adminDashboard.home.unknownDoctor");
+    const name = doctorNames.get(id);
+    return name ? t("rptAppointments.drName").replace("{name}", name) : t("appointments.doctor");
+  };
+  /** A status in the app's words ("To confirm", "Done"…); one without a word is spelled from its code. */
+  const statusName = (status: string) => {
+    const key = `apptStatus.${status}`;
+    const word = t(key);
+    return word !== key ? word : status.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  };
 
   const rate = (rows: Appt[], statuses: string[]) =>
     rows.length === 0 ? 0 : (rows.filter((a) => statuses.includes(a.status)).length / rows.length) * 100;
@@ -149,7 +163,7 @@ export default function AppointmentsReport() {
   const granularity = granularityFor(range);
   const buckets = useMemo(() => bucketsFor(range, bounds.start, bounds.end, earliest), [range, bounds, earliest]);
   const volumeChart = buckets.map((b) => ({
-    label: bucketLabel(b, granularity),
+    label: bucketLabel(locale, b, granularity),
     count: inRange.filter((a) => within(a.date, b.start, b.end)).length,
   }));
 
@@ -157,7 +171,7 @@ export default function AppointmentsReport() {
   inRange.forEach((a) => (statusCounts[a.status] = (statusCounts[a.status] ?? 0) + 1));
   const statusSlices = Object.entries(statusCounts).map(([status, count]) => ({
     key: status,
-    label: status.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()),
+    label: statusName(status),
     value: count,
     color: APPT_STATUS_COLOR[status] ?? SERIES[0],
   }));
@@ -167,7 +181,12 @@ export default function AppointmentsReport() {
   const typeRows = Object.entries(typeCounts)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 8)
-    .map(([type, count], i) => ({ key: type, label: type, value: count, color: SERIES[i % SERIES.length] }));
+    .map(([type, count], i) => ({
+      key: type,
+      label: type === CHECKUP ? t("rptAppointments.checkup") : type,
+      value: count,
+      color: SERIES[i % SERIES.length],
+    }));
 
   const doctorCounts: Record<string, number> = {};
   inRange.forEach((a) => (doctorCounts[a.doctorId] = (doctorCounts[a.doctorId] ?? 0) + 1));
@@ -182,7 +201,7 @@ export default function AppointmentsReport() {
   inRange.forEach((a) => {
     if (a.date) weekdayCounts[new Date(`${a.date}T12:00:00`).getDay()]++;
   });
-  const weekdayChart = WEEKDAYS.map((label, i) => ({ label, count: weekdayCounts[i] }));
+  const weekdayChart = weekdayCounts.map((count, i) => ({ label: t(`appointments.days.${i}`), count }));
 
   return (
     <div>
@@ -196,35 +215,35 @@ export default function AppointmentsReport() {
               range === r ? "bg-white text-ink-900 ring-1 ring-ink-200" : "text-ink-500 hover:text-ink-900"
             }`}
           >
-            {RANGE_LABEL[r]}
+            {t(RANGE_LABEL[r])}
           </button>
         ))}
       </div>
 
       {loading && appointments.length === 0 ? (
-        <LoadingSpinner label="Loading appointment analytics" />
+        <LoadingSpinner label={t("rptAppointments.loading")} />
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <Kpi
-              label="Appointments"
+              label={t("adminDashboard.home.appointments")}
               value={inRange.length.toLocaleString()}
               delta={pct(inRange.length, inPrevRange.length)}
             />
             <Kpi
-              label="Completion rate"
+              label={t("rptAppointments.completionRate")}
               value={`${Math.round(completionRate)}%`}
               tone="good"
               delta={pct(completionRate, prevCompletionRate)}
             />
             <Kpi
-              label="No-show rate"
+              label={t("rptAppointments.noShowRate")}
               value={`${Math.round(noShowRate)}%`}
               tone={noShowRate > 10 ? "warn" : "neutral"}
               delta={pct(noShowRate, prevNoShowRate)}
             />
             <Kpi
-              label="Cancellation rate"
+              label={t("rptAppointments.cancellationRate")}
               value={`${Math.round(cancelRate)}%`}
               tone={cancelRate > 10 ? "bad" : "neutral"}
               delta={pct(cancelRate, prevCancelRate)}
@@ -232,10 +251,18 @@ export default function AppointmentsReport() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
-            <Card title="Volume over time" subtitle={`${inRange.length} appointments`} className="lg:col-span-2">
+            <Card
+              title={t("rptAppointments.volumeOverTime")}
+              subtitle={
+                inRange.length === 1
+                  ? t("adminDashboard.home.oneAppointment")
+                  : t("adminDashboard.home.nAppointments").replace("{n}", String(inRange.length))
+              }
+              className="lg:col-span-2"
+            >
               {volumeChart.every((b) => b.count === 0) ? (
                 <p className="flex h-64 items-center justify-center text-sm text-gray-400">
-                  No appointments in this period.
+                  {t("adminDashboard.home.noAppointmentsInPeriod")}
                 </p>
               ) : (
                 <div className="h-64">
@@ -258,7 +285,7 @@ export default function AppointmentsReport() {
                       <Tooltip content={<ChartTooltip />} />
                       <Bar
                         dataKey="count"
-                        name="Appointments"
+                        name={t("adminDashboard.home.appointments")}
                         fill={SERIES[0]}
                         radius={[6, 6, 0, 0]}
                         isAnimationActive={false}
@@ -269,41 +296,41 @@ export default function AppointmentsReport() {
               )}
             </Card>
 
-            <Card title="By status">
+            <Card title={t("rptCommon.byStatus")}>
               <Donut
                 slices={statusSlices}
                 selected={selectedStatus}
                 onSelect={(key) => setSelectedStatus((prev) => (prev === key ? null : key))}
-                emptyLabel="No appointments in this period."
-                hint="total"
+                emptyLabel={t("adminDashboard.home.noAppointmentsInPeriod")}
+                hint={t("adminDashboard.home.total")}
               />
             </Card>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <Card title="By type">
+            <Card title={t("rptAppointments.byType")}>
               <HBars
                 rows={typeRows}
                 selected={selectedType}
                 onSelect={(key) => setSelectedType((prev) => (prev === key ? null : key))}
-                emptyLabel="No appointments in this period."
+                emptyLabel={t("adminDashboard.home.noAppointmentsInPeriod")}
               />
             </Card>
 
-            <Card title="By doctor">
+            <Card title={t("adminDashboard.home.byDoctor")}>
               <Donut
                 slices={doctorSlices}
                 selected={selectedDoctor}
                 onSelect={(key) => setSelectedDoctor((prev) => (prev === key ? null : key))}
-                emptyLabel="No appointments in this period."
-                hint="total"
+                emptyLabel={t("adminDashboard.home.noAppointmentsInPeriod")}
+                hint={t("adminDashboard.home.total")}
               />
             </Card>
 
-            <Card title="Busiest weekday">
+            <Card title={t("rptAppointments.busiestWeekday")}>
               {weekdayChart.every((d) => d.count === 0) ? (
                 <p className="flex h-44 items-center justify-center text-sm text-gray-400">
-                  No appointments in this period.
+                  {t("adminDashboard.home.noAppointmentsInPeriod")}
                 </p>
               ) : (
                 <div className="h-44">
@@ -326,7 +353,7 @@ export default function AppointmentsReport() {
                       <Tooltip content={<ChartTooltip />} />
                       <Bar
                         dataKey="count"
-                        name="Appointments"
+                        name={t("adminDashboard.home.appointments")}
                         fill={SERIES[2]}
                         radius={[6, 6, 0, 0]}
                         isAnimationActive={false}

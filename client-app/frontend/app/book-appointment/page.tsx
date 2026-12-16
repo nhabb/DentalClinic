@@ -18,12 +18,16 @@ import { cn } from "@/lib/utils";
 type ServiceType = "checkup" | "procedure" | null;
 
 interface TimeSlot {
+  /** The time as the patient reads it, in the page's language. */
   time: string;
+  /** The slot's start as the API gave it, to find the slot again when booking. */
+  start: string;
   available: boolean;
 }
 
 interface Doctor {
   id: number;
+  /** First and last name; shown as "Dr. …" in the page's language (drName). */
   name: string;
   available: boolean;
 }
@@ -55,6 +59,7 @@ export default function BookAppointment() {
   const locale = language === "ar" ? "ar-LB" : language === "fr" ? "fr-FR" : "en-US";
   const minutes = (n: number) => w("minutes").replace("{n}", String(n));
   const longDate = (d: Date) => d.toLocaleDateString(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const drName = (name: string) => t("uiPatientPages.doctorName").replace("{name}", name);
 
   const [step, setStep] = useState(1);
   const [selectedDoctor, setSelectedDoctor] = useState<number | null>(null);
@@ -114,7 +119,7 @@ export default function BookAppointment() {
         .filter((u) => u.role === "admin" || u.role === "doctor")
         .map((u) => ({
           id: Number(u.id),
-          name: `Dr. ${u.first_name} ${u.last_name}`,
+          name: `${u.first_name} ${u.last_name}`,
           available: u.is_active,
         }));
       setDoctors(mapped);
@@ -160,7 +165,8 @@ export default function BookAppointment() {
       const data = await res.json();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const slots = (data.data || []).map((s: any) => ({
-        time: new Date(s.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }),
+        time: new Date(s.start_time).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }),
+        start: s.start_time,
         available: true,
       }));
       setTimeSlots(slots);
@@ -195,11 +201,10 @@ export default function BookAppointment() {
       const slotsRes = await apiFetch(`/api/patient/available-slots?doctor_id=${selectedDoctor}&date=${dateStr}&limit=100`);
       const slotsData = await slotsRes.json();
 
+      // Found by its start, not by the time as shown: that follows the page's language.
+      const chosenStart = timeSlots.find((s) => s.time === selectedTime)?.start;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const slot = (slotsData.data || []).find((s: any) => {
-        const slotTime = new Date(s.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
-        return slotTime === selectedTime;
-      });
+      const slot = (slotsData.data || []).find((s: any) => s.start_time === chosenStart);
 
       if (!slot) {
         throw new Error(w("errors.slotTaken"));
@@ -259,7 +264,8 @@ export default function BookAppointment() {
 
   const getSelectedDoctorInfo = () => doctors.find((d) => d.id === selectedDoctor);
   const getSelectedProcedureInfo = () => procedures.find((p) => p.id === selectedProcedure);
-  const doctorName = getSelectedDoctorInfo()?.name ?? "";
+  const selectedDoctorInfo = getSelectedDoctorInfo();
+  const doctorName = selectedDoctorInfo ? drName(selectedDoctorInfo.name) : "";
   const serviceName = serviceType === "checkup" ? w("checkup") : selectedProcedure ? w(`procedures.${selectedProcedure}`) : "";
   const serviceMinutes = serviceType === "checkup" ? CHECKUP_MINUTES : getSelectedProcedureInfo()?.minutes;
 
@@ -354,9 +360,9 @@ export default function BookAppointment() {
                             aria-pressed={isSelected}
                             className={cn(optionClass(isSelected, !doctor.available), "flex items-center gap-3")}
                           >
-                            <Avatar name={doctor.name} size="sm" />
+                            <Avatar name={drName(doctor.name)} size="sm" />
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-medium text-ink-900">{doctor.name}</span>
+                              <span className="block truncate text-sm font-medium text-ink-900">{drName(doctor.name)}</span>
                               {!doctor.available && <span className="block text-xs text-ink-500">{w("notAvailable")}</span>}
                             </span>
                             {isSelected && <FaCheck className="shrink-0 text-xs text-brand-600" aria-hidden />}

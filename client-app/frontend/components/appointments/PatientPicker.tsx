@@ -5,6 +5,7 @@ import { FaUser, FaUserPlus } from "react-icons/fa";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { useDebounced } from "@/lib/api/paged";
 import { searchPatients, type PatientOption } from "@/lib/api/appointments";
+import { useTranslation } from "@/lib/i18n";
 
 /**
  * Finds a patient by name, phone or email; the API does the searching. With
@@ -22,6 +23,7 @@ export function PatientPicker({
   autoFocus?: boolean;
   onNew?: (query: string) => void;
 }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const settled = useDebounced(query.trim(), 250);
   const [results, setResults] = useState<PatientOption[] | null>(null);
@@ -64,7 +66,7 @@ export function PatientPicker({
           onClick={() => onChange(null)}
           className="shrink-0 text-xs font-semibold text-brand-700 hover:underline"
         >
-          Change
+          {t("apptDialog.change")}
         </button>
       </div>
     );
@@ -72,10 +74,10 @@ export function PatientPicker({
 
   return (
     <div>
-      <SearchInput value={query} onChange={setQuery} autoFocus={autoFocus} placeholder="Search by name, phone or email…" />
-      {failed && <p className="mt-2 text-xs text-brick-700">Could not search patients. Try again.</p>}
+      <SearchInput value={query} onChange={setQuery} autoFocus={autoFocus} placeholder={t("deskPicker.placeholder")} />
+      {failed && <p className="mt-2 text-xs text-brick-700">{t("deskPicker.failed")}</p>}
       {results && results.length === 0 && !failed && (
-        <p className="mt-2 text-xs text-ink-500">No patient matches “{settled}”.</p>
+        <p className="mt-2 text-xs text-ink-500">{t("deskPicker.noMatch").replace("{query}", settled)}</p>
       )}
       {onNew && (
         <button
@@ -84,7 +86,9 @@ export function PatientPicker({
           className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline"
         >
           <FaUserPlus className="text-xs" />
-          {results && results.length === 0 && settled ? `Add “${settled}” as a new patient` : "New patient (name and phone only)"}
+          {results && results.length === 0 && settled
+            ? t("deskPicker.addAsNew").replace("{query}", settled)
+            : t("deskPicker.newPatient")}
         </button>
       )}
       {results && results.length > 0 && (

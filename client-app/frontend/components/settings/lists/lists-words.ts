@@ -1,60 +1,71 @@
 import type { ClinicListPath, ToothEffect } from "@/lib/api/clinic-lists";
 
 /*
- * The words of Settings -> Lists: the clinic's own lists, in one place.
- * Statuses are not here on purpose: they carry meaning in the system.
+ * The words of Settings -> Lists: the clinic's own lists, in one place, as
+ * i18n keys for t(). Statuses are not here on purpose: they carry meaning in
+ * the system.
  */
 
-export const LISTS_TITLE = "Lists";
-export const LISTS_SUBTITLE =
-  "What the clinic picks from: treatments, labs, outside doctors, patient sources, rooms and assistants.";
+export const LISTS_TITLE = "settings.lists";
+export const LISTS_SUBTITLE = "deskLists.subtitle";
 
 export type ListsTab = "treatments" | "lab" | "outside" | "assistants" | "sources" | "rooms";
 
 export const TAB_WORD: Record<ListsTab, string> = {
-  treatments: "Treatments",
-  lab: "Lab",
-  outside: "Outside doctors",
-  assistants: "Assistants",
-  sources: "Patient sources",
-  rooms: "Rooms",
+  treatments: "deskLists.tab.treatments",
+  lab: "deskLists.tab.lab",
+  outside: "plan.features.specialists",
+  assistants: "deskLists.tab.assistants",
+  sources: "deskLists.tab.sources",
+  rooms: "nav.rooms",
 };
 
-export const LIST_WORDS: Record<ClinicListPath, { title: string; help: string; item: string; placeholder: string }> = {
+/** Each list's words: its title and help, the add row's placeholder, and what is said about its items. */
+export const LIST_WORDS: Record<
+  ClinicListPath,
+  { title: string; help: string; placeholder: string; loadFailed: string; add: string; newItem: string }
+> = {
   procedures: {
-    title: "Treatments",
-    help: "Named in the dental plan, quotes, invoices and reminders. A rename applies from now on; past work keeps its name.",
-    item: "treatment",
-    placeholder: "e.g. Surgical Extraction",
+    title: "deskLists.tab.treatments",
+    help: "deskLists.procedures.help",
+    placeholder: "deskLists.procedures.placeholder",
+    loadFailed: "deskLists.procedures.loadFailed",
+    add: "deskLists.procedures.add",
+    newItem: "deskLists.procedures.newItem",
   },
   "lab-work-types": {
-    title: "What the lab makes",
-    help: "The kinds of work a lab case can be: crowns, bridges, dentures…",
-    item: "work type",
-    placeholder: "e.g. Night guard",
+    title: "deskLists.labWorkTypes.title",
+    help: "deskLists.labWorkTypes.help",
+    placeholder: "deskLists.labWorkTypes.placeholder",
+    loadFailed: "deskLists.labWorkTypes.loadFailed",
+    add: "deskLists.labWorkTypes.add",
+    newItem: "deskLists.labWorkTypes.newItem",
   },
   "lab-materials": {
-    title: "Materials",
-    help: "What a lab case's piece is made of.",
-    item: "material",
-    placeholder: "e.g. PEEK",
+    title: "inventory.materials",
+    help: "deskLists.labMaterials.help",
+    placeholder: "deskLists.labMaterials.placeholder",
+    loadFailed: "deskLists.labMaterials.loadFailed",
+    add: "deskLists.labMaterials.add",
+    newItem: "deskLists.labMaterials.newItem",
   },
   "patient-sources": {
-    title: "Where patients come from",
-    help: "How patients found the clinic, asked on each patient file. The patient list can be filtered by it.",
-    item: "source",
-    placeholder: "e.g. Snapchat",
+    title: "deskLists.sources.title",
+    help: "deskLists.sources.help",
+    placeholder: "deskLists.sources.placeholder",
+    loadFailed: "deskLists.sources.loadFailed",
+    add: "deskLists.sources.add",
+    newItem: "deskLists.sources.newItem",
   },
 };
 
 export const TOOTH_EFFECT_WORD: Record<ToothEffect | "none", string> = {
-  none: "No change to the tooth",
-  removes: "Removes the tooth",
-  restores: "Restores a missing tooth",
+  none: "deskLists.toothEffect.none",
+  removes: "deskLists.toothEffect.removes",
+  restores: "deskLists.toothEffect.restores",
 };
 
-export const TOOTH_EFFECT_HELP =
-  "What the dental plan shows once the treatment is done: an extraction marks the tooth missing, an implant or a bridge fills a missing one.";
+export const TOOTH_EFFECT_HELP = "deskLists.toothEffectHelp";
 
-export const HIDDEN_WORD = "Hidden";
-export const HIDE_HELP = "Hidden items are not offered for new work; records that used them keep them.";
+export const HIDDEN_WORD = "deskLists.hidden";
+export const HIDE_HELP = "deskLists.hideHelp";

@@ -112,10 +112,10 @@ export function HeaderMenuItems({
               <Download aria-hidden className="size-4 text-ink-500" /> {t("common.export")}
             </span>
             <span className="flex items-center gap-1">
-              <SmallButton title="Excel (.xlsx)" aria-label="Export Excel" onClick={() => { io.exportExcel(); onDone(); }}>
+              <SmallButton title="Excel (.xlsx)" aria-label={t("uiHeader.exportExcel")} onClick={() => { io.exportExcel(); onDone(); }}>
                 Excel
               </SmallButton>
-              <SmallButton title="JSON (.json)" aria-label="Export JSON" onClick={() => { io.exportJson(); onDone(); }}>
+              <SmallButton title="JSON (.json)" aria-label={t("uiHeader.exportJson")} onClick={() => { io.exportJson(); onDone(); }}>
                 JSON
               </SmallButton>
             </span>
@@ -125,10 +125,10 @@ export function HeaderMenuItems({
               <Upload aria-hidden className="size-4 text-ink-500" /> {t("common.import")}
             </span>
             <span className="flex items-center gap-1">
-              <SmallButton title="Excel (.xlsx)" aria-label="Import Excel" onClick={() => { io.importExcel(); onDone(); }}>
+              <SmallButton title="Excel (.xlsx)" aria-label={t("uiHeader.importExcel")} onClick={() => { io.importExcel(); onDone(); }}>
                 Excel
               </SmallButton>
-              <SmallButton title="JSON (.json)" aria-label="Import JSON" onClick={() => { io.importJson(); onDone(); }}>
+              <SmallButton title="JSON (.json)" aria-label={t("uiHeader.importJson")} onClick={() => { io.importJson(); onDone(); }}>
                 JSON
               </SmallButton>
             </span>

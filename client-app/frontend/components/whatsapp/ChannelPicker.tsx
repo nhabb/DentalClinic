@@ -2,6 +2,7 @@
 
 import { FaEnvelope, FaWhatsapp } from "react-icons/fa";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 import type { Channels } from "@/lib/api/whatsapp";
 
 /*
@@ -9,13 +10,15 @@ import type { Channels } from "@/lib/api/whatsapp";
  * can never both be off (a reminder with no channel is just switched off).
  */
 
+/** The channels in words (i18n keys). */
 export const CHANNEL_WORDS: Record<Channels, string> = {
-  whatsapp: "WhatsApp",
-  email: "Email",
-  both: "WhatsApp and email",
+  whatsapp: "remChannel.whatsapp",
+  email: "remChannel.email",
+  both: "remChannel.both",
 };
 
 export function ChannelPicker({ value, onChange, disabled, size = "sm" }: { value: Channels; onChange: (next: Channels) => void; disabled?: boolean; size?: "sm" | "md" }) {
+  const { t } = useTranslation();
   const wa = value === "whatsapp" || value === "both";
   const em = value === "email" || value === "both";
   const set = (nextWa: boolean, nextEm: boolean) => {
@@ -41,9 +44,9 @@ export function ChannelPicker({ value, onChange, disabled, size = "sm" }: { valu
     </button>
   );
   return (
-    <span className="inline-flex flex-wrap items-center gap-1" role="group" aria-label="Channels">
-      {chip(wa, "WhatsApp", <FaWhatsapp aria-hidden />, () => set(!wa, em), wa ? "Sent by WhatsApp; click to stop" : "Click to also send by WhatsApp")}
-      {chip(em, "Email", <FaEnvelope aria-hidden />, () => set(wa, !em), em ? "Sent by email; click to stop" : "Click to also send by email")}
+    <span className="inline-flex flex-wrap items-center gap-1" role="group" aria-label={t("remChannel.channels")}>
+      {chip(wa, t("remChannel.whatsapp"), <FaWhatsapp aria-hidden />, () => set(!wa, em), wa ? t("remChannel.sentWhatsapp") : t("remChannel.addWhatsapp"))}
+      {chip(em, t("remChannel.email"), <FaEnvelope aria-hidden />, () => set(wa, !em), em ? t("remChannel.sentEmail") : t("remChannel.addEmail"))}
     </span>
   );
 }

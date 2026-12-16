@@ -76,18 +76,19 @@ export default function WhatsAppPage() {
 
   const sendDueNow = async () => {
     if (!connected) {
-      toast.error("Connect the clinic's number first, under Settings.");
+      toast.error(t("waPage.connectFirst"));
       return;
     }
     setRunning(true);
     try {
       const result = await runNow();
       setLastRun({ at: new Date(), result });
-      if (result.sent === 0 && result.failed === 0) toast.success("Nothing new to send right now.");
-      else if (result.failed > 0) toast.error(`Sent ${result.sent}, ${result.failed} failed. Open Messages to see why.`);
-      else toast.success(`Sent ${result.sent} message${result.sent === 1 ? "" : "s"}.`);
+      if (result.sent === 0 && result.failed === 0) toast.success(t("waPage.nothingToSend"));
+      else if (result.failed > 0)
+        toast.error(t("waPage.sentSomeFailed").replace("{sent}", String(result.sent)).replace("{failed}", String(result.failed)));
+      else toast.success(result.sent === 1 ? t("waPage.sentOne") : t("waPage.sentMany").replace("{count}", String(result.sent)));
     } catch (err) {
-      toast.error(errorText(err, "Could not send right now."));
+      toast.error(errorText(err, t("waPage.sendFailed")));
     } finally {
       setRunning(false);
     }
@@ -98,26 +99,27 @@ export default function WhatsAppPage() {
     if (!connection) return null;
     if (connection.dry_run)
       return connection.status === "connected"
-        ? { tone: "honey", text: "Test mode: nothing is sent to WhatsApp." }
-        : { tone: "honey", text: "Test mode: nothing is sent to WhatsApp. The number is not connected yet.", fix: true };
-    if (connection.status === "connected") return { tone: "leaf", text: `Sending from ${connection.display_phone ?? connection.phone_number_id}.` };
-    if (connection.status === "error") return { tone: "brick", text: "The WhatsApp connection needs attention.", fix: true };
-    if (connection.status === "unverified") return { tone: "honey", text: "The number is saved but not tested yet.", fix: true };
-    return { tone: "neutral", text: "WhatsApp is not connected. You can prepare reminders now; nothing is sent until it is.", fix: true };
-  }, [connection]);
+        ? { tone: "honey", text: t("waPage.testMode") }
+        : { tone: "honey", text: t("waPage.testModeNotConnected"), fix: true };
+    if (connection.status === "connected")
+      return { tone: "leaf", text: t("waPage.sendingFrom").replace("{number}", connection.display_phone ?? connection.phone_number_id ?? "") };
+    if (connection.status === "error") return { tone: "brick", text: t("waPage.needsAttention"), fix: true };
+    if (connection.status === "unverified") return { tone: "honey", text: t("waPage.savedNotTested"), fix: true };
+    return { tone: "neutral", text: t("waPage.notConnected"), fix: true };
+  }, [connection, t]);
 
   const actions: HeaderAction[] = [
     ...(canSend
       ? [
           {
             key: "run",
-            label: running ? "Sending…" : "Send what is due now",
+            label: running ? t("auth.sending") : t("waPage.sendDue"),
             icon: <FaPaperPlane />,
             onClick: () => void sendDueNow(),
           } as HeaderAction,
         ]
       : []),
-    { key: "settings", label: "Connection settings", icon: <FaCog />, href: MESSAGING_SETTINGS },
+    { key: "settings", label: t("waPage.connectionSettings"), icon: <FaCog />, href: MESSAGING_SETTINGS },
   ];
 
   return (
@@ -150,13 +152,13 @@ export default function WhatsAppPage() {
                   <span>{connectionNote.text}</span>
                   {connectionNote.fix && (
                     <Link href={MESSAGING_SETTINGS} className="font-medium text-brand-700 hover:underline">
-                      Connection settings
+                      {t("waPage.connectionSettings")}
                     </Link>
                   )}
                 </p>
               )}
               <Tabs
-                label="WhatsApp sections"
+                label={t("waPage.sections")}
                 variant="underline"
                 value={tab}
                 onChange={(v) => goTo(v)}

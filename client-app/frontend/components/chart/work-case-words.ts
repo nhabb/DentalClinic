@@ -4,35 +4,36 @@ import type { ConsultationDirection, ConsultationStatus, LabCaseStatus } from "@
  * The words of the chart's "Team & lab" section: who did a piece of work and
  * the lab's part in it. Staff only. There is no word for a cost or a fee on
  * purpose: the clinic records what labs and outside doctors charge as
- * expenses, never on the chart.
+ * expenses, never on the chart. Each value is an i18n key (pfWorkCase.*):
+ * the screen reads it with t().
  */
 
-export const DIRECTION_WORD: Record<ConsultationDirection, string> = {
-  visiting: "Treated the patient here",
-  referred_out: "We sent the patient to them",
-  referred_in: "They sent the patient to us",
+export const DIRECTION_KEY: Record<ConsultationDirection, string> = {
+  visiting: "pfWorkCase.direction.visiting",
+  referred_out: "pfWorkCase.direction.referred_out",
+  referred_in: "pfWorkCase.direction.referred_in",
 };
 
-export const CONSULTATION_STATUS_WORD: Record<ConsultationStatus, string> = {
-  requested: "Requested",
-  scheduled: "Scheduled",
-  completed: "Done",
-  cancelled: "Cancelled",
+export const CONSULTATION_STATUS_KEY: Record<ConsultationStatus, string> = {
+  requested: "pfWorkCase.consultStatus.requested",
+  scheduled: "pfWorkCase.consultStatus.scheduled",
+  completed: "pfWorkCase.consultStatus.completed",
+  cancelled: "pfWorkCase.consultStatus.cancelled",
 };
 
-export const LAB_STATUS_WORD: Record<LabCaseStatus, string> = {
-  ordered: "Ordered",
-  sent: "At the lab",
-  received: "Back from the lab",
-  fitted: "Fitted",
-  cancelled: "Cancelled",
+export const LAB_STATUS_KEY: Record<LabCaseStatus, string> = {
+  ordered: "pfWorkCase.labStatus.ordered",
+  sent: "pfWorkCase.labStatus.sent",
+  received: "pfWorkCase.labStatus.received",
+  fitted: "pfWorkCase.labStatus.fitted",
+  cancelled: "pfWorkCase.labStatus.cancelled",
 };
 
 /** A lab case's next step, as the button that takes it. */
-export const NEXT_LAB_STEP: Partial<Record<LabCaseStatus, { status: LabCaseStatus; label: string }>> = {
-  ordered: { status: "sent", label: "Mark sent to lab" },
-  sent: { status: "received", label: "Mark back from lab" },
-  received: { status: "fitted", label: "Mark fitted" },
+export const NEXT_LAB_STEP: Partial<Record<LabCaseStatus, { status: LabCaseStatus; labelKey: string }>> = {
+  ordered: { status: "sent", labelKey: "pfWorkCase.nextStep.sent" },
+  sent: { status: "received", labelKey: "pfWorkCase.nextStep.received" },
+  received: { status: "fitted", labelKey: "pfWorkCase.nextStep.fitted" },
 };
 
 /**
@@ -47,8 +48,6 @@ export function workTypeFor(procedure: string, keys: readonly string[]): string 
   return keys.includes("other") ? "other" : (keys[0] ?? "");
 }
 
-export const LAB_FILE_HINT =
-  "Scans (STL, PLY, OBJ, 3MF, DCM), photos, PDFs or zip files, up to 50 MB each.";
+export const LAB_FILE_HINT_KEY = "pfWorkCase.fileHint";
 
-export const STAFF_ONLY_NOTE =
-  "Staff only: never shown to the patient. What labs and outside doctors charge goes on the Expenses page.";
+export const STAFF_ONLY_NOTE_KEY = "pfWorkCase.staffOnly";

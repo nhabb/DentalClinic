@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useDebounced, usePagedList } from "@/lib/api/paged";
 import { formatDateBeirut } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
+import { useTranslation } from "@/lib/i18n";
 import { retryMessage, type MessageStatus, type WhatsAppMessage } from "@/lib/api/whatsapp";
 import {
   KIND_SHORT,
@@ -20,7 +21,9 @@ import {
   MESSAGE_STATUS_LABEL,
   MESSAGE_STATUS_MEANING,
   MESSAGE_STATUS_TONE,
+  fill,
   messageReason,
+  type Translate,
 } from "./whatsapp-words";
 
 /*
@@ -31,21 +34,21 @@ import {
 
 const STATUSES: MessageStatus[] = ["queued", "sent", "delivered", "read", "failed", "skipped"];
 const KINDS = [
-  ["", "All reminders"],
-  ["appointment_day_before", "Day-before reminders"],
-  ["appointment_morning_of", "Morning reminders"],
-  ["booking_confirmation", "Confirmations"],
-  ["unpaid_bill", "Invoice reminders"],
-  ["recall", "Check-up recalls"],
-  ["staff_daily", "Doctors' days"],
-  ["custom", "Your own reminders"],
+  ["", "remMessages.kind.all"],
+  ["appointment_day_before", "remMessages.kind.day_before"],
+  ["appointment_morning_of", "remMessages.kind.morning_of"],
+  ["booking_confirmation", "remMessages.kind.booking_confirmation"],
+  ["unpaid_bill", "remMessages.kind.unpaid_bill"],
+  ["recall", "remMessages.kind.recall"],
+  ["staff_daily", "remMessages.kind.staff_daily"],
+  ["custom", "remTab.ownTitle"],
 ] as const;
 type Window = "today" | "week" | "month" | "all";
 const WINDOWS: [Window, string][] = [
-  ["today", "Today"],
-  ["week", "Last 7 days"],
-  ["month", "This month"],
-  ["all", "All time"],
+  ["today", "common.today"],
+  ["week", "remMessages.last7"],
+  ["month", "remMessages.thisMonth"],
+  ["all", "remMessages.allTime"],
 ];
 
 const dayIso = (d: Date) =>
@@ -58,12 +61,12 @@ function windowRange(w: Window): { from?: string; to?: string } {
   return {};
 }
 
-const relative = (iso: string | null) => {
+const relative = (iso: string | null, t: Translate) => {
   if (!iso) return "";
   const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 60) return t("remMessages.justNow");
+  if (s < 3600) return fill(t("remMessages.minAgo"), { n: Math.floor(s / 60) });
+  if (s < 86_400) return fill(t("remMessages.hAgo"), { n: Math.floor(s / 3600) });
   return formatDateBeirut(iso);
 };
 
@@ -82,6 +85,7 @@ interface Props {
 }
 
 export function MessagesTable({ enabled, connected, anyRuleOn, canSend, status, onStatus, runKey, onConnect, onReminders, onRun }: Props) {
+  const { t } = useTranslation();
   const [kind, setKind] = useState("");
   const [window_, setWindow] = useState<Window>("week");
   const [q, setQ] = useState("");
@@ -124,11 +128,11 @@ export function MessagesTable({ enabled, connected, anyRuleOn, canSend, status, 
     try {
       const updated = await retryMessage(m.id);
       list.setRows((rows) => rows.map((r) => (String(r.id) === String(m.id) ? { ...r, ...updated } : r)));
-      if (updated.status === "sent") toast.success("Sent again.");
-      else if (updated.status === "skipped") toast.error(messageReason(updated) ?? "Still skipped.");
-      else toast.error(messageReason(updated) ?? "It failed again.");
+      if (updated.status === "sent") toast.success(t("remMessages.sentAgain"));
+      else if (updated.status === "skipped") toast.error(messageReason(updated, t) ?? t("remMessages.stillSkipped"));
+      else toast.error(messageReason(updated, t) ?? t("remMessages.failedAgain"));
     } catch (err) {
-      toast.error(errorText(err, "Could not retry."));
+      toast.error(errorText(err, t("remMessages.retryFailed")));
     }
   };
 
@@ -138,10 +142,10 @@ export function MessagesTable({ enabled, connected, anyRuleOn, canSend, status, 
     <div className="space-y-3">
       <ListToolbar
         sticky={false}
-        search={{ value: q, onChange: setQ, placeholder: "Search by patient name or number" }}
+        search={{ value: q, onChange: setQ, placeholder: t("remMessages.search") }}
         shown={list.rows.length}
         total={list.total}
-        unitLabel="messages"
+        unitLabel={t("remMessages.unit")}
         hasActiveFilters={hasFilters}
         onClear={() => {
           onStatus("");
@@ -151,30 +155,30 @@ export function MessagesTable({ enabled, connected, anyRuleOn, canSend, status, 
         }}
         trailing={
           <span className="flex flex-wrap items-center gap-2 text-xs text-ink-500">
-            <select value={status} onChange={(e) => onStatus(e.target.value)} className={toolbarSelectClass} aria-label="Status">
-              <option value="">Any status</option>
+            <select value={status} onChange={(e) => onStatus(e.target.value)} className={toolbarSelectClass} aria-label={t("common.status")}>
+              <option value="">{t("remMessages.anyStatus")}</option>
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {MESSAGE_STATUS_LABEL[s]}
+                  {t(MESSAGE_STATUS_LABEL[s])}
                 </option>
               ))}
             </select>
-            <select value={kind} onChange={(e) => setKind(e.target.value)} className={toolbarSelectClass} aria-label="Reminder">
+            <select value={kind} onChange={(e) => setKind(e.target.value)} className={toolbarSelectClass} aria-label={t("remMessages.reminder")}>
               {KINDS.map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </select>
-            <select value={window_} onChange={(e) => setWindow(e.target.value as Window)} className={toolbarSelectClass} aria-label="Period">
+            <select value={window_} onChange={(e) => setWindow(e.target.value as Window)} className={toolbarSelectClass} aria-label={t("remMessages.period")}>
               {WINDOWS.map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </select>
-            {updatedAt && <span>Updated {relative(updatedAt.toISOString())}</span>}
-            <button type="button" onClick={() => void reload()} disabled={list.loading} className="press rounded-md border border-ink-200 px-2 py-1.5 text-ink-500 hover:bg-ink-50 disabled:opacity-50" aria-label="Refresh" title="Refresh">
+            {updatedAt && <span>{fill(t("remMessages.updated"), { when: relative(updatedAt.toISOString(), t) })}</span>}
+            <button type="button" onClick={() => void reload()} disabled={list.loading} className="press rounded-md border border-ink-200 px-2 py-1.5 text-ink-500 hover:bg-ink-50 disabled:opacity-50" aria-label={t("remMessages.refresh")} title={t("remMessages.refresh")}>
               <FaSyncAlt />
             </button>
           </span>
@@ -183,29 +187,29 @@ export function MessagesTable({ enabled, connected, anyRuleOn, canSend, status, 
 
       {list.rows.length === 0 && !list.loading ? (
         hasFilters ? (
-          <EmptyState icon={FaInbox} title="No messages match these filters" action={<Button variant="outline" onClick={() => { onStatus(""); setKind(""); setWindow("all"); setQ(""); }}>Clear filters</Button>} />
+          <EmptyState icon={FaInbox} title={t("remMessages.noMatch")} action={<Button variant="outline" onClick={() => { onStatus(""); setKind(""); setWindow("all"); setQ(""); }}>{t("common.clearFilters")}</Button>} />
         ) : !connected ? (
-          <EmptyState icon={FaWhatsapp} title="Nothing has been sent yet" description="Connect the clinic's number to start." action={<Button onClick={onConnect}>Connect the number</Button>} />
+          <EmptyState icon={FaWhatsapp} title={t("remMessages.nothingSent")} description={t("remMessages.connectToStart")} action={<Button onClick={onConnect}>{t("remMessages.connect")}</Button>} />
         ) : !anyRuleOn ? (
-          <EmptyState icon={FaWhatsapp} title="Nothing has been sent yet" description="Switch on a reminder and it will appear here." action={<Button onClick={onReminders}>Open reminders</Button>} />
+          <EmptyState icon={FaWhatsapp} title={t("remMessages.nothingSent")} description={t("remMessages.switchOn")} action={<Button onClick={onReminders}>{t("remMessages.openReminders")}</Button>} />
         ) : (
-          <EmptyState icon={FaInbox} title="Nothing in this window yet" description="Reminders go out at their set times." action={canSend ? <Button onClick={onRun}>Send what is due now</Button> : undefined} />
+          <EmptyState icon={FaInbox} title={t("remMessages.nothingInWindow")} description={t("remMessages.goOut")} action={canSend ? <Button onClick={onRun}>{t("remTab.sendDue")}</Button> : undefined} />
         )
       ) : (
         <div className="overflow-x-auto rounded-lg border border-ink-200 bg-card">
           <table className="table-cards w-full text-sm">
             <thead className="border-b border-ink-200 text-start text-[13px] text-ink-500">
               <tr>
-                <th className="px-4 py-2.5 text-start font-medium">When</th>
-                <th className="px-4 py-2.5 text-start font-medium">To</th>
-                <th className="px-4 py-2.5 text-start font-medium">Message</th>
-                <th className="hidden px-4 py-2.5 text-start font-medium md:table-cell">Language</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t("remTab.when")}</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t("remMessages.to")}</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t("remTpl.message")}</th>
+                <th className="hidden px-4 py-2.5 text-start font-medium md:table-cell">{t("common.language")}</th>
                 <th className="px-4 py-2.5 text-start font-medium">
                   <span className="inline-flex items-center gap-1">
-                    Status
+                    {t("common.status")}
                     <Popover>
                       <PopoverTrigger asChild>
-                        <button type="button" className="text-ink-400 hover:text-ink-700" aria-label="What do these mean?">
+                        <button type="button" className="text-ink-400 hover:text-ink-700" aria-label={t("remMessages.whatMean")}>
                           <FaQuestionCircle />
                         </button>
                       </PopoverTrigger>
@@ -213,9 +217,9 @@ export function MessagesTable({ enabled, connected, anyRuleOn, canSend, status, 
                         {STATUSES.map((s) => (
                           <div key={s} className="flex gap-2">
                             <Badge tone={MESSAGE_STATUS_TONE[s]} size="sm">
-                              {MESSAGE_STATUS_LABEL[s]}
+                              {t(MESSAGE_STATUS_LABEL[s])}
                             </Badge>
-                            <span className="text-ink-600">{MESSAGE_STATUS_MEANING[s]}</span>
+                            <span className="text-ink-600">{t(MESSAGE_STATUS_MEANING[s])}</span>
                           </div>
                         ))}
                       </PopoverContent>
@@ -223,24 +227,25 @@ export function MessagesTable({ enabled, connected, anyRuleOn, canSend, status, 
                   </span>
                 </th>
                 <th className="px-4 py-2.5 text-end font-medium">
-                  <span className="sr-only">Action</span>
+                  <span className="sr-only">{t("remMessages.action")}</span>
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ink-100">
               {list.rows.map((m) => {
-                const reason = messageReason(m);
+                const reason = messageReason(m, t);
                 const when = m.sent_at ?? m.scheduled_for ?? m.created_at;
                 const latest = m.read_at ?? m.delivered_at ?? m.sent_at ?? m.failed_at ?? null;
+                const kindKey = KIND_SHORT[m.kind];
                 return (
                   <tr key={String(m.id)} className="align-top">
                     <td className="whitespace-nowrap px-4 py-2.5 tabular-nums text-ink-700">{formatDateBeirut(when)}</td>
                     <td className="card-title px-4 py-2.5">
                       <div className="flex items-center gap-1.5 font-medium text-ink-900">
-                        {m.recipient_kind === "staff" && <FaUserMd className="text-ink-400" aria-label="Staff" />}
+                        {m.recipient_kind === "staff" && <FaUserMd className="text-ink-400" aria-label={t("remMessages.staff")} />}
                         {m.patient_id ? (
                           <Link href={`/admin/patients?patient=${m.patient_id}`} className="hover:underline">
-                            {m.to_name ?? "Patient"}
+                            {m.to_name ?? t("auth.rolePatient")}
                           </Link>
                         ) : (
                           m.to_name ?? "—"
@@ -249,52 +254,52 @@ export function MessagesTable({ enabled, connected, anyRuleOn, canSend, status, 
                       <div className="text-xs tabular-nums text-ink-500" dir="ltr">
                         {m.channel === "email" ? (
                           <span className="inline-flex items-center gap-1">
-                            <FaEnvelope className="text-ink-400" aria-hidden /> {m.to_email ?? "no email on file"}
+                            <FaEnvelope className="text-ink-400" aria-hidden /> {m.to_email ?? t("remMessages.noEmail")}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1">
-                            <FaWhatsapp className="text-ink-400" aria-hidden /> {m.to_phone ? `+${m.to_phone}` : "no valid number"}
+                            <FaWhatsapp className="text-ink-400" aria-hidden /> {m.to_phone ? `+${m.to_phone}` : t("remMessages.noNumber")}
                           </span>
                         )}
                       </div>
                     </td>
                     <td className="px-4 py-2.5 text-ink-800">
-                      {m.kind === "custom" && m.custom_reminder_name ? m.custom_reminder_name : (KIND_SHORT[m.kind] ?? m.kind)}
+                      {m.kind === "custom" && m.custom_reminder_name ? m.custom_reminder_name : kindKey ? t(kindKey) : m.kind}
                       {m.appointment_date && (
                         <Link href={`/admin/appointments?date=${m.appointment_date}`} className="block text-xs text-brand-700 hover:underline">
-                          Appointment on {formatDateBeirut(m.appointment_date)}
+                          {fill(t("remMessages.appointmentOn"), { date: formatDateBeirut(m.appointment_date) })}
                         </Link>
                       )}
                       {m.invoice_number && m.patient_id && (
                         <Link href={`/admin/billing/patient/${m.patient_id}?bill=${m.invoice_id}`} className="block text-xs text-brand-700 hover:underline">
-                          Invoice {m.invoice_number}
+                          {fill(t("remMessages.invoice"), { number: m.invoice_number })}
                         </Link>
                       )}
                     </td>
                     <td className="hidden px-4 py-2.5 md:table-cell">
-                      {m.language && <span className="text-ink-600">{LANGUAGE_WORD[m.language] ?? m.language}</span>}
+                      {m.language && <span className="text-ink-600">{LANGUAGE_WORD[m.language] ? t(LANGUAGE_WORD[m.language]) : m.language}</span>}
                     </td>
                     <td className="px-4 py-2.5">
                       <Badge tone={MESSAGE_STATUS_TONE[m.status]} size="sm">
-                        {MESSAGE_STATUS_LABEL[m.status]}
+                        {t(MESSAGE_STATUS_LABEL[m.status])}
                       </Badge>
-                      {latest && m.status !== "failed" && m.status !== "skipped" && <div className="mt-0.5 text-xs text-ink-500">{relative(latest)}</div>}
+                      {latest && m.status !== "failed" && m.status !== "skipped" && <div className="mt-0.5 text-xs text-ink-500">{relative(latest, t)}</div>}
                       {reason && <div className="mt-0.5 max-w-xs text-xs text-ink-600">{reason}</div>}
                     </td>
                     <td className="px-4 py-2.5 text-end">
                       {canSend && m.status === "failed" && (
                         <Button size="sm" variant="outline" onClick={() => void retry(m)}>
-                          Retry
+                          {t("remMessages.retry")}
                         </Button>
                       )}
                       {canSend && m.status === "skipped" && m.skip_reason !== "opted_out" && m.skip_reason !== "too_late" && m.skip_reason !== "bad_phone" && (
                         <Button size="sm" variant="outline" onClick={() => void retry(m)}>
-                          Retry
+                          {t("remMessages.retry")}
                         </Button>
                       )}
                       {m.status === "skipped" && m.skip_reason === "bad_phone" && m.patient_id && (
                         <Link href={`/admin/patients?patient=${m.patient_id}`} className="text-xs font-medium text-brand-700 hover:underline">
-                          Fix the number
+                          {t("remMessages.fixNumber")}
                         </Link>
                       )}
                     </td>

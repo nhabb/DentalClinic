@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
 import { HIDDEN_WORD } from "./lists-words";
 import { PhoneField } from "@/components/ui/PhoneField";
+import { useTranslation } from "@/lib/i18n";
 
 const field = cn(inputClass, "h-9 rounded-lg px-2.5 text-sm");
 
@@ -43,7 +44,7 @@ type Values = Record<string, string>;
 export function DirectoryEditor({
   title,
   help,
-  item,
+  words,
   fields,
   load,
   create,
@@ -53,7 +54,8 @@ export function DirectoryEditor({
 }: {
   title: string;
   help: string;
-  item: string;
+  /** What is said about the rows, in the page's language: "Could not load the labs.", "No labs yet.", "Add lab". */
+  words: { loadFailed: string; empty: string; add: string };
   /** The first field is the name. */
   fields: DirectoryField[];
   load: () => Promise<DirectoryRow[]>;
@@ -62,6 +64,7 @@ export function DirectoryEditor({
   remove: (id: string) => Promise<unknown>;
   can: { create: boolean; edit: boolean; delete: boolean };
 }) {
+  const { t } = useTranslation();
   const [rows, setRows] = useState<DirectoryRow[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -70,10 +73,10 @@ export function DirectoryEditor({
     try {
       setRows(await load());
     } catch (err) {
-      toast.error(errorText(err, `Could not load the ${item}s.`));
+      toast.error(errorText(err, words.loadFailed));
       setRows([]);
     }
-  }, [load, item]);
+  }, [load, words.loadFailed]);
 
   useEffect(() => {
     void reload();
@@ -87,7 +90,7 @@ export function DirectoryEditor({
       await reload();
       return true;
     } catch (err) {
-      toast.error(errorText(err, "Could not save the change."));
+      toast.error(errorText(err, t("deskLists.saveFailed")));
       return false;
     } finally {
       setBusy(false);
@@ -114,9 +117,9 @@ export function DirectoryEditor({
       </header>
 
       {rows === null ? (
-        <p className="px-5 py-4 text-sm text-ink-500">Loading…</p>
+        <p className="px-5 py-4 text-sm text-ink-500">{t("common.loading")}</p>
       ) : rows.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-ink-500">No {item}s yet.</p>
+        <p className="px-5 py-4 text-sm text-ink-500">{words.empty}</p>
       ) : (
         <ul className="divide-y divide-ink-100">
           {rows.map((row) =>
@@ -126,12 +129,12 @@ export function DirectoryEditor({
                   fields={fields}
                   initial={Object.fromEntries(fields.map((f) => [f.key, row[f.key] == null ? "" : String(row[f.key])]))}
                   busy={busy}
-                  submitLabel="Save"
+                  submitLabel={t("common.save")}
                   onCancel={() => setEditing(null)}
                   onSubmit={async (values) => {
                     const gap = missing(values);
-                    if (gap) return void toast.error(`${gap.label} is needed.`);
-                    if (await save(() => update(row.id, bodyOf(values, false)), `${values[fields[0].key]} saved.`))
+                    if (gap) return void toast.error(t("deskLists.needed").replace("{field}", gap.label));
+                    if (await save(() => update(row.id, bodyOf(values, false)), t("deskLists.savedName").replace("{name}", values[fields[0].key])))
                       setEditing(null);
                   }}
                 />
@@ -147,10 +150,10 @@ export function DirectoryEditor({
                 onShown={(is_active) =>
                   save(
                     () => update(row.id, { is_active }),
-                    is_active ? `${row.name} is offered again.` : `${row.name} is hidden.`,
+                    t(is_active ? "deskLists.offeredAgain" : "deskLists.hiddenName").replace("{name}", row.name),
                   )
                 }
-                onDelete={() => save(() => remove(row.id), `${row.name} deleted.`)}
+                onDelete={() => save(() => remove(row.id), t("deskLists.deletedName").replace("{name}", row.name))}
               />
             ),
           )}
@@ -164,11 +167,11 @@ export function DirectoryEditor({
             fields={fields}
             initial={{}}
             busy={busy}
-            submitLabel={`Add ${item}`}
+            submitLabel={words.add}
             onSubmit={async (values) => {
               const gap = missing(values);
-              if (gap) return void toast.error(`${gap.label} is needed.`);
-              await save(() => create(bodyOf(values, true)), `${values[fields[0].key]} added.`);
+              if (gap) return void toast.error(t("deskLists.needed").replace("{field}", gap.label));
+              await save(() => create(bodyOf(values, true)), t("deskLists.addedName").replace("{name}", values[fields[0].key]));
             }}
           />
         </div>
@@ -194,6 +197,7 @@ function DirectoryItem({
   onShown: (shown: boolean) => Promise<boolean>;
   onDelete: () => Promise<boolean>;
 }) {
+  const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const active = row.is_active !== false;
   const details = fields
@@ -211,7 +215,7 @@ function DirectoryItem({
       <span className="min-w-[200px] flex-1">
         <span className="flex items-center gap-2">
           <span className={cn("text-sm font-medium", active ? "text-ink-900" : "text-ink-500")}>{row.name}</span>
-          {!active && <Badge tone="neutral">{HIDDEN_WORD}</Badge>}
+          {!active && <Badge tone="neutral">{t(HIDDEN_WORD)}</Badge>}
         </span>
         {details.length > 0 && <span className="block text-xs text-ink-500">{details.join(" · ")}</span>}
       </span>
@@ -223,11 +227,11 @@ function DirectoryItem({
               checked={active}
               disabled={busy}
               onChange={(v) => void onShown(v)}
-              label={active ? "Shown" : "Hidden"}
+              label={active ? t("deskLists.shown") : t("deskLists.hidden")}
             />
             <button
               type="button"
-              aria-label={`Edit ${row.name}`}
+              aria-label={t("deskLists.editName").replace("{name}", row.name)}
               onClick={onEdit}
               className="inline-flex size-7 items-center justify-center rounded text-ink-400 hover:bg-ink-100 hover:text-ink-700"
             >
@@ -238,7 +242,7 @@ function DirectoryItem({
         {can.delete &&
           (asking ? (
             <span className="inline-flex items-center gap-1.5 text-xs">
-              <span className="text-ink-600">Delete?</span>
+              <span className="text-ink-600">{t("deskLists.deleteAsk")}</span>
               <button
                 type="button"
                 className="rounded px-1.5 py-0.5 font-semibold text-brick-600 hover:bg-brick-50"
@@ -247,21 +251,21 @@ function DirectoryItem({
                   setAsking(false);
                 }}
               >
-                Yes
+                {t("deskLists.yes")}
               </button>
               <button
                 type="button"
                 className="rounded px-1.5 py-0.5 text-ink-500 hover:bg-ink-100"
                 onClick={() => setAsking(false)}
               >
-                No
+                {t("deskLists.no")}
               </button>
             </span>
           ) : (
             <button
               type="button"
-              aria-label={`Delete ${row.name}`}
-              title="Delete (only when nothing refers to it; otherwise hide it)"
+              aria-label={t("deskLists.deleteName").replace("{name}", row.name)}
+              title={t("deskLists.deleteUnreferencedHint")}
               onClick={() => setAsking(true)}
               className="inline-flex size-7 items-center justify-center rounded text-ink-400 hover:bg-ink-100 hover:text-brick-500"
             >
@@ -288,6 +292,7 @@ function RowForm({
   onSubmit: (values: Values) => Promise<void>;
   onCancel?: () => void;
 }) {
+  const { t } = useTranslation();
   const [values, setValues] = useState<Values>(initial);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -326,7 +331,7 @@ function RowForm({
       </Button>
       {onCancel && (
         <Button type="button" size="sm" variant="ghost" className="h-9" onClick={onCancel}>
-          Cancel
+          {t("common.cancel")}
         </Button>
       )}
     </form>

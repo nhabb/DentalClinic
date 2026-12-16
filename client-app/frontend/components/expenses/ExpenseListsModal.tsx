@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { FaEye, FaEyeSlash, FaPlus } from "react-icons/fa";
 import { apiFetch } from "@/lib/api/client";
+import { useTranslation } from "@/lib/i18n";
 import { Modal } from "@/components/ui/Modal";
 import { Tabs } from "@/components/ui/Tabs";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ export function ExpenseListsModal({
   canCreate,
   canEdit,
 }: ExpenseListsModalProps) {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<"categories" | "suppliers">("categories");
   const [newName, setNewName] = useState("");
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
@@ -61,7 +63,7 @@ export function ExpenseListsModal({
       onChanged();
       return true;
     } catch {
-      toast.error("Could not reach the server.");
+      toast.error(t("expCommon.unreachable"));
       return false;
     } finally {
       setBusy(false);
@@ -73,7 +75,7 @@ export function ExpenseListsModal({
     const ok = await call(
       base,
       { method: "POST", body: JSON.stringify({ name: newName.trim() }) },
-      "Could not add it.",
+      t("expLists.addFailed"),
     );
     if (ok) setNewName("");
   };
@@ -83,7 +85,7 @@ export function ExpenseListsModal({
     const ok = await call(
       `${base}/${renaming.id}`,
       { method: "PATCH", body: JSON.stringify({ name: renaming.name.trim() }) },
-      "Could not rename it.",
+      t("expLists.renameFailed"),
     );
     if (ok) setRenaming(null);
   };
@@ -92,7 +94,7 @@ export function ExpenseListsModal({
     call(
       `${base}/${id}`,
       { method: "PATCH", body: JSON.stringify({ is_active: !active }) },
-      "Could not change it.",
+      t("expCommon.changeFailed"),
     );
 
   // Both lists share one row layout: a name, an optional line under it, and
@@ -106,15 +108,18 @@ export function ExpenseListsModal({
           active: s.is_active,
           detail:
             s.expense_count > 0
-              ? `${s.expense_count} bills · ${formatAmount(s.total_billed)} billed · ${formatAmount(s.total_paid)} paid`
-              : "No bills yet",
+              ? t("expLists.supplierDetail")
+                  .replace("{n}", String(s.expense_count))
+                  .replace("{billed}", formatAmount(s.total_billed))
+                  .replace("{paid}", formatAmount(s.total_paid))
+              : t("expLists.noBills"),
         }));
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Categories and suppliers" maxWidth="max-w-xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={t("expLists.title")} maxWidth="max-w-xl">
       <div className="space-y-4">
         <Tabs
-          label="Lists"
+          label={t("expLists.listsLabel")}
           value={tab}
           onChange={(v) => {
             setTab(v);
@@ -122,8 +127,8 @@ export function ExpenseListsModal({
             setNewName("");
           }}
           items={[
-            { id: "categories", label: "Categories", count: categories.length },
-            { id: "suppliers", label: "Suppliers", count: suppliers.length },
+            { id: "categories", label: t("expLists.categories"), count: categories.length },
+            { id: "suppliers", label: t("expLists.suppliers"), count: suppliers.length },
           ]}
         />
 
@@ -139,18 +144,18 @@ export function ExpenseListsModal({
                   void add();
                 }
               }}
-              placeholder={tab === "categories" ? "New category, e.g. Lab bills" : "New supplier name"}
+              placeholder={tab === "categories" ? t("expLists.newCategory") : t("expLists.newSupplier")}
               className={inputClass}
             />
             <Button onClick={() => void add()} disabled={busy || !newName.trim()}>
-              <FaPlus /> Add
+              <FaPlus /> {t("common.add")}
             </Button>
           </div>
         )}
 
         <ul className="max-h-80 divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-100">
           {rows.length === 0 && (
-            <li className="px-3 py-6 text-center text-sm text-gray-500">Nothing here yet.</li>
+            <li className="px-3 py-6 text-center text-sm text-gray-500">{t("expLists.empty")}</li>
           )}
           {rows.map((r) => (
             <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2">
@@ -164,10 +169,10 @@ export function ExpenseListsModal({
                     className={inputClass}
                   />
                   <Button size="sm" onClick={() => void rename()} disabled={busy}>
-                    Save
+                    {t("common.save")}
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setRenaming(null)}>
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                 </div>
               ) : (
@@ -185,13 +190,13 @@ export function ExpenseListsModal({
                         onClick={() => setRenaming({ id: r.id, name: r.name })}
                         className="rounded-lg px-2 py-1 text-xs text-brand hover:bg-gray-100"
                       >
-                        Rename
+                        {t("expLists.rename")}
                       </button>
                       <button
                         type="button"
                         onClick={() => void toggle(r.id, r.active)}
                         disabled={busy}
-                        title={r.active ? "Hide from the form" : "Show in the form again"}
+                        title={r.active ? t("expLists.hide") : t("expLists.show")}
                         className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"
                       >
                         {r.active ? <FaEyeSlash /> : <FaEye />}
@@ -203,9 +208,7 @@ export function ExpenseListsModal({
             </li>
           ))}
         </ul>
-        <p className="text-xs text-gray-500">
-          Hidden entries disappear from the form; expenses already filed under them keep them.
-        </p>
+        <p className="text-xs text-gray-500">{t("expLists.hiddenNote")}</p>
       </div>
     </Modal>
   );

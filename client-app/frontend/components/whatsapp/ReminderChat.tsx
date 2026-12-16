@@ -6,6 +6,7 @@ import { inputClass } from "@/components/ui/FormField";
 import { errorText } from "@/lib/api/request";
 import { chatCustomReminder, previewAudience, type AudiencePreview, type AudienceQuery, type ChatProposal, type ChatTurn } from "@/lib/api/whatsapp";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 
 /*
  * The conversation that builds a reminder, and the card that lets a
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
  */
 
 export function ReminderChat({ onProposal }: { onProposal: (draft: ChatProposal, note: string) => void }) {
+  const { t } = useTranslation();
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,7 @@ export function ReminderChat({ onProposal }: { onProposal: (draft: ChatProposal,
       setTurns([...next, { role: "assistant", content: reply.text }]);
       if (reply.kind === "proposal" && reply.draft) onProposal(reply.draft, reply.text);
     } catch (err) {
-      setError(errorText(err, "The assistant did not answer; try again or fill the parts by hand."));
+      setError(errorText(err, t("remChat.noAnswer")));
       setTurns(turns);
       setInput(text);
     } finally {
@@ -56,18 +58,18 @@ export function ReminderChat({ onProposal }: { onProposal: (draft: ChatProposal,
   return (
     <div className="rounded-lg border border-ink-200 bg-ink-50/60 p-3">
       <label htmlFor="reminder-wish" className="mb-2 block text-sm font-medium text-ink-900">
-        Describe the reminder
+        {t("remChat.describe")}
       </label>
       {turns.length > 0 && (
         <div className="mb-2 max-h-64 space-y-2 overflow-y-auto pe-1">
-          {turns.map((t, i) => (
-            <div key={i} className={cn("flex", t.role === "user" ? "justify-end" : "justify-start")}>
-              <p className={cn("max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm", t.role === "user" ? "bg-ink-200/70 text-ink-900" : "bg-card text-ink-800 ring-1 ring-ink-200")}>{t.content}</p>
+          {turns.map((turn, i) => (
+            <div key={i} className={cn("flex", turn.role === "user" ? "justify-end" : "justify-start")}>
+              <p className={cn("max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm", turn.role === "user" ? "bg-ink-200/70 text-ink-900" : "bg-card text-ink-800 ring-1 ring-ink-200")}>{turn.content}</p>
             </div>
           ))}
           {busy && (
             <div className="flex justify-start">
-              <p className="rounded-lg bg-card px-3 py-2 text-sm text-ink-500 ring-1 ring-ink-200">Thinking…</p>
+              <p className="rounded-lg bg-card px-3 py-2 text-sm text-ink-500 ring-1 ring-ink-200">{t("remChat.thinking")}</p>
             </div>
           )}
           <div ref={endRef} />
@@ -88,15 +90,15 @@ export function ReminderChat({ onProposal }: { onProposal: (draft: ChatProposal,
           }}
           rows={turns.length ? 1 : 2}
           className={cn(inputClass, "resize-y")}
-          placeholder={turns.length ? "Answer, or change your mind…" : "e.g. Patients who had a root canal but no crown on that tooth: remind them on 1 December"}
+          placeholder={turns.length ? t("remChat.answerPlaceholder") : t("remChat.examplePlaceholder")}
           disabled={busy}
           autoFocus
         />
         <Button size="sm" onClick={() => void send()} disabled={busy || input.trim().length < 3}>
-          Send
+          {t("agentChat.send")}
         </Button>
       </div>
-      <p className="mt-2 text-xs text-ink-500">It may ask a question first. Nothing is saved until you press Add reminder.</p>
+      <p className="mt-2 text-xs text-ink-500">{t("remChat.hint")}</p>
       {error && <p className="mt-2 rounded-lg border border-brick-200 bg-brick-50 px-3 py-2 text-xs text-brick-800">{error}</p>}
     </div>
   );
@@ -104,6 +106,7 @@ export function ReminderChat({ onProposal }: { onProposal: (draft: ChatProposal,
 
 /** Who a query reaches, for someone who will never read SQL: the sentence, the steps, the count and the names. The query itself never reaches the page, only its sealed ref. */
 export function AudienceCard({ audience, preview, onClear }: { audience: AudienceQuery; preview: AudiencePreview | null; onClear?: () => void }) {
+  const { t } = useTranslation();
   const [loaded, setLoaded] = useState<AudiencePreview | null>(preview);
   const [failed, setFailed] = useState("");
   useEffect(() => {
@@ -116,20 +119,25 @@ export function AudienceCard({ audience, preview, onClear }: { audience: Audienc
         if (!gone) setLoaded(p);
       })
       .catch((err) => {
-        if (!gone) setFailed(errorText(err, "Could not run the query."));
+        if (!gone) setFailed(errorText(err, t("remChat.queryFailed")));
       });
     return () => {
       gone = true;
     };
+    // t is left out on purpose: a change of language must not run the query again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audience.ref, preview]);
+
+  // The count is bold inside the sentence, wherever the language puts it.
+  const [countBefore, countAfter] = loaded ? t(loaded.count === 1 ? "remChat.matchOne" : "remChat.matchMany").split("{n}") : ["", ""];
 
   return (
     <div className="space-y-3 rounded-lg border border-ink-200 p-3">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="text-sm font-medium text-ink-900">Chosen by the assistant</span>
+        <span className="text-sm font-medium text-ink-900">{t("remChat.chosen")}</span>
         {onClear && (
           <button type="button" onClick={onClear} className="ms-auto text-xs font-medium text-brand-700 hover:underline">
-            Use conditions instead
+            {t("remChat.useConditions")}
           </button>
         )}
       </div>
@@ -146,10 +154,12 @@ export function AudienceCard({ audience, preview, onClear }: { audience: Audienc
           <span className="text-brick-700">{failed}</span>
         ) : loaded ? (
           loaded.count === 0 ? (
-            <span className="text-ink-600">Matches nobody today; patients are reached as they start to match.</span>
+            <span className="text-ink-600">{t("remChat.nobody")}</span>
           ) : (
             <span className="text-ink-800">
-              <strong className="tabular-nums">{loaded.count}</strong> patient{loaded.count === 1 ? "" : "s"} match today
+              {countBefore}
+              <strong className="tabular-nums">{loaded.count}</strong>
+              {countAfter}
               {loaded.sample.length > 0 && (
                 <>
                   : {loaded.sample.join(", ")}
@@ -159,7 +169,7 @@ export function AudienceCard({ audience, preview, onClear }: { audience: Audienc
             </span>
           )
         ) : (
-          <span className="text-ink-500">Counting who matches today…</span>
+          <span className="text-ink-500">{t("remChat.counting")}</span>
         )}
       </div>
     </div>

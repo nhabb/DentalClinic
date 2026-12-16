@@ -9,7 +9,8 @@ import { ListGap } from "@/components/ui/ListGap";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { ListToolbar } from "@/components/ui/ListToolbar";
 import { ShowMore } from "@/components/ui/ShowMore";
-import { MONEY_WORD } from "@/components/billing/money-words";
+import { MONEY_KEY } from "@/components/billing/money-words";
+import { useTranslation } from "@/lib/i18n";
 import { money } from "./quote-doc";
 import type { PatientOption } from "./NewInvoiceModal";
 
@@ -49,12 +50,13 @@ export function QuotesPanel({
   /** Open that patient's quote. */
   onOpenPatient: (patient: PatientOption) => void;
 }) {
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const q = useDebounced(search.trim());
   const list = usePagedList<PlanRow>({ path: "/api/quotes", params: { search: q }, map: (r) => r as PlanRow });
   const rows = list.rows;
 
-  if (list.loading && rows.length === 0 && !q) return <LoadingSpinner label="Loading quotes" />;
+  if (list.loading && rows.length === 0 && !q) return <LoadingSpinner label={t("monQuotes.loading")} />;
 
   return (
     <div className="space-y-4">
@@ -62,19 +64,19 @@ export function QuotesPanel({
         search={{
           value: search,
           onChange: setSearch,
-          placeholder: "Search by patient, phone or quote number",
+          placeholder: t("monQuotes.search"),
         }}
         shown={rows.length}
         total={list.total}
-        unitLabel="quotes"
+        unitLabel={t("monQuotes.unit")}
       />
 
       {rows.length === 0 ? (
-        <ListGap list={list} what="the quotes">
+        <ListGap list={list} what={t("monQuotes.what")}>
           {q ? (
-            <EmptyState icon={FaTooth} title={`No quote matches “${q}”.`} />
+            <EmptyState icon={FaTooth} title={t("monQuotes.noMatch").replace("{q}", q)} />
           ) : (
-            <EmptyState icon={FaTooth} title="No quotes yet. A quote appears once work is planned in a patient's dental plan." />
+            <EmptyState icon={FaTooth} title={t("monQuotes.empty")} />
           )}
         </ListGap>
       ) : (
@@ -82,11 +84,11 @@ export function QuotesPanel({
           <table className="table-cards w-full text-sm">
             <thead className="bg-ink-50/80 text-start text-xs text-ink-500">
               <tr>
-                <th className="px-4 py-3 text-start">Patient</th>
-                <th className="px-4 py-3 text-start">{MONEY_WORD.quote}</th>
-                <th className="px-4 py-3 text-start">Items</th>
-                <th className="px-4 py-3 text-end">{MONEY_WORD.quoteTotal}</th>
-                <th className="px-4 py-3 text-start">Agreed</th>
+                <th className="px-4 py-3 text-start">{t("billing.colPatient")}</th>
+                <th className="px-4 py-3 text-start">{t(MONEY_KEY.quote)}</th>
+                <th className="px-4 py-3 text-start">{t("monQuotes.items")}</th>
+                <th className="px-4 py-3 text-end">{t(MONEY_KEY.quoteTotal)}</th>
+                <th className="px-4 py-3 text-start">{t("monQuotes.agreed")}</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
@@ -95,7 +97,7 @@ export function QuotesPanel({
                 <tr
                   key={String(r.id)}
                   tabIndex={0}
-                  aria-label={`Open the quote of ${nameOf(r)}`}
+                  aria-label={t("monQuotes.openOf").replace("{name}", nameOf(r))}
                   onClick={() =>
                     onOpenPatient({ id: Number(r.patient_id), label: nameOf(r) })
                   }
@@ -127,7 +129,7 @@ export function QuotesPanel({
                   </td>
                   <td className="card-hide px-4 py-3 text-end text-xs text-ink-400">
                     {/* The row itself opens the patient's money page. */}
-                    Open ›
+                    {t("monCommon.openArrow")}
                   </td>
                 </tr>
               ))}

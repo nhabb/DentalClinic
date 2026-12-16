@@ -8,6 +8,7 @@ import { FormField, inputClass } from "@/components/ui/FormField";
 import { PatientPicker } from "@/components/appointments/PatientPicker";
 import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
+import { useTranslation } from "@/lib/i18n";
 import { checkInPatient, type FloorBoard } from "@/lib/api/floor";
 import type { PatientOption } from "@/lib/api/appointments";
 
@@ -31,6 +32,7 @@ export function CheckInModal({
   onClose: () => void;
   onCheckedIn: () => void;
 }) {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>("appointments");
   const [busy, setBusy] = useState<string | null>(null);
   const [patient, setPatient] = useState<PatientOption | null>(null);
@@ -56,11 +58,11 @@ export function CheckInModal({
     setError("");
     try {
       await checkInPatient(body);
-      toast.success(`${name} is checked in and waiting.`);
+      toast.success(t("deskFloor.checkedIn").replace("{name}", name));
       onCheckedIn();
       if (key === "walk-in") onClose();
     } catch (err) {
-      setError(errorText(err, "Could not check the patient in."));
+      setError(errorText(err, t("deskFloor.checkInFailed")));
     } finally {
       setBusy(null);
     }
@@ -70,13 +72,13 @@ export function CheckInModal({
     <Modal
       isOpen
       onClose={() => !busy && onClose()}
-      title="Check in"
-      description="The patient goes to the waiting area; move them to a room from the board."
+      title={t("deskFloor.checkIn")}
+      description={t("deskFloor.checkInHelp")}
       maxWidth="max-w-lg"
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button variant="ghost" onClick={onClose} disabled={!!busy}>
-            Close
+            {t("common.close")}
           </Button>
           {tab === "walk-in" && (
             <Button
@@ -95,7 +97,7 @@ export function CheckInModal({
                 )
               }
             >
-              {busy === "walk-in" ? "Checking in…" : "Check in walk-in"}
+              {busy === "walk-in" ? t("deskFloor.checkingIn") : t("deskFloor.checkInWalkIn")}
             </Button>
           )}
         </div>
@@ -105,8 +107,8 @@ export function CheckInModal({
         <div role="tablist" className="flex gap-1 rounded-lg bg-ink-100 p-1">
           {(
             [
-              ["appointments", `Today's appointments (${board.expected.length})`],
-              ...(canWalkIn ? ([["walk-in", "Walk-in"]] as const) : []),
+              ["appointments", t("deskFloor.todaysAppointments").replace("{n}", String(board.expected.length))],
+              ...(canWalkIn ? ([["walk-in", t("deskFloor.walkIn")]] as const) : []),
             ] as const
           ).map(([value, label]) => (
             <button
@@ -128,8 +130,8 @@ export function CheckInModal({
         {tab === "appointments" &&
           (board.expected.length === 0 ? (
             <p className="rounded-lg bg-ink-50 px-4 py-6 text-center text-sm text-ink-500">
-              Everyone booked for today is checked in.
-              {canWalkIn ? " Use Walk-in for a patient without a booking." : ""}
+              {t("deskFloor.allCheckedIn")}
+              {canWalkIn ? ` ${t("deskFloor.useWalkIn")}` : ""}
             </p>
           ) : (
             <ul className="divide-y divide-ink-100 rounded-lg border border-ink-100">
@@ -148,7 +150,7 @@ export function CheckInModal({
                     onClick={() => run(a.appointment_id, { appointment_id: Number(a.appointment_id) }, a.patient_name)}
                     disabled={!!busy}
                   >
-                    {busy === a.appointment_id ? "…" : "Check in"}
+                    {busy === a.appointment_id ? "…" : t("deskFloor.checkIn")}
                   </Button>
                 </li>
               ))}
@@ -157,10 +159,10 @@ export function CheckInModal({
 
         {tab === "walk-in" && (
           <>
-            <FormField label="Patient" required>
+            <FormField label={t("apptAdd.patient")} required>
               <PatientPicker value={patient} onChange={setPatient} autoFocus />
             </FormField>
-            <FormField label="Dentist" required>
+            <FormField label={t("deskFloor.dentist")} required>
               <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)} className={inputClass}>
                 {board.staff.dentists.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -169,13 +171,13 @@ export function CheckInModal({
                 ))}
               </select>
             </FormField>
-            <FormField label="Reason" hint="Optional. Saved on the appointment made for this walk-in.">
+            <FormField label={t("apptAdd.reason")} hint={t("deskFloor.walkInReasonHint")}>
               <input
                 type="text"
                 value={reason}
                 maxLength={200}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="e.g. Tooth pain"
+                placeholder={t("deskFloor.walkInReasonPlaceholder")}
                 className={inputClass}
               />
             </FormField>

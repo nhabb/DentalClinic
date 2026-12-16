@@ -122,6 +122,7 @@ export function useSettingsSections(): NavGroup[] {
  * a time, inside Settings: every item is a section of it.
  */
 export function SettingsNav() {
+  const { t } = useTranslation();
   const pathname = usePathname();
   const groups = useSettingsSections();
   const isActive = (href: string) => pathname === href;
@@ -129,7 +130,7 @@ export function SettingsNav() {
   return (
     <>
       {/* Phone: one scrolling row. */}
-      <nav aria-label="Settings" className="-mx-4 overflow-x-auto px-4 md:hidden">
+      <nav aria-label={t("nav.settings")} className="-mx-4 overflow-x-auto px-4 md:hidden">
         <ul className="flex w-max gap-2 pb-1">
           {groups
             .flatMap((g) => g.items)
@@ -153,7 +154,7 @@ export function SettingsNav() {
       </nav>
 
       {/* Wide screen: grouped column, kept in view while the section scrolls. */}
-      <nav aria-label="Settings" className="hidden w-56 shrink-0 md:block">
+      <nav aria-label={t("nav.settings")} className="hidden w-56 shrink-0 md:block">
         <div className="sticky top-0 flex flex-col gap-5">
           {groups.map((g) => (
             <div key={g.label}>

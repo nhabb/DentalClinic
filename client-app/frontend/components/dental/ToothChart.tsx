@@ -8,6 +8,7 @@
 // the same data can later drive a different renderer (e.g. a 3D view).
 
 import type { KeyboardEvent } from "react";
+import { useTranslation } from "@/lib/i18n";
 
 export type ToothStatus = "healthy" | "treated" | "planned" | "missing";
 
@@ -30,6 +31,15 @@ export const FDI_UPPER = ["18", "17", "16", "15", "14", "13", "12", "11", "21", 
 export const FDI_LOWER = ["48", "47", "46", "45", "44", "43", "42", "41", "31", "32", "33", "34", "35", "36", "37", "38"];
 
 type LegendKey = ToothStatus | "selected";
+
+/** The word for each legend entry when the parent passes none. */
+const LEGEND_WORD: Record<LegendKey, string> = {
+  healthy: "dentalChart.healthy",
+  treated: "dentalChart.treated",
+  planned: "dentalChart.planned",
+  missing: "dentalChart.missing",
+  selected: "dentalChart.selected",
+};
 
 interface ToothChartProps {
   teeth?: Record<string, ToothState>;
@@ -92,6 +102,7 @@ export default function ToothChart({
   labels = {},
   className = "",
 }: ToothChartProps) {
+  const { t } = useTranslation();
   const selectedSet = new Set(selected);
   const interactive = !readOnly && typeof onToggle === "function";
 
@@ -188,18 +199,18 @@ export default function ToothChart({
   return (
     <div className={className}>
       <style>{`.tooth:hover rect { filter: brightness(0.94); } .tooth:focus-visible rect { stroke: #1d4ed8; stroke-width: 3; }`}</style>
-      <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="w-full h-auto select-none" role="group" aria-label="Dental plan">
+      <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="w-full h-auto select-none" role="group" aria-label={t("dentalChart.tab")}>
         {/* Patient's right is on the viewer's left */}
-        <text x={14} y={UPPER_CY - 6} {...sideLabel}>{labels.right ?? "R"}</text>
-        <text x={VIEW_W - 14} y={UPPER_CY - 6} {...sideLabel} textAnchor="end">{labels.left ?? "L"}</text>
+        <text x={14} y={UPPER_CY - 6} {...sideLabel}>{labels.right ?? t("pfTooth.right")}</text>
+        <text x={VIEW_W - 14} y={UPPER_CY - 6} {...sideLabel} textAnchor="end">{labels.left ?? t("pfTooth.left")}</text>
 
         {/* Midline and jaw labels */}
         <line x1={CX} y1={14} x2={CX} y2={VIEW_H - 14} stroke="#e2e8f0" strokeDasharray="4 4" />
         <text x={CX} y={UPPER_CY - 8} fontSize={12} fill="#94a3b8" textAnchor="middle" fontWeight={600}>
-          {labels.upper ?? "Upper"}
+          {labels.upper ?? t("dentalChart.upper")}
         </text>
         <text x={CX} y={LOWER_CY + 16} fontSize={12} fill="#94a3b8" textAnchor="middle" fontWeight={600}>
-          {labels.lower ?? "Lower"}
+          {labels.lower ?? t("dentalChart.lower")}
         </text>
 
         {FDI_UPPER.map((fdi, i) => renderTooth(fdi, UPPER_SLOTS[i]))}
@@ -213,7 +224,7 @@ export default function ToothChart({
               className="inline-block w-3.5 h-3.5 rounded-md"
               style={{ background: l.fill, border: `1.5px solid ${l.stroke}` }}
             />
-            {labels[l.key] ?? l.key}
+            {labels[l.key] ?? t(LEGEND_WORD[l.key])}
           </span>
         ))}
       </div>

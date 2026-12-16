@@ -305,7 +305,7 @@ export default function ExpensesPage() {
     new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
   const toPayTotal = counts?.to_pay.remaining ?? 0;
 
-  const formatDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString();
+  const formatDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale);
 
   /** Replace one expense in the list from a fresh API payload. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -351,7 +351,7 @@ export default function ExpensesPage() {
       return null;
     }
     if (parsed > 1000000) {
-      toast.error("Amount cannot exceed $1,000,000.");
+      toast.error(t("expPage.amountTooHigh"));
       return null;
     }
     return parsed;
@@ -396,13 +396,13 @@ export default function ExpensesPage() {
       // Files go up once the expense exists; a failed upload keeps the expense.
       for (const file of newFiles) {
         try {
-          await uploadExpenseFile(created.id, file);
+          await uploadExpenseFile(created.id, file, t("expFiles.uploadFailed").replace("{name}", file.name));
         } catch (e) {
           toast.error((e as Error).message);
         }
       }
       await fetchExpenses();
-      toast.success(`Expense ${created.number} added. Write ${created.number} on the paper bill.`);
+      toast.success(t("expPage.added").replace(/\{number\}/g, created.number));
       setShowAddModal(false);
     } catch {
       toast.error(t("expenses.saveFailed"));
@@ -431,7 +431,7 @@ export default function ExpensesPage() {
         return;
       }
       applyUpdatedExpense(await res.json());
-      toast.success("Expense updated.");
+      toast.success(t("expPage.updated"));
       setShowEditModal(false);
     } catch {
       toast.error(t("expenses.saveFailed"));
@@ -445,13 +445,13 @@ export default function ExpensesPage() {
     try {
       const res = await apiFetch(`/api/expenses/${id}`, { method: "DELETE" });
       if (!res.ok) {
-        toast.error(await readError(res, "Could not delete the expense."));
+        toast.error(await readError(res, t("expPage.deleteFailed")));
         return;
       }
       await fetchExpenses();
-      toast.success("Expense deleted.");
+      toast.success(t("expPage.deleted"));
     } catch {
-      toast.error("Could not delete the expense.");
+      toast.error(t("expPage.deleteFailed"));
     } finally {
       setDeletingId(null);
     }
@@ -602,7 +602,7 @@ export default function ExpensesPage() {
   const billFields = (
     <>
       <div className="grid grid-cols-2 gap-4">
-        <FormField label="Supplier">
+        <FormField label={t("inventory.supplier")}>
           <SupplierPicker
             suppliers={suppliers}
             value={form.supplierId}
@@ -611,10 +611,10 @@ export default function ExpensesPage() {
             canAdd={can("expenses:create")}
           />
         </FormField>
-        <FormField label="Supplier's bill number">
+        <FormField label={t("expPage.supplierBillNumber")}>
           <input
             type="text"
-            placeholder="The number on their paper (optional)"
+            placeholder={t("expPage.supplierBillNumberPlaceholder")}
             className={inputClass}
             value={form.supplierBillNumber}
             onChange={(e) => setForm((f) => ({ ...f, supplierBillNumber: e.target.value }))}
@@ -622,21 +622,21 @@ export default function ExpensesPage() {
         </FormField>
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <FormField label="VAT included (optional)">
+        <FormField label={t("expPage.vatIncluded")}>
           <input
             type="number"
             step="0.01"
             min="0"
-            placeholder="As shown on the bill"
+            placeholder={t("expPage.vatPlaceholder")}
             className={inputClass}
             value={form.vatIncluded}
             onChange={(e) => setForm((f) => ({ ...f, vatIncluded: e.target.value }))}
           />
         </FormField>
-        <FormField label="Notes">
+        <FormField label={t("expenses.notes")}>
           <input
             type="text"
-            placeholder="What was bought, details"
+            placeholder={t("expPage.notesPlaceholder")}
             className={inputClass}
             value={form.notes}
             onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
@@ -703,7 +703,7 @@ export default function ExpensesPage() {
                 const category = known?.key ?? "other";
                 const rawStatus = String(row.status ?? "pending").toLowerCase();
                 const payload = {
-                  title: String(row.description ?? row.title ?? "Imported Expense"),
+                  title: String(row.description ?? row.title ?? t("expPage.importedTitle")),
                   category,
                   amount: Number(row.amount ?? 0),
                   expense_date: String(row.date ?? row.expense_date ?? importDate),
@@ -719,13 +719,13 @@ export default function ExpensesPage() {
               } catch (e) { console.error("Expense import exception:", e); fail++; }
             }
             await fetchExpenses();
-            if (ok > 0) toast.success(`${ok} expense${ok > 1 ? "s" : ""} imported.`);
-            if (fail > 0) toast.error(`${fail} row${fail > 1 ? "s" : ""} failed.`);
+            if (ok > 0) toast.success(ok > 1 ? t("expPage.importedMany").replace("{n}", String(ok)) : t("expPage.importedOne"));
+            if (fail > 0) toast.error(fail > 1 ? t("expPage.failedMany").replace("{n}", String(fail)) : t("expPage.failedOne"));
           }}
           onAdd={can("expenses:create") ? handleOpenAdd : undefined}
           addLabel={t("expenses.addExpense")}
           actions={[
-            { key: "lists", label: "Categories & suppliers", icon: <FaListUl />, onClick: () => setListsOpen(true) },
+            { key: "lists", label: t("expPage.listsAction"), icon: <FaListUl />, onClick: () => setListsOpen(true) },
             { key: "analytics", label: t("expenses.viewAnalytics"), icon: <FaDollarSign />, href: "/admin/expenses/analytics" },
           ]}
         />
@@ -785,20 +785,20 @@ export default function ExpensesPage() {
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-gray-900">
                           {e.description}
-                          {e.reminder && <FaBell className="ms-2 inline text-xs text-ink-400" title={`Repeating: ${e.reminder.title}`} />}
+                          {e.reminder && <FaBell className="ms-2 inline text-xs text-ink-400" title={t("expPage.repeatingTitle").replace("{title}", e.reminder.title)} />}
                         </p>
                         <p className="text-xs text-gray-500">
                           <span className="font-mono">{e.number}</span>
                           {e.supplier && ` · ${e.supplier.name}`}
-                          {e.supplierBillNumber && ` · bill ${e.supplierBillNumber}`}
-                          {e.amount === 0 && " · enter the amount from the bill"}
+                          {e.supplierBillNumber && ` · ${t("expPage.billNumber").replace("{number}", e.supplierBillNumber)}`}
+                          {e.amount === 0 && ` · ${t("expPage.enterAmountHint")}`}
                         </p>
                       </div>
                       <span className="text-sm font-semibold tabular-nums text-ink-900">{formatAmount(e.remaining)}</span>
                       <div className="flex gap-2">
                         {can("expenses:edit") && e.amount === 0 && (
                           <Button size="sm" variant="outline" onClick={() => handleOpenEdit(e)}>
-                            <FaEdit /> Enter amount
+                            <FaEdit /> {t("expPage.enterAmount")}
                           </Button>
                         )}
                         <Button size="sm" onClick={() => handleOpenPayments(e)} disabled={e.amount === 0}>
@@ -867,7 +867,7 @@ export default function ExpensesPage() {
           {view === "all" && (<>
           <SectionTitle title={t("expenses.sectionAll")} />
           <ListToolbar
-            search={{ value: searchQuery, onChange: setSearchQuery, placeholder: "Search by description, EX number, supplier or bill number" }}
+            search={{ value: searchQuery, onChange: setSearchQuery, placeholder: t("expPage.searchPlaceholder") }}
             shown={list.total}
             total={counts?.clinic.count ?? 0}
             unitLabel={t("expenses.expensesCount")}
@@ -907,7 +907,7 @@ export default function ExpensesPage() {
           {/* Table */}
           <div ref={tableRef} className="scroll-mt-28 overflow-hidden rounded-lg border border-ink-200 bg-white">
             {filteredExpenses.length === 0 ? (
-              <ListGap list={list} what="the expenses">
+              <ListGap list={list} what={t("expPage.listWhat")}>
                 <EmptyState
                   icon={FaReceipt}
                   title={
@@ -950,16 +950,16 @@ export default function ExpensesPage() {
                           <p className="font-medium text-gray-900">
                             {expense.description}
                             {expense.attachmentsCount > 0 && (
-                              <FaPaperclip className="ms-2 inline text-xs text-gray-400" title={`${expense.attachmentsCount} file(s)`} />
+                              <FaPaperclip className="ms-2 inline text-xs text-gray-400" title={t("expPage.filesCount").replace("{n}", String(expense.attachmentsCount))} />
                             )}
                             {expense.reminder && (
-                              <FaBell className="ms-1 inline text-xs text-ink-400" title={`Repeating: ${expense.reminder.title}`} />
+                              <FaBell className="ms-1 inline text-xs text-ink-400" title={t("expPage.repeatingTitle").replace("{title}", expense.reminder.title)} />
                             )}
                           </p>
                           <p className="text-xs text-gray-500">
                             <span className="font-mono">{expense.number}</span>
                             {expense.supplier && ` · ${expense.supplier.name}`}
-                            {expense.supplierBillNumber && ` · bill ${expense.supplierBillNumber}`}
+                            {expense.supplierBillNumber && ` · ${t("expPage.billNumber").replace("{number}", expense.supplierBillNumber)}`}
                           </p>
                         </td>
                         <td className="py-3.5 px-5">
@@ -1081,7 +1081,7 @@ export default function ExpensesPage() {
                 onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
               />
             </FormField>
-            <FormField label="Bill date">
+            <FormField label={t("expPage.billDate")}>
               <input
                 type="date"
                 className={inputClass}
@@ -1103,7 +1103,7 @@ export default function ExpensesPage() {
                   ))}
                 </select>
               </FormField>
-              <FormField label="Paid on">
+              <FormField label={t("expPage.paidOn")}>
                 <input
                   type="date"
                   className={inputClass}
@@ -1114,7 +1114,7 @@ export default function ExpensesPage() {
             </div>
           )}
           {billFields}
-          <FormField label="Files (supplier PDF, photo of the receipt)">
+          <FormField label={t("expPage.filesLabel")}>
             <input
               type="file"
               multiple
@@ -1122,9 +1122,7 @@ export default function ExpensesPage() {
               onChange={(e) => setNewFiles(Array.from(e.target.files ?? []))}
               className="block w-full text-sm text-gray-600 file:me-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-sm"
             />
-            <p className="mt-1 text-xs text-gray-500">
-              No file? The expense gets an EX number: write it on the paper bill and file the paper.
-            </p>
+            <p className="mt-1 text-xs text-gray-500">{t("expPage.noFileHint")}</p>
           </FormField>
         </div>
         <div className="flex gap-3 mt-6">
@@ -1162,7 +1160,7 @@ export default function ExpensesPage() {
                     ))}
                   </select>
                 </FormField>
-                <FormField label="Bill date">
+                <FormField label={t("expPage.billDate")}>
                   <input
                     type="date"
                     className={inputClass}

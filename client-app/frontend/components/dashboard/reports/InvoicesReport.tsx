@@ -32,6 +32,7 @@ import {
   INK,
   INVOICE_STATUS_COLOR,
 } from "@/components/dashboard/chart-kit";
+import { useTranslation } from "@/lib/i18n";
 
 interface Kpis {
   all_time: {
@@ -65,21 +66,36 @@ interface InvoicePayment {
 
 /** The API's aging buckets (GET /billing/aging): balances owed, by days past their due date. */
 const AGING_BUCKETS = [
-  { key: "not_yet_due", label: "Not yet due" },
-  { key: "0_30_days", label: "1–30 days overdue" },
-  { key: "31_60_days", label: "31–60 days overdue" },
-  { key: "61_90_days", label: "61–90 days overdue" },
-  { key: "90_plus_days", label: "90+ days overdue" },
+  { key: "not_yet_due", labelKey: "rptInvoices.notYetDue" },
+  { key: "0_30_days", labelKey: "rptInvoices.overdue1to30" },
+  { key: "31_60_days", labelKey: "rptInvoices.overdue31to60" },
+  { key: "61_90_days", labelKey: "rptInvoices.overdue61to90" },
+  { key: "90_plus_days", labelKey: "rptInvoices.overdue90plus" },
 ] as const;
 
-const monthKeyOf = (iso: string) => iso.slice(0, 7);
-const monthLabel = (ym: string) => {
-  const [y, m] = ym.split("-").map(Number);
-  return new Date(y, (m || 1) - 1, 1).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+/** The status words of the billing page. */
+const INVOICE_STATUS_WORD: Record<Exclude<Invoice["status"], "cancelled">, string> = {
+  open: "billing.statusOpen",
+  partial: "billing.statusPartial",
+  paid: "billing.statusPaid",
 };
+
+const monthKeyOf = (iso: string) => iso.slice(0, 7);
+const monthLabel = (locale: string, ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, 1).toLocaleDateString(locale, { month: "short", year: "2-digit" });
+};
+/** A method the app has no word for is spelled from its code. */
 const methodLabel = (m: string) => m.charAt(0).toUpperCase() + m.slice(1).replace(/_/g, " ");
 
 export default function InvoicesReport() {
+  const { t, language } = useTranslation();
+  const locale = language === "ar" ? "ar-LB" : language === "fr" ? "fr-FR" : "en-US";
+  const methodName = (m: string) => {
+    const key = `patientPortal.billing.methods.${m}`;
+    const word = t(key);
+    return word !== key ? word : methodLabel(m);
+  };
   const [kpis, setKpis] = useState<Kpis | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [payments, setPayments] = useState<InvoicePayment[]>([]);
@@ -122,7 +138,7 @@ export default function InvoicesReport() {
         );
       })
       .catch(() => {
-        if (!cancelled) toast.error("Failed to load billing analytics.");
+        if (!cancelled) toast.error(t("rptInvoices.loadFailed"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -143,7 +159,7 @@ export default function InvoicesReport() {
     .filter((s) => statusTotals[s] > 0)
     .map((s) => ({
       key: s,
-      label: s.charAt(0).toUpperCase() + s.slice(1),
+      label: t(INVOICE_STATUS_WORD[s]),
       value: statusTotals[s],
       color: INVOICE_STATUS_COLOR[s],
     }));
@@ -151,7 +167,7 @@ export default function InvoicesReport() {
   // Aging — balances still owed, by days past their due date, as the API reports them.
   const agingRows = AGING_BUCKETS.map((b, i) => ({
     key: b.key,
-    label: b.label,
+    label: t(b.labelKey),
     value: Number(agingBuckets[b.key] ?? 0),
     color: SERIES[i % SERIES.length],
   }));
@@ -164,7 +180,7 @@ export default function InvoicesReport() {
   });
   const methodSlices = Object.entries(methodTotals).map(([m, total], i) => ({
     key: m,
-    label: methodLabel(m),
+    label: methodName(m),
     value: total,
     color: SERIES[i % SERIES.length],
   }));
@@ -178,37 +194,37 @@ export default function InvoicesReport() {
   const incomeChart = Object.entries(monthlyIncome)
     .sort(([a], [b]) => a.localeCompare(b))
     .slice(-12)
-    .map(([ym, amount]) => ({ label: monthLabel(ym), amount }));
+    .map(([ym, amount]) => ({ label: monthLabel(locale, ym), amount }));
 
   const kpiAll = kpis?.all_time;
 
   return (
     <div>
       {loading && !kpis ? (
-        <LoadingSpinner label="Loading billing analytics" />
+        <LoadingSpinner label={t("rptInvoices.loading")} />
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <Kpi
-              label="Total invoiced"
+              label={t("rptInvoices.totalInvoiced")}
               value={money(kpiAll?.total_billed ?? 0)}
-              sub={`${kpiAll?.total_invoices ?? 0} invoices`}
+              sub={t("rptInvoices.nInvoices").replace("{n}", String(kpiAll?.total_invoices ?? 0))}
             />
-            <Kpi label="Collected" value={money(kpiAll?.total_collected ?? 0)} tone="good" />
+            <Kpi label={t("payments.collected")} value={money(kpiAll?.total_collected ?? 0)} tone="good" />
             <Kpi
               icon={<FaChartPie />}
-              label="Outstanding"
+              label={t("adminDashboard.outstanding")}
               value={money(kpiAll?.total_outstanding ?? 0)}
               tone={kpiAll && kpiAll.total_outstanding > 0 ? "warn" : "neutral"}
             />
-            <Kpi label="Collection rate" value={`${kpiAll?.collection_rate_pct ?? 0}%`} />
+            <Kpi label={t("rptInvoices.collectionRate")} value={`${kpiAll?.collection_rate_pct ?? 0}%`} />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
-            <Card title="Payments received" subtitle="Last 12 months" className="lg:col-span-2">
+            <Card title={t("rptInvoices.paymentsReceived")} subtitle={t("adminDashboard.last12Months")} className="lg:col-span-2">
               {incomeChart.every((m) => m.amount === 0) ? (
                 <p className="flex h-64 items-center justify-center text-sm text-gray-400">
-                  No payments in this period.
+                  {t("rptInvoices.noPaymentsInPeriod")}
                 </p>
               ) : (
                 <div className="h-64">
@@ -225,7 +241,7 @@ export default function InvoicesReport() {
                       <Tooltip content={<ChartTooltip formatter={money} />} />
                       <Bar
                         dataKey="amount"
-                        name="Collected"
+                        name={t("payments.collected")}
                         fill={SERIES[0]}
                         radius={[6, 6, 0, 0]}
                         isAnimationActive={false}
@@ -236,37 +252,37 @@ export default function InvoicesReport() {
               )}
             </Card>
 
-            <Card title="Invoices by status">
+            <Card title={t("adminDashboard.invoicesByStatus")}>
               <Donut
                 slices={statusSlices}
                 selected={selectedStatus}
                 onSelect={(key) => setSelectedStatus((prev) => (prev === key ? null : key))}
                 formatter={money}
-                emptyLabel="No invoices yet."
-                hint="invoiced"
+                emptyLabel={t("billing.noInvoices")}
+                hint={t("adminDashboard.invoiced")}
               />
             </Card>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <Card title="Outstanding by age" subtitle="Open and partially-paid invoices">
+            <Card title={t("rptInvoices.outstandingByAge")} subtitle={t("rptInvoices.outstandingHint")}>
               <HBars
                 rows={agingRows}
                 selected={null}
                 onSelect={() => {}}
-                emptyLabel="Nothing outstanding."
+                emptyLabel={t("rptInvoices.nothingOutstanding")}
                 formatter={money}
               />
             </Card>
 
-            <Card title="Payments by method">
+            <Card title={t("adminDashboard.paymentsByMethod")}>
               <Donut
                 slices={methodSlices}
                 selected={selectedMethod}
                 onSelect={(key) => setSelectedMethod((prev) => (prev === key ? null : key))}
                 formatter={money}
-                emptyLabel="No payments yet."
-                hint="collected"
+                emptyLabel={t("rptInvoices.noPaymentsYet")}
+                hint={t("adminDashboard.collected")}
               />
             </Card>
           </div>

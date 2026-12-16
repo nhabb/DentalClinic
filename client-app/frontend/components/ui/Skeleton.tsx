@@ -1,4 +1,7 @@
+"use client";
+
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 
 /** Loading placeholder. Prefer it over a spinner where the shape of the
  *  incoming content is already known — the page stops jumping on load. */
@@ -8,8 +11,9 @@ export function Skeleton({ className }: { className?: string }) {
 
 /** Placeholder rows sized for the admin list tables. */
 export function SkeletonRows({ rows = 5, className }: { rows?: number; className?: string }) {
+  const { t } = useTranslation();
   return (
-    <div role="status" aria-label="Loading" className={cn("space-y-3 p-5", className)}>
+    <div role="status" aria-label={t("common.loading")} className={cn("space-y-3 p-5", className)}>
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex items-center gap-4">
           <Skeleton className="size-9 shrink-0 rounded-full" />

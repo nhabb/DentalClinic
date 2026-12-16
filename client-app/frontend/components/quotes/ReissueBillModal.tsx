@@ -6,7 +6,8 @@ import { apiFetch } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
 import { FormField, inputClass } from "@/components/ui/FormField";
-import { MONEY_WORD } from "@/components/billing/money-words";
+import { useTranslation } from "@/lib/i18n";
+import { MONEY_KEY } from "@/components/billing/money-words";
 import { normalizeInvoice, type Invoice } from "@/components/billing/invoice-doc";
 import { replaceBody, replacementLines } from "@/components/billing/replace-bill";
 import { money, readError, type PlanLine } from "@/components/billing/quote-doc";
@@ -47,18 +48,22 @@ interface Props {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-const nameOf = (l: PlanLine) => `${l.procedure}${l.tooth ? ` (tooth ${l.tooth})` : ""}`;
+type Translate = (key: string) => string;
+
+const nameOf = (l: PlanLine, t: Translate) =>
+  `${l.procedure}${l.tooth ? ` ${t("monReissue.toothSuffix").replace("{n}", l.tooth)}` : ""}`;
 
 /** The API keeps a reason to 500 characters; a long list of lines is summed up instead. */
 const REASON_MAX = 500;
-const fitReason = (full: string, count: number) =>
-  full.length <= REASON_MAX ? full : `Repriced on the quote: ${count} lines at new prices`;
+const fitReason = (full: string, count: number, t: Translate) =>
+  full.length <= REASON_MAX ? full : t("monReissue.reasonSummary").replace("{n}", String(count));
 
 /** "Veneers (tooth 25) $550 → $600, Crown (tooth 26) $500 → $450" */
-export const describeChanges = (changes: PriceChange[]) =>
-  changes.map((c) => `${nameOf(c.line)} $${money(c.line.amount ?? 0)} → $${money(c.amount)}`).join(", ");
+export const describeChanges = (changes: PriceChange[], t: Translate) =>
+  changes.map((c) => `${nameOf(c.line, t)} $${money(c.line.amount ?? 0)} → $${money(c.amount)}`).join(", ");
 
 export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
+  const { t } = useTranslation();
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [loading, setLoading] = useState(false);
   const [reason, setReason] = useState("");
@@ -74,11 +79,18 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
     setError("");
     setPassword("");
     setLoading(true);
-    setReason(fitReason(`Repriced on the quote: ${describeChanges(reissue.changes)}`, reissue.changes.length));
+    // The reason is filled in the page's language once, when the dialog opens.
+    setReason(
+      fitReason(
+        t("monReissue.reason").replace("{changes}", describeChanges(reissue.changes, t)),
+        reissue.changes.length,
+        t,
+      ),
+    );
     (async () => {
       try {
         const res = await apiFetch(`/api/billing/invoices/${reissue.invoiceId}`);
-        if (!res.ok) throw new Error(await readError(res, "Could not open that invoice."));
+        if (!res.ok) throw new Error(await readError(res, t("monReissue.openFailed")));
         if (!cancelled) setInvoice(normalizeInvoice(await res.json()));
       } catch (e) {
         if (!cancelled) setError((e as Error).message);
@@ -116,10 +128,10 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
   const submit = async () => {
     if (!invoice) return;
     setError("");
-    if (reason.trim().length < 3) return setError("Say why the invoice is reissued; it is kept on the cancelled one.");
+    if (reason.trim().length < 3) return setError(t("monReissue.errReason"));
     const moneyOnIt = invoice.amount_paid > 0;
     if (moneyOnIt && !password)
-      return setError("Re-enter your password: money was received on this invoice, so reissuing it is a clinic admin's act.");
+      return setError(t("monReissue.errPassword"));
     setSaving(true);
     try {
       const res = await apiFetch(`/api/billing/invoices/${invoice.id}/replace`, {
@@ -127,7 +139,7 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
         headers: moneyOnIt ? confirmPasswordHeaders(password) : {},
         body: JSON.stringify(replaceBody(invoice, lines, reason)),
       });
-      if (!res.ok) throw new Error(await readError(res, "Could not reissue the invoice."));
+      if (!res.ok) throw new Error(await readError(res, t("monReissue.failed")));
       const answer = await res.json();
       const drawn = (answer.paid_from_balance ?? []) as { amount: number | string }[];
       onDone({
@@ -147,47 +159,46 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
     <Modal
       isOpen={!!reissue}
       onClose={onClose}
-      title={`Reissue ${invoiceNumber ?? "the invoice"} at the new prices`}
-      description="An invoice the patient holds does not change: it is cancelled and issued again with the new prices, and the money received on it moves across."
+      title={t("monReissue.title").replace("{number}", invoiceNumber ?? t("monReissue.theInvoice"))}
+      description={t("monReissue.description")}
       maxWidth="max-w-md"
     >
       <div className="space-y-4">
         {loading ? (
-          <p className="py-4 text-center text-sm text-gray-500">Reading the invoice…</p>
+          <p className="py-4 text-center text-sm text-gray-500">{t("monReissue.reading")}</p>
         ) : invoice ? (
           <div className="space-y-1 rounded-xl border border-gray-100 bg-gray-50 p-4 text-sm">
             {changes.map((c) => (
               <div key={String(c.line.record_id)} className="flex justify-between gap-3">
-                <span className="text-gray-600">{nameOf(c.line)}</span>
+                <span className="text-gray-600">{nameOf(c.line, t)}</span>
                 <span className="font-semibold tabular-nums text-gray-900">
                   ${money(c.line.amount ?? 0)} → ${money(c.amount)}
                 </span>
               </div>
             ))}
             <div className="mt-1 flex justify-between gap-3 border-t border-gray-200 pt-2">
-              <span className="text-gray-600">{MONEY_WORD.billTotal}</span>
+              <span className="text-gray-600">{t(MONEY_KEY.billTotal)}</span>
               <span className="font-semibold tabular-nums text-gray-900">
                 ${money(oldTotal)} → ${money(newTotal)}
               </span>
             </div>
             {invoice.amount_paid > 0 && (
               <p className="pt-1 text-xs text-gray-500">
-                ${money(invoice.amount_paid)} received on it is used on the new invoice
-                {newTotal > invoice.amount_paid
-                  ? `; $${money(round2(newTotal - invoice.amount_paid))} stays ${MONEY_WORD.unpaid.toLowerCase()}.`
-                  : `; what it does not need stays ${MONEY_WORD.prepaid.toLowerCase()}.`}
+                {(newTotal > invoice.amount_paid
+                  ? t("monReissue.moneyUsedUnpaid").replace("{rest}", `$${money(round2(newTotal - invoice.amount_paid))}`)
+                  : t("monReissue.moneyUsedPrepaid")
+                ).replace("{amount}", `$${money(invoice.amount_paid)}`)}
               </p>
             )}
             {unmatched.length > 0 && (
               <p className="pt-1 text-xs text-red-600">
-                {unmatched.map((c) => nameOf(c.line)).join(", ")} could not be matched on the invoice. Use Replace
-                invoice on the Billing page instead.
+                {t("monReissue.unmatched").replace("{names}", unmatched.map((c) => nameOf(c.line, t)).join(", "))}
               </p>
             )}
           </div>
         ) : null}
 
-        <FormField label="Reason *">
+        <FormField label={t("monCommon.reasonRequired")}>
           <input
             type="text"
             value={reason}
@@ -209,11 +220,11 @@ export function ReissueBillModal({ reissue, onClose, onDone }: Props) {
 
         <div className="flex items-center justify-end gap-2 border-t border-gray-200 pt-3">
           <Button variant="outline" onClick={onClose} disabled={saving} className="mr-auto">
-            Not now
+            {t("monReissue.notNow")}
           </Button>
           <Button onClick={submit} disabled={saving || loading || !invoice || unmatched.length > 0}>
             <FaExchangeAlt className="mr-2" />
-            {saving ? "Reissuing…" : `Reissue at $${money(newTotal)}`}
+            {saving ? t("monReissue.reissuing") : t("monReissue.submit").replace("{amount}", `$${money(newTotal)}`)}
           </Button>
         </div>
       </div>

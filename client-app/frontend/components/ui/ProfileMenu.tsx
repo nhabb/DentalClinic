@@ -97,11 +97,13 @@ export function ProfileMenu({
     setPhotoUrl(dataUrl);
     try {
       setPhotoUrl(await uploadMyPhoto(userId, dataUrl));
-    } catch (err) {
+    } catch {
+      // The API's own refusal is English; the person reads the page's language.
       setPhotoUrl(previous);
-      toast.error(err instanceof Error ? err.message : "Could not upload photo.");
+      toast.error(t("uiProfile.uploadFailed"));
     }
   };
+  const shownName = userName || t("uiProfile.user");
 
   const handleLogout = useSignOut();
 
@@ -113,10 +115,10 @@ export function ProfileMenu({
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label="Account menu"
+            aria-label={t("uiProfile.accountMenu")}
             className="flex shrink-0 items-center gap-1 rounded-lg p-0.5 pe-1.5 transition-colors hover:bg-ink-100"
           >
-            <Avatar name={userName || "User"} size="sm" src={photoUrl} />
+            <Avatar name={shownName} size="sm" src={photoUrl} />
             <FaChevronDown aria-hidden className="h-2.5 w-2.5 text-ink-400" />
           </button>
         </PopoverTrigger>
@@ -128,13 +130,13 @@ export function ProfileMenu({
         >
           <div className="flex items-center gap-3 border-b border-ink-200 px-4 py-3">
             <Avatar
-              name={userName || "User"}
+              name={shownName}
               size="md"
               src={photoUrl}
               onUpload={userRole === "doctor" ? handlePhotoUpload : undefined}
             />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-ink-900">{userName || "User"}</p>
+              <p className="truncate text-sm font-semibold text-ink-900">{shownName}</p>
               {email && <p className="truncate text-xs text-ink-500">{email}</p>}
             </div>
           </div>

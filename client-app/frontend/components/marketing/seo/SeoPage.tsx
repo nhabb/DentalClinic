@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ComponentType } from "react";
 import { Check, ChevronRight, Plus, Shield } from "lucide-react";
 import { localePath, SITE_URL, type Locale } from "@/lib/i18n/locale-routes";
+import { translate, useTranslation } from "@/lib/i18n";
 import { arabicFont } from "../fonts";
 import { MarketingNav } from "../MarketingNav";
 import { MarketingFooter } from "../MarketingFooter";
@@ -16,11 +17,12 @@ import { PAGE_LABELS } from "./labels";
 
 /** Roles and what each may do: drawn for the branches page (made-up names). */
 function RolesVisual() {
+  const { t } = useTranslation();
   const roles: [string, number][] = [
-    ["Admin", 5],
-    ["Dentist", 4],
-    ["Secretary", 3],
-    ["Assistant", 2],
+    [t("uiSeo.roleAdmin"), 5],
+    [t("uiSeo.roleDentist"), 4],
+    [t("auth.roleSecretary"), 3],
+    [t("auth.roleAssistant"), 2],
   ];
   return (
     <div dir="ltr" className="relative flex h-full w-full flex-col justify-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-b from-ink-50 to-white p-6 ring-1 ring-ink-100">
@@ -104,7 +106,7 @@ export function SeoPage({ language, path }: { language: Locale; path: PagePath }
           </div>
           <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
             <div>
-              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-white/50">
+              <nav aria-label={translate(language, "uiSeo.breadcrumb")} className="flex items-center gap-1.5 text-sm text-white/50">
                 <Link href={home} className="transition-colors hover:text-white">
                   {chrome.home}
                 </Link>

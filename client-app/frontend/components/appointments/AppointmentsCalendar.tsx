@@ -13,6 +13,7 @@ import { MoveAppointmentModal, type PendingMove } from "@/components/appointment
 import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
 import { usePermissions } from "@/lib/permissions";
+import { useTranslation } from "@/lib/i18n";
 import {
   fetchAppointmentsBetween,
   loadBookableDoctors,
@@ -37,11 +38,19 @@ import {
   type MovedLink,
 } from "@/lib/appointments/calendar";
 
+/** Each view and its word (an i18n key). */
 const VIEWS: { value: CalendarView; label: string }[] = [
-  { value: "month", label: "Month" },
-  { value: "week", label: "Week" },
-  { value: "day", label: "Day" },
+  { value: "month", label: "deskCalendar.month" },
+  { value: "week", label: "deskCalendar.week" },
+  { value: "day", label: "deskCalendar.day" },
 ];
+
+/** The words of the previous and next buttons, per view (i18n keys). */
+const STEP_WORD: Record<CalendarView, { previous: string; next: string }> = {
+  month: { previous: "deskCalendar.previousMonth", next: "deskCalendar.nextMonth" },
+  week: { previous: "deskCalendar.previousWeek", next: "deskCalendar.nextWeek" },
+  day: { previous: "appointments.previousDay", next: "appointments.nextDay" },
+};
 
 /** The view a person last used, kept in their browser only. */
 const VIEW_KEY = "bs_calendar_view";
@@ -66,6 +75,7 @@ function rememberedView(): CalendarView {
  */
 export function AppointmentsCalendar() {
   const { can } = usePermissions();
+  const { t, language } = useTranslation();
   const canAdd = can("appointments:create");
   const canEdit = can("appointments:edit");
 
@@ -137,12 +147,12 @@ export function AppointmentsCalendar() {
         setLoadedFor(`${from}|${to}|${doctorFilter}`);
         setError("");
       } catch (err) {
-        if (mine === latest.current) setError(errorText(err, "Could not load the appointments."));
+        if (mine === latest.current) setError(errorText(err, t("deskCalendar.loadFailed")));
       } finally {
         if (mine === latest.current) setLoading(false);
       }
     },
-    [from, to, doctorFilter],
+    [from, to, doctorFilter, t],
   );
 
   useEffect(() => {
@@ -161,9 +171,9 @@ export function AppointmentsCalendar() {
     if (focusId === null || loadedFor !== showing) return;
     const found = rows.find((r) => r.id === focusId);
     if (found) setSelected(found);
-    else toast.info("That appointment is not on this day any more.");
+    else toast.info(t("deskCalendar.notOnDay"));
     setFocusId(null);
-  }, [rows, focusId, loadedFor, showing]);
+  }, [rows, focusId, loadedFor, showing, t]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -212,9 +222,9 @@ export function AppointmentsCalendar() {
     setRows((prev) => prev.map((r) => (r.id === a.id ? { ...r, end } : r)));
     try {
       await retimeAppointment(a.id, { appointment_date: a.date, start_time: a.start, duration_minutes: length });
-      toast.success(`${a.patientName}: now ${a.start}–${end}.`);
+      toast.success(t("deskCalendar.lengthChanged").replace("{name}", a.patientName).replace("{start}", a.start).replace("{end}", end));
     } catch (err) {
-      toast.error(errorText(err, "Could not change the length; it is unchanged."));
+      toast.error(errorText(err, t("deskCalendar.lengthFailed")));
     }
     await load(true);
   };
@@ -234,7 +244,7 @@ export function AppointmentsCalendar() {
           label: (
             <button type="button" onClick={() => openDay(key)} className="group mx-auto block rounded-lg px-2 py-0.5 hover:bg-ink-50">
               <span className="block text-xs font-medium text-ink-500">
-                {d.toLocaleDateString(undefined, { weekday: "short" })}
+                {d.toLocaleDateString(language, { weekday: "short" })}
               </span>
               <span
                 className={cn(
@@ -254,12 +264,14 @@ export function AppointmentsCalendar() {
     const list = byDay.get(key) ?? [];
     const people = new Map<string, string>();
     if (doctorFilter) {
-      people.set(doctorFilter, doctors.find((d) => d.id === doctorFilter)?.name ?? list[0]?.doctorName ?? "Doctor");
+      people.set(doctorFilter, doctors.find((d) => d.id === doctorFilter)?.name ?? list[0]?.doctorName ?? t("appointments.doctor"));
     } else {
       for (const d of doctors) people.set(d.id, d.name);
-      for (const a of list) if (!people.has(String(a.doctorId))) people.set(String(a.doctorId), a.doctorName || "Doctor");
+      for (const a of list) if (!people.has(String(a.doctorId))) people.set(String(a.doctorId), a.doctorName || t("appointments.doctor"));
     }
-    if (people.size === 0) return [{ key, date: key, appointments: list, label: <span className="text-sm font-semibold text-ink-800">All doctors</span> }];
+    if (people.size === 0) {
+      return [{ key, date: key, appointments: list, label: <span className="text-sm font-semibold text-ink-800">{t("appointments.allDoctors")}</span> }];
+    }
     return [...people].map(([id, name]) => {
       const mine = list.filter((a) => String(a.doctorId) === id);
       return {
@@ -271,7 +283,9 @@ export function AppointmentsCalendar() {
           <span className="block">
             <span className="block truncate text-sm font-semibold text-ink-900">{name}</span>
             <span className="block text-[11px] text-ink-500">
-              {mine.length} {mine.length === 1 ? "appointment" : "appointments"}
+              {mine.length === 1
+                ? t("deskCalendar.oneAppointment")
+                : t("deskCalendar.nAppointments").replace("{n}", String(mine.length))}
             </span>
           </span>
         ),
@@ -279,7 +293,7 @@ export function AppointmentsCalendar() {
     });
     // openDay only sets state; it needs no dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, days, byDay, doctors, doctorFilter]);
+  }, [view, days, byDay, doctors, doctorFilter, t, language]);
 
   const hours = useMemo(() => hoursOf(columns.flatMap((c) => c.appointments)), [columns]);
 
@@ -291,7 +305,7 @@ export function AppointmentsCalendar() {
           <button
             type="button"
             onClick={() => setAnchor((a) => stepped(view, a, -1))}
-            aria-label={`Previous ${view}`}
+            aria-label={t(STEP_WORD[view].previous)}
             className="rounded-lg p-2 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900"
           >
             <FaChevronLeft className="text-xs rtl:rotate-180" />
@@ -301,29 +315,29 @@ export function AppointmentsCalendar() {
             onClick={() => setAnchor(new Date())}
             className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-50"
           >
-            Today
+            {t("common.today")}
           </button>
           <button
             type="button"
             onClick={() => setAnchor((a) => stepped(view, a, 1))}
-            aria-label={`Next ${view}`}
+            aria-label={t(STEP_WORD[view].next)}
             className="rounded-lg p-2 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900"
           >
             <FaChevronRight className="text-xs rtl:rotate-180" />
           </button>
         </div>
         <h2 className="text-lg font-semibold text-ink-900 sm:text-xl">{titleOf(view, anchor)}</h2>
-        {loading && <span className="text-xs text-ink-400">Loading…</span>}
+        {loading && <span className="text-xs text-ink-400">{t("common.loading")}</span>}
 
         <div className="ms-auto flex flex-wrap items-center gap-2">
           {doctors.length > 1 && (
             <select
               value={doctorFilter}
               onChange={(e) => setDoctorFilter(e.target.value)}
-              aria-label="Doctor"
+              aria-label={t("appointments.doctor")}
               className={cn(inputClass, "h-10 w-auto min-w-44")}
             >
-              <option value="">All doctors</option>
+              <option value="">{t("appointments.allDoctors")}</option>
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -331,7 +345,7 @@ export function AppointmentsCalendar() {
               ))}
             </select>
           )}
-          <div role="tablist" aria-label="Calendar view" className="flex items-center gap-0.5 rounded-lg bg-ink-100 p-0.5">
+          <div role="tablist" aria-label={t("deskCalendar.viewLabel")} className="flex items-center gap-0.5 rounded-lg bg-ink-100 p-0.5">
             {VIEWS.map((v) => (
               <button
                 key={v.value}
@@ -344,7 +358,7 @@ export function AppointmentsCalendar() {
                   view === v.value ? "bg-white text-ink-900 ring-1 ring-ink-200" : "text-ink-500 hover:text-ink-900",
                 )}
               >
-                {v.label}
+                {t(v.label)}
               </button>
             ))}
           </div>
@@ -358,7 +372,7 @@ export function AppointmentsCalendar() {
                 )
               }
             >
-              <FaPlus /> Add appointment
+              <FaPlus /> {t("apptAdd.title")}
             </Button>
           )}
         </div>
@@ -368,6 +382,7 @@ export function AppointmentsCalendar() {
       <div className="flex flex-wrap items-center gap-2">
         {STATUS_ORDER.map((status) => {
           const look = statusLook(status);
+          const label = t(`apptStatus.${status}`);
           const off = hidden.has(status);
           return (
             <button
@@ -375,21 +390,21 @@ export function AppointmentsCalendar() {
               type="button"
               aria-pressed={!off}
               onClick={() => toggleStatus(status)}
-              title={off ? `Show ${look.label.toLowerCase()}` : `Hide ${look.label.toLowerCase()}`}
+              title={t(off ? "deskCalendar.showStatus" : "deskCalendar.hideStatus").replace("{status}", label.toLowerCase())}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 transition",
                 off ? "bg-transparent text-ink-400 ring-ink-200 line-through" : look.chip,
               )}
             >
               <span className={cn("h-2 w-2 rounded-full", off ? "bg-ink-300" : look.dot)} />
-              {look.label}
+              {label}
               <span className="tabular-nums opacity-70">{counts[status] ?? 0}</span>
             </button>
           );
         })}
         {total > rows.length && (
           <span className="text-xs text-honey-800">
-            Showing the first {rows.length} of {total}; pick a doctor or a shorter view to see the rest.
+            {t("deskCalendar.showingFirst").replace("{shown}", String(rows.length)).replace("{total}", String(total))}
           </span>
         )}
       </div>

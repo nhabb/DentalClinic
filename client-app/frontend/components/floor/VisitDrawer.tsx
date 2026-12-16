@@ -9,14 +9,16 @@ import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/FormField";
 import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
+import { useTranslation } from "@/lib/i18n";
 import { finishVisit, leaveVisit, type BoardVisit } from "@/lib/api/floor";
-import { clock, durationWords, isOpenVisit, minutesBetween } from "@/lib/floor/flow";
+import { clock, isOpenVisit, minutesBetween } from "@/lib/floor/flow";
 import {
   ROOM_KIND_ICON,
   VISIT_STATUS_TONE,
   VISIT_STATUS_WORD,
   WAITING_ICON,
   WAITING_WORD,
+  useDurationWords,
 } from "@/components/floor/floor-words";
 
 /**
@@ -37,6 +39,8 @@ export function VisitDrawer({
   onMove: (visit: BoardVisit) => void;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation();
+  const durationWords = useDurationWords();
   const [busy, setBusy] = useState<"finish" | "leave" | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [note, setNote] = useState("");
@@ -56,17 +60,17 @@ export function VisitDrawer({
     try {
       if (kind === "finish") {
         await finishVisit(visit.id);
-        toast.success(`${visit.patient.name}'s visit is done; the appointment is marked completed.`);
+        toast.success(t("deskFloor.finished").replace("{name}", visit.patient.name));
       } else {
         await leaveVisit(visit.id, note.trim());
-        toast.success(`${visit.patient.name} left; the appointment is left as it was.`);
+        toast.success(t("deskFloor.leftToast").replace("{name}", visit.patient.name));
       }
       setLeaving(false);
       setNote("");
       onChanged();
       onClose();
     } catch (err) {
-      toast.error(errorText(err, "That did not work. Reload and try again."));
+      toast.error(errorText(err, t("apptDialog.failed")));
     } finally {
       setBusy(null);
     }
@@ -78,9 +82,9 @@ export function VisitDrawer({
       onClose={() => !busy && onClose()}
       title={visit.patient.name}
       description={[
-        `Appointment ${visit.appointment.start}–${visit.appointment.end}`,
+        t("deskFloor.appointmentRange").replace("{start}", visit.appointment.start).replace("{end}", visit.appointment.end),
         visit.appointment.reason,
-        visit.walk_in ? "walk-in" : "",
+        visit.walk_in ? t("deskFloor.walkInTag") : "",
       ]
         .filter(Boolean)
         .join(" · ")}
@@ -91,15 +95,15 @@ export function VisitDrawer({
             href={`/admin/patients?patient=${visit.patient.id}`}
             className="inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline"
           >
-            <FaFolderOpen /> Patient file
+            <FaFolderOpen /> {t("apptDialog.patientFile")}
           </Link>
           {open && canEdit && (
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => onMove(visit)} disabled={!!busy}>
-                <FaArrowRight /> Move
+                <FaArrowRight /> {t("apptDialog.move")}
               </Button>
               <Button size="sm" onClick={() => act("finish")} disabled={!!busy}>
-                <FaCheckDouble /> {busy === "finish" ? "Finishing…" : "Finish visit"}
+                <FaCheckDouble /> {busy === "finish" ? t("deskFloor.finishing") : t("deskFloor.finishVisit")}
               </Button>
             </div>
           )}
@@ -108,14 +112,14 @@ export function VisitDrawer({
     >
       <div className="space-y-5">
         <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1", VISIT_STATUS_TONE[visit.status])}>
-          {VISIT_STATUS_WORD[visit.status]}
+          {t(VISIT_STATUS_WORD[visit.status])}
         </span>
 
         <ol className="relative space-y-4 border-s border-ink-200 ps-5">
           <li className="relative">
             <span className="absolute -start-[25px] top-1 h-2.5 w-2.5 rounded-full bg-ink-300" />
             <p className="text-xs text-ink-500">{clock(visit.checked_in_at)}</p>
-            <p className="text-sm font-medium text-ink-800">Checked in</p>
+            <p className="text-sm font-medium text-ink-800">{t("deskFloor.checkedInStep")}</p>
           </li>
           {visit.steps.map((s) => {
             const Icon = s.room_kind ? ROOM_KIND_ICON[s.room_kind] : WAITING_ICON;
@@ -130,11 +134,11 @@ export function VisitDrawer({
                 />
                 <p className="text-xs tabular-nums text-ink-500">
                   {clock(s.started_at)}
-                  {s.ended_at ? `–${clock(s.ended_at)}` : now ? " – now" : ""} ·{" "}
+                  {s.ended_at ? `–${clock(s.ended_at)}` : now ? ` – ${t("deskFloor.now")}` : ""} ·{" "}
                   {durationWords(minutesBetween(s.started_at, s.ended_at))}
                 </p>
                 <p className="flex items-center gap-2 text-sm font-semibold text-ink-900">
-                  <Icon className="shrink-0 text-ink-400" /> {s.room_name ?? WAITING_WORD}
+                  <Icon className="shrink-0 text-ink-400" /> {s.room_name ?? t(WAITING_WORD)}
                 </p>
                 {(s.doctor_name || s.assistant_name) && (
                   <p className="text-xs text-ink-600">{[s.doctor_name, s.assistant_name].filter(Boolean).join(" + ")}</p>
@@ -147,7 +151,10 @@ export function VisitDrawer({
               <span className="absolute -start-[25px] top-1 h-2.5 w-2.5 rounded-full bg-leaf-500" />
               <p className="text-xs text-ink-500">{clock(visit.finished_at)}</p>
               <p className="text-sm font-medium text-ink-800">
-                {visit.status === "done" ? "Done" : "Left"} · {durationWords(minutesBetween(visit.checked_in_at, visit.finished_at))} in the clinic
+                {t(visit.status === "done" ? "deskFloor.doneInClinic" : "deskFloor.leftInClinic").replace(
+                  "{duration}",
+                  durationWords(minutesBetween(visit.checked_in_at, visit.finished_at)),
+                )}
               </p>
             </li>
           )}
@@ -162,15 +169,15 @@ export function VisitDrawer({
                   value={note}
                   maxLength={300}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Why, if known (optional)"
+                  placeholder={t("deskFloor.whyLeft")}
                   className={inputClass}
                 />
                 <div className="flex justify-end gap-2">
                   <Button variant="ghost" size="sm" onClick={() => setLeaving(false)} disabled={!!busy}>
-                    Back
+                    {t("common.back")}
                   </Button>
                   <Button variant="destructive" size="sm" onClick={() => act("leave")} disabled={!!busy}>
-                    {busy === "leave" ? "Saving…" : "They left"}
+                    {busy === "leave" ? t("common.saving") : t("deskFloor.theyLeft")}
                   </Button>
                 </div>
               </div>
@@ -180,7 +187,7 @@ export function VisitDrawer({
                 onClick={() => setLeaving(true)}
                 className="inline-flex items-center gap-2 text-sm text-ink-600 hover:text-brick-700"
               >
-                <FaSignOutAlt /> Left without finishing
+                <FaSignOutAlt /> {t(VISIT_STATUS_WORD.left)}
               </button>
             )}
           </div>

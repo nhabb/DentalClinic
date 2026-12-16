@@ -30,20 +30,21 @@ import {
   fetchRecordsReport,
   type PatientDay,
 } from "@/lib/api/patients";
+import { useTranslation } from "@/lib/i18n";
 
 const RANGE_LABEL: Record<RangeKey, string> = {
-  "7d": "7D",
-  "30d": "30D",
-  "90d": "90D",
-  "6m": "6M",
-  "12m": "12M",
-  all: "All",
+  "7d": "rptCommon.range7d",
+  "30d": "rptCommon.range30d",
+  "90d": "rptCommon.range90d",
+  "6m": "rptCommon.range6m",
+  "12m": "rptCommon.range12m",
+  all: "rptCommon.rangeAll",
 };
 
-const bucketLabel = (b: { start: string; end: string }, g: ReturnType<typeof granularityFor>) => {
+const bucketLabel = (locale: string, b: { start: string; end: string }, g: ReturnType<typeof granularityFor>) => {
   const d = new Date(`${b.start}T12:00:00`);
-  if (g === "month") return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (g === "month") return d.toLocaleDateString(locale, { month: "short", year: "2-digit" });
+  return d.toLocaleDateString(locale, { month: "short", day: "numeric" });
 };
 
 /** New patients registered between two days (inclusive). */
@@ -51,6 +52,8 @@ const newWithin = (days: PatientDay[], start: string | null, end: string | null)
   days.reduce((n, d) => n + (within(d.day, start, end) ? d.count : 0), 0);
 
 export default function PatientsReport() {
+  const { t, language } = useTranslation();
+  const locale = language === "ar" ? "ar-LB" : language === "fr" ? "fr-FR" : "en-US";
   const [range, setRange] = useState<RangeKey>("12m");
   const [days, setDays] = useState<PatientDay[]>([]);
   const [totals, setTotals] = useState<{ patients: number; active: number; visits: number } | null>(null);
@@ -69,7 +72,7 @@ export default function PatientsReport() {
         setDays(perDay);
       })
       .catch(() => {
-        if (!cancelled) toast.error("Failed to load patient analytics.");
+        if (!cancelled) toast.error(t("rptPatients.loadFailed"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -101,7 +104,7 @@ export default function PatientsReport() {
         );
       })
       .catch(() => {
-        if (!cancelled) toast.error("Failed to load the period's dental records.");
+        if (!cancelled) toast.error(t("rptPatients.recordsFailed"));
       });
     return () => {
       cancelled = true;
@@ -120,13 +123,13 @@ export default function PatientsReport() {
   const granularity = granularityFor(range);
   const buckets = useMemo(() => bucketsFor(range, bounds.start, bounds.end, earliest), [range, bounds, earliest]);
   const registrationChart = buckets.map((b) => ({
-    label: bucketLabel(b, granularity),
+    label: bucketLabel(locale, b, granularity),
     count: newWithin(days, b.start, b.end),
   }));
 
   const statusSlices = [
-    { key: "active", label: "Active", value: activeCount, color: STATUS.good },
-    { key: "inactive", label: "Inactive", value: inactiveCount, color: INK.muted },
+    { key: "active", label: t("common.active"), value: activeCount, color: STATUS.good },
+    { key: "inactive", label: t("common.inactive"), value: inactiveCount, color: INK.muted },
   ].filter((s) => s.value > 0);
 
   // The report holds only this period's records.
@@ -150,31 +153,35 @@ export default function PatientsReport() {
               range === r ? "bg-white text-ink-900 ring-1 ring-ink-200" : "text-ink-500 hover:text-ink-900"
             }`}
           >
-            {RANGE_LABEL[r]}
+            {t(RANGE_LABEL[r])}
           </button>
         ))}
       </div>
 
       {loading && !totals ? (
-        <LoadingSpinner label="Loading patient analytics" />
+        <LoadingSpinner label={t("rptPatients.loading")} />
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <Kpi label="Total patients" value={total.toLocaleString()} />
+            <Kpi label={t("rptPatients.totalPatients")} value={total.toLocaleString()} />
             <Kpi
-              label="Active"
+              label={t("common.active")}
               value={`${activeCount.toLocaleString()} (${total ? Math.round((activeCount / total) * 100) : 0}%)`}
               tone="good"
             />
-            <Kpi label="New patients" value={newInRange.toLocaleString()} delta={pct(newInRange, newInPrevRange)} />
-            <Kpi label="Avg visits / patient" value={avgVisits.toFixed(1)} />
+            <Kpi label={t("adminDashboard.home.newPatients")} value={newInRange.toLocaleString()} delta={pct(newInRange, newInPrevRange)} />
+            <Kpi label={t("rptPatients.avgVisits")} value={avgVisits.toFixed(1)} />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
-            <Card title="New patient registrations" subtitle={`${newInRange} in this period`} className="lg:col-span-2">
+            <Card
+              title={t("rptPatients.registrations")}
+              subtitle={t("rptPatients.nInPeriod").replace("{n}", String(newInRange))}
+              className="lg:col-span-2"
+            >
               {registrationChart.every((b) => b.count === 0) ? (
                 <p className="flex h-64 items-center justify-center text-sm text-gray-400">
-                  No registrations in this period.
+                  {t("rptPatients.noRegistrations")}
                 </p>
               ) : (
                 <div className="h-64">
@@ -197,7 +204,7 @@ export default function PatientsReport() {
                       <Tooltip content={<ChartTooltip />} />
                       <Bar
                         dataKey="count"
-                        name="New patients"
+                        name={t("adminDashboard.home.newPatients")}
                         fill={SERIES[0]}
                         radius={[6, 6, 0, 0]}
                         isAnimationActive={false}
@@ -208,23 +215,23 @@ export default function PatientsReport() {
               )}
             </Card>
 
-            <Card title="Active vs inactive">
+            <Card title={t("rptPatients.activeVsInactive")}>
               <Donut
                 slices={statusSlices}
                 selected={selectedStatus}
                 onSelect={(key) => setSelectedStatus((prev) => (prev === key ? null : key))}
-                emptyLabel="No patients yet."
-                hint="total"
+                emptyLabel={t("patients.noPatientsYet")}
+                hint={t("adminDashboard.home.total")}
               />
             </Card>
           </div>
 
-          <Card title="Top procedures" subtitle="This period, clinic-wide" className="mb-5">
+          <Card title={t("rptPatients.topProcedures")} subtitle={t("rptPatients.topProceduresHint")} className="mb-5">
             <HBars
               rows={procedureRows}
               selected={selectedProcedure}
               onSelect={(key) => setSelectedProcedure((prev) => (prev === key ? null : key))}
-              emptyLabel="No dental records in this period."
+              emptyLabel={t("rptPatients.noRecords")}
             />
           </Card>
 

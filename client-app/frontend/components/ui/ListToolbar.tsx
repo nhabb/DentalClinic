@@ -4,6 +4,7 @@ import { type ReactNode } from "react";
 import { FaTimes } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { useTranslation } from "@/lib/i18n";
 
 /* ──────────────────────────────────────────────────────────────────────────
  * ListToolbar — the one search / filter row used by every admin list page.
@@ -130,10 +131,11 @@ export function ListToolbar({
   groups = [],
   hasActiveFilters = false,
   onClear,
-  clearLabel = "Clear filters",
+  clearLabel,
   sticky = true,
   className,
 }: ListToolbarProps) {
+  const { t } = useTranslation();
   const visibleGroups = groups.filter((g) => g.options.length > 0);
   const showTally = typeof shown === "number" && typeof total === "number";
 
@@ -174,7 +176,7 @@ export function ListToolbar({
                 className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] text-ink-600 hover:bg-ink-100 hover:text-ink-900"
               >
                 <FaTimes aria-hidden className="text-[10px]" />
-                {clearLabel}
+                {clearLabel ?? t("common.clearFilters")}
               </button>
             )}
             {trailing}

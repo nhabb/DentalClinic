@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { FaMoneyBillWave, FaCheckCircle, FaWallet, FaLayerGroup } from "react-icons/fa";
 import { apiFetch } from "@/lib/api/client";
+import { useTranslation } from "@/lib/i18n";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Card, Kpi, Donut, ChartTooltip, money, SERIES, INK } from "@/components/dashboard/chart-kit";
 
@@ -27,14 +28,26 @@ interface Analytics {
 
 const MONTH_OPTIONS = [3, 6, 12, 24] as const;
 
-const monthLabel = (ym: string) => {
+type Translate = (key: string) => string;
+
+const monthLabel = (ym: string, locale: string) => {
   const [y, m] = ym.split("-").map(Number);
-  return new Date(y, (m || 1) - 1, 1).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+  return new Date(y, (m || 1) - 1, 1).toLocaleDateString(locale, { month: "short", year: "2-digit" });
 };
 
-const categoryLabel = (c: string) => c.charAt(0).toUpperCase() + c.slice(1);
+/** A built-in category in the page's language; a clinic's own key as it was. */
+const categoryLabel = (c: string, t: Translate) => {
+  const translated = t(`expenses.${c}`);
+  return translated === `expenses.${c}` ? c.charAt(0).toUpperCase() + c.slice(1) : translated;
+};
+
+/** A count of months, with the Arabic plural its number takes (up to 10 ashhur, 11 and up shahran). */
+const monthsWord = (n: number, few: string, many: string, t: Translate) =>
+  t(n >= 2 && n <= 10 ? few : many).replace("{n}", String(n));
 
 export default function ExpensesReport() {
+  const { t, language } = useTranslation();
+  const locale = language === "ar" ? "ar-LB" : language === "fr" ? "fr-FR" : "en-US";
   const [months, setMonths] = useState<(typeof MONTH_OPTIONS)[number]>(12);
   const [data, setData] = useState<Analytics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,7 +62,7 @@ export default function ExpensesReport() {
         if (!cancelled) setData(json);
       })
       .catch(() => {
-        if (!cancelled) toast.error("Failed to load expense analytics.");
+        if (!cancelled) toast.error(t("expReport.loadFailed"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -57,12 +70,13 @@ export default function ExpensesReport() {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [months]);
 
-  const monthlyChart = (data?.monthly ?? []).map((m) => ({ label: monthLabel(m.month), amount: m.amount }));
+  const monthlyChart = (data?.monthly ?? []).map((m) => ({ label: monthLabel(m.month, locale), amount: m.amount }));
   const categorySlices = (data?.by_category ?? []).map((c, i) => ({
     key: c.category,
-    label: categoryLabel(c.category),
+    label: categoryLabel(c.category, t),
     value: c.total,
     color: SERIES[i % SERIES.length],
     count: c.count,
@@ -81,32 +95,44 @@ export default function ExpensesReport() {
               months === m ? "bg-white text-ink-900 ring-1 ring-ink-200" : "text-ink-500 hover:text-ink-900"
             }`}
           >
-            {m}mo
+            {monthsWord(m, "expReport.periodFew", "expReport.periodMany", t)}
           </button>
         ))}
       </div>
 
       {loading && !data ? (
-        <LoadingSpinner label="Loading expense analytics" />
+        <LoadingSpinner label={t("expReport.loading")} />
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <Kpi label="Total expenses" value={money(data?.total ?? 0)} sub={`Last ${months} months`} />
-            <Kpi label="Paid" value={money(data?.total_paid ?? 0)} tone="good" />
+            <Kpi
+              label={t("expReport.totalExpenses")}
+              value={money(data?.total ?? 0)}
+              sub={monthsWord(months, "expReport.lastMonthsFew", "expReport.lastMonthsMany", t)}
+            />
+            <Kpi label={t("expenses.paid")} value={money(data?.total_paid ?? 0)} tone="good" />
             <Kpi
               icon={<FaWallet />}
-              label="Outstanding"
+              label={t("expReport.outstanding")}
               value={money(data?.total_outstanding ?? 0)}
               tone={data && data.total_outstanding > 0 ? "warn" : "neutral"}
             />
-            <Kpi label="Avg per month" value={money(avgPerMonth)} />
+            <Kpi label={t("expReport.avgPerMonth")} value={money(avgPerMonth)} />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <Card title="Monthly trend" subtitle={`${monthlyChart.length} months`} className="lg:col-span-2">
+            <Card
+              title={t("expReport.monthlyTrend")}
+              subtitle={
+                monthlyChart.length === 1
+                  ? t("expReport.monthsOne")
+                  : monthsWord(monthlyChart.length, "expReport.monthsFew", "expReport.monthsMany", t)
+              }
+              className="lg:col-span-2"
+            >
               {monthlyChart.every((m) => m.amount === 0) ? (
                 <p className="flex h-64 items-center justify-center text-sm text-gray-400">
-                  No expenses in this period.
+                  {t("expReport.empty")}
                 </p>
               ) : (
                 <div className="h-64">
@@ -123,7 +149,7 @@ export default function ExpensesReport() {
                       <Tooltip content={<ChartTooltip formatter={money} />} />
                       <Bar
                         dataKey="amount"
-                        name="Expenses"
+                        name={t("expenses.title")}
                         fill={SERIES[1]}
                         radius={[6, 6, 0, 0]}
                         isAnimationActive={false}
@@ -134,14 +160,13 @@ export default function ExpensesReport() {
               )}
             </Card>
 
-            <Card title="By category">
+            <Card title={t("expReport.byCategory")}>
               <Donut
                 slices={categorySlices}
                 selected={selectedCategory}
                 onSelect={(key) => setSelectedCategory((prev) => (prev === key ? null : key))}
                 formatter={money}
-                emptyLabel="No expenses in this period."
-                hint="total"
+                emptyLabel={t("expReport.empty")}
               />
             </Card>
           </div>

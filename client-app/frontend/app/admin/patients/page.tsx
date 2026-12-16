@@ -178,11 +178,11 @@ interface PatientHistory {
 
 /** Marital status and language, matching the API's accepted values. */
 const MARITAL_STATUSES = [
-  { value: "single", label: "Single" },
-  { value: "married", label: "Married" },
-  { value: "divorced", label: "Divorced" },
-  { value: "widowed", label: "Widowed" },
-  { value: "other", label: "Other" },
+  { value: "single", labelKey: "pfFile.marital.single" },
+  { value: "married", labelKey: "pfFile.marital.married" },
+  { value: "divorced", labelKey: "pfFile.marital.divorced" },
+  { value: "widowed", labelKey: "pfFile.marital.widowed" },
+  { value: "other", labelKey: "pfFile.marital.other" },
 ] as const;
 
 const PATIENT_LANGUAGES = [
@@ -300,7 +300,7 @@ function typedNote(h: ChartHistoryEntry): string | null {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapChart(raw: any): ChartData {
+function mapChart(raw: any, missingLabel: string): ChartData {
   const teeth: Record<string, ToothState> = {};
   for (const [fdi, v] of Object.entries<any>(raw?.teeth ?? {})) {
     const count = Number(v.count) || 0;
@@ -332,7 +332,7 @@ function mapChart(raw: any): ChartData {
     if (!h.tooth) continue;
     const state = (teeth[h.tooth] ??= { status: "healthy" });
     (state.treatments ??= []).push({
-      procedure: h.status === "missing" ? "Missing tooth" : h.procedure,
+      procedure: h.status === "missing" ? missingLabel : h.procedure,
       date: h.date || undefined,
       status: h.status,
     });
@@ -382,8 +382,8 @@ type PatientCounts = {
 };
 
 /** Export is of every patient, not just the ten on screen. */
-async function exportAllPatients(): Promise<Patient[]> {
-  return (await fetchAllPatients()).map((p) => mapPatientRow(p));
+async function exportAllPatients(unnamed: string): Promise<Patient[]> {
+  return (await fetchAllPatients()).map((p) => mapPatientRow(p, unnamed));
 }
 
 /** An appointment's status chip in the patient file. */
@@ -399,6 +399,8 @@ const APPOINTMENT_STATUS_TONE: Record<string, string> = {
 function mapPatientRow(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   p: any,
+  /** The name shown when the API sent none, "Patient #{id}" in the page's language. */
+  unnamed: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   users: any[] = [],
   visitsByPatient: Record<number, number> = {},
@@ -413,7 +415,7 @@ function mapPatientRow(
   return {
     id: Number(p.id),
     userId: userEmbed ? Number(userEmbed.id) : (user ? Number(user.id) : 0),
-    name: userEmbed ? `${userEmbed.first_name} ${userEmbed.last_name}` : (user ? `${user.first_name} ${user.last_name}` : `Patient #${p.id}`),
+    name: userEmbed ? `${userEmbed.first_name} ${userEmbed.last_name}` : (user ? `${user.first_name} ${user.last_name}` : unnamed.replace("{id}", String(p.id))),
     email: userEmbed?.email || user?.email || "",
     phone: userEmbed?.phone || user?.phone || "",
     dateOfBirth: dobStr,
@@ -498,7 +500,9 @@ function FileRow({ label, value, ltr, block }: { label: string; value?: React.Re
 
 export default function PatientsPage() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  // Dates in the page's language, as the dashboard writes them.
+  const locale = language === "ar" ? "ar-LB" : language === "fr" ? "fr-FR" : "en-US";
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
@@ -533,7 +537,7 @@ export default function PatientsPage() {
       sort: patientsSort,
       with_visits: true,
     },
-    map: (p) => mapPatientRow(p),
+    map: (p) => mapPatientRow(p, t("pfFile.unnamedPatient")),
     withCounts: true,
     // Twelve fills the card grid's 2, 3 or 4 columns with no ragged row.
     pageSize: 12,
@@ -760,7 +764,7 @@ export default function PatientsPage() {
           const doctor = users.find((u) => u.id === r.created_by || u.id === String(r.created_by));
           return {
             recordId: Number(r.id),
-            tooth: r.tooth_number ? `Tooth ${r.tooth_number}` : "",
+            tooth: r.tooth_number ? String(r.tooth_number) : "",
             toothFdi: r.tooth_number ? String(r.tooth_number) : "",
             treatment: r.title || "",
             date: r.treatment_date?.split("T")[0] || "",
@@ -810,8 +814,8 @@ export default function PatientsPage() {
       form.append("patient_id", String(selectedPatient.id));
       form.append("uploaded_by", String(doctorId ?? 1));
       const res = await apiFetch("/api/patient-documents", { method: "POST", body: form });
-      if (res.ok) { toast.success("Document uploaded."); await fetchDocuments(selectedPatient.id); }
-      else toast.error("Failed to upload document.");
+      if (res.ok) { toast.success(t("pfFile.docUploaded")); await fetchDocuments(selectedPatient.id); }
+      else toast.error(t("pfFile.docUploadFailed"));
     } finally {
       setUploadingDoc(false);
     }
@@ -822,8 +826,8 @@ export default function PatientsPage() {
     setDeletingDocId(docId);
     try {
       const res = await apiFetch(`/api/patient-documents/${docId}`, { method: "DELETE" });
-      if (res.ok) { toast.success("Document deleted."); setDocuments((prev) => prev.filter((d) => d.id !== docId)); }
-      else toast.error("Failed to delete document.");
+      if (res.ok) { toast.success(t("pfFile.docDeleted")); setDocuments((prev) => prev.filter((d) => d.id !== docId)); }
+      else toast.error(t("pfFile.docDeleteFailed"));
     } finally {
       setDeletingDocId(null);
     }
@@ -847,12 +851,12 @@ export default function PatientsPage() {
         if (selectedPatient?.id === patient.id) {
           setSelectedPatient((prev) => prev ? { ...prev, status: newStatusStr } : prev);
         }
-        toast.success(`Patient marked as ${newStatusStr}.`);
+        toast.success(newIsActive ? t("pfFile.markedActive") : t("pfFile.markedInactive"));
       } else {
-        toast.error("Failed to update patient status.");
+        toast.error(t("pfFile.statusFailed"));
       }
     } catch {
-      toast.error("Failed to update patient status.");
+      toast.error(t("pfFile.statusFailed"));
     } finally {
       setTogglingStatusId(null);
     }
@@ -935,14 +939,18 @@ export default function PatientsPage() {
       const failed = [...first.failed, ...rest.failed];
       setBulkDeleteOpen(false);
       if (done.length > 0) void fetchPatients();
-      if (done.length > 0) toast.success(`${done.length} patient${done.length === 1 ? "" : "s"} deleted.`);
+      if (done.length > 0) {
+        toast.success(
+          done.length === 1 ? t("pfFile.bulkDeletedOne") : t("pfFile.bulkDeletedMany").replace("{n}", String(done.length)),
+        );
+      }
       if (failed.length > 0) {
         // Patients with invoices or payments are kept; the API says so.
-        toast.error(`${failed.length} not deleted: ${failed[0].message}`);
+        toast.error(t("pfFile.bulkNotDeleted").replace("{n}", String(failed.length)).replace("{reason}", failed[0].message));
       }
       setSelectedIds(new Set(failed.map((f) => f.id)));
     } catch {
-      toast.error("Failed to delete selected patients.");
+      toast.error(t("pfFile.bulkDeleteFailed"));
     } finally {
       setBulkDeleteBusy(false);
     }
@@ -1015,7 +1023,7 @@ export default function PatientsPage() {
         }),
       });
       if (!profile.ok) {
-        toast.error(await readApiError(profile, "Could not save the patient file."));
+        toast.error(await readApiError(profile, t("pfFile.saveFileFailed")));
         return;
       }
       if (selectedPatient.userId) {
@@ -1028,7 +1036,7 @@ export default function PatientsPage() {
           }),
         });
         if (!account.ok) {
-          toast.error(await readApiError(account, "Could not save the contact details."));
+          toast.error(await readApiError(account, t("pfFile.saveContactFailed")));
           return;
         }
       }
@@ -1060,10 +1068,10 @@ export default function PatientsPage() {
       };
       setSelectedPatient(updatedPatient);
       list.setRows((prev) => prev.map((p) => p.id === selectedPatient.id ? updatedPatient : p));
-      toast.success("Patient updated.");
+      toast.success(t("pfFile.updated"));
       setShowEditPatientModal(false);
     } catch {
-      toast.error("Failed to update patient.");
+      toast.error(t("pfFile.updateFailed"));
     } finally {
       setEditPatientSaving(false);
     }
@@ -1250,9 +1258,9 @@ export default function PatientsPage() {
       try {
         const res = await apiFetch(`/api/patients/${wanted}`);
         if (!res.ok) throw new Error();
-        open(mapPatientRow(await res.json()));
+        open(mapPatientRow(await res.json(), t("pfFile.unnamedPatient")));
       } catch {
-        toast.error("That patient could not be opened.");
+        toast.error(t("pfFile.openFailed"));
       }
     })();
     // openPatient* are stable for this purpose; the link is read once per load.
@@ -1264,7 +1272,7 @@ export default function PatientsPage() {
     try {
       const res = await apiFetch(`/api/patient-work/chart/${patientId}`);
       if (!res.ok) throw new Error();
-      setChart(mapChart(await res.json()));
+      setChart(mapChart(await res.json(), t("dentalChart.missingTooth")));
       setChartPatientId(patientId);
     } catch {
       setChart({ teeth: {}, history: [], plan: null });
@@ -1318,6 +1326,12 @@ export default function PatientsPage() {
   const procedureLabel = (status: WorkStatus, procedure: string) =>
     status === "missing" ? t("dentalChart.missingTooth") : procedure;
 
+  /** A marital status key as the page's language says it, undefined when none is recorded. */
+  const maritalLabel = (value: string) => {
+    const status = MARITAL_STATUSES.find((m) => m.value === value);
+    return status ? t(status.labelKey) : undefined;
+  };
+
   const handleWorkStatusChange = (status: WorkStatus) => {
     setWorkForm((f) => ({ ...f, status }));
   };
@@ -1358,7 +1372,7 @@ export default function PatientsPage() {
         toast.error(msg || t("dentalChart.saveFailed"));
         return;
       }
-      if (data?.chart) setChart(mapChart(data.chart));
+      if (data?.chart) setChart(mapChart(data.chart, t("dentalChart.missingTooth")));
       setPlanToken((n) => n + 1);
       setWorkItems([]);
       setSelectedTeeth([]);
@@ -1420,7 +1434,7 @@ export default function PatientsPage() {
         return;
       }
       const data = await res.json();
-      if (data?.chart) setChart(mapChart(data.chart));
+      if (data?.chart) setChart(mapChart(data.chart, t("dentalChart.missingTooth")));
       setPlanToken((n) => n + 1);
       setCompleteSelection([]);
       setShowCompleteModal(false);
@@ -1459,7 +1473,7 @@ export default function PatientsPage() {
         return;
       }
       const data = await res.json();
-      if (data?.chart) setChart(mapChart(data.chart));
+      if (data?.chart) setChart(mapChart(data.chart, t("dentalChart.missingTooth")));
       setPlanToken((n) => n + 1);
       fetchPatientHistory(selectedPatient.id);
       toast.success(t("dentalChart.reopenedToast"));
@@ -1481,7 +1495,7 @@ export default function PatientsPage() {
         return;
       }
       const data = await res.json();
-      if (data?.chart) setChart(mapChart(data.chart));
+      if (data?.chart) setChart(mapChart(data.chart, t("dentalChart.missingTooth")));
       setPlanToken((n) => n + 1);
       setCompleteSelection((prev) => prev.filter((x) => x !== id));
       if (selectedPatient) fetchPatientHistory(selectedPatient.id);
@@ -1511,7 +1525,7 @@ export default function PatientsPage() {
   const formatDate = (dateStr: string) => {
     if (!dateStr) return "—";
     const d = new Date(dateStr);
-    return isNaN(d.getTime()) ? "—" : d.toLocaleDateString();
+    return isNaN(d.getTime()) ? "—" : d.toLocaleDateString(locale);
   };
 
   const filteredPatients = patients;
@@ -1596,7 +1610,7 @@ export default function PatientsPage() {
       <div className={`flex-1 flex flex-col min-w-0 ${fileOpen ? "hidden" : ""}`}>
         <AdminPageHeader
           title={t("patients.patients")}
-          data={exportAllPatients}
+          data={() => exportAllPatients(t("pfFile.unnamedPatient"))}
           filename="patients"
           onImport={async (rows) => {
             let ok = 0; let fail = 0;
@@ -1627,12 +1641,16 @@ export default function PatientsPage() {
               } catch { fail++; }
             }
             await fetchPatients();
-            if (ok > 0) toast.success(`${ok} patient${ok > 1 ? "s" : ""} imported.`);
+            if (ok > 0) {
+              toast.success(ok > 1 ? t("pfFile.importedMany").replace("{n}", String(ok)) : t("pfFile.importedOne"));
+            }
             if (limitMessage) {
               const left = rows.length - ok - fail;
               toast.error(`${t("patients.importLeftOut").replace("{n}", String(left))} ${limitMessage}`);
             }
-            if (fail > 0) toast.error(`${fail} row${fail > 1 ? "s" : ""} failed (missing email or duplicate).`);
+            if (fail > 0) {
+              toast.error(fail > 1 ? t("pfFile.importFailedMany").replace("{n}", String(fail)) : t("pfFile.importFailedOne"));
+            }
           }}
           onAdd={can("patients:create") ? handleOpenAddPatient : undefined}
           addLabel={t("patients.addPatient")}
@@ -1668,14 +1686,14 @@ export default function PatientsPage() {
                 trailing={
                   <>
                     <label className="flex items-center gap-2 text-sm text-ink-500">
-                      <span className="hidden sm:inline text-[13px] text-ink-500">From</span>
+                      <span className="hidden sm:inline text-[13px] text-ink-500">{t("pfFile.sourceFrom")}</span>
                       <select
                         value={sourceFilter}
                         onChange={(e) => setSourceFilter(e.target.value)}
-                        aria-label="How they found the clinic"
+                        aria-label={t("patientSource.label")}
                         className={toolbarSelectClass}
                       >
-                        <option value="">All sources</option>
+                        <option value="">{t("pfFile.allSources")}</option>
                         {(patientSources ?? [])
                           .filter((s) => s.is_active || sourceCounts[s.key])
                           .map((s) => (
@@ -1684,7 +1702,10 @@ export default function PatientsPage() {
                               {sourceCounts[s.key] ? ` (${sourceCounts[s.key]})` : ""}
                             </option>
                           ))}
-                        <option value="none">Not asked{sourceCounts.none ? ` (${sourceCounts.none})` : ""}</option>
+                        <option value="none">
+                          {t("patientSource.notAsked")}
+                          {sourceCounts.none ? ` (${sourceCounts.none})` : ""}
+                        </option>
                       </select>
                     </label>
                     <label className="flex items-center gap-2 text-sm text-ink-500">
@@ -1820,7 +1841,7 @@ export default function PatientsPage() {
                           <th className="py-2.5 ps-5 pe-2">
                             <input
                               type="checkbox"
-                              aria-label="Select all"
+                              aria-label={t("roles.selectAll")}
                               checked={allVisibleSelected}
                               onChange={toggleSelectAll}
                               className="size-4 rounded border-gray-300 accent-accent-blue-500"
@@ -1855,7 +1876,7 @@ export default function PatientsPage() {
                               <td className="card-select py-2.5 ps-5 pe-2" onClick={(e) => e.stopPropagation()}>
                                 <input
                                   type="checkbox"
-                                  aria-label={`Select ${patient.name}`}
+                                  aria-label={t("pfFile.selectPatient").replace("{name}", patient.name)}
                                   checked={selectedIds.has(patient.id)}
                                   onChange={() => toggleSelect(patient.id)}
                                   className="size-4 rounded border-gray-300 accent-accent-blue-500"
@@ -1952,16 +1973,16 @@ export default function PatientsPage() {
               {/* Booked with a name and phone only: what is still missing, to fill in when they come. */}
               {(() => {
                 const missing = [
-                  !selectedPatient.dateOfBirth && "date of birth",
-                  !selectedPatient.address && !selectedPatient.street && "address",
-                  !selectedPatient.emergencyName && !selectedPatient.emergencyPhone && "emergency contact",
+                  !selectedPatient.dateOfBirth && t("pfFile.missingBirth"),
+                  !selectedPatient.address && !selectedPatient.street && t("pfFile.missingAddress"),
+                  !selectedPatient.emergencyName && !selectedPatient.emergencyPhone && t("pfFile.missingEmergency"),
                 ].filter(Boolean) as string[];
                 if (missing.length < 2) return null;
                 return (
                   <div className="mx-4 sm:mx-6 lg:mx-8 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-honey-50 px-3.5 py-2 text-sm text-honey-800">
                     <span>
-                      <strong className="font-semibold">File to complete:</strong> no {missing.join(", ")} yet.
-                      Fill them in when the patient comes in.
+                      <strong className="font-semibold">{t("pfFile.toComplete")}</strong>{" "}
+                      {t("pfFile.toCompleteText").replace("{items}", missing.join(t("pfFile.listJoin")))}
                     </span>
                     {can("patients:edit") && (
                       <button
@@ -1969,7 +1990,7 @@ export default function PatientsPage() {
                         onClick={() => handleOpenEditPatient(selectedPatient)}
                         className="shrink-0 font-semibold text-brand-700 hover:underline"
                       >
-                        Complete the file
+                        {t("pfFile.completeFile")}
                       </button>
                     )}
                   </div>
@@ -2032,7 +2053,7 @@ export default function PatientsPage() {
                       <FileRow label={t("patients.gender")} value={gender} />
                       <FileRow
                         label={t("patients.file.maritalStatus")}
-                        value={MARITAL_STATUSES.find((m) => m.value === p.maritalStatus)?.label}
+                        value={maritalLabel(p.maritalStatus)}
                       />
                       <FileRow label={t("patients.file.nationality")} value={p.nationality} />
                       <FileRow label={t("patients.file.nationalId")} value={p.nationalId} ltr />
@@ -2189,7 +2210,7 @@ export default function PatientsPage() {
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
                           <span className="text-gray-500 text-sm">
-                            {treatment.date ? new Date(`${treatment.date}T12:00:00`).toLocaleDateString() : "—"}
+                            {treatment.date ? new Date(`${treatment.date}T12:00:00`).toLocaleDateString(locale) : "—"}
                           </span>
                           <span className="inline-flex items-center gap-1 text-xs font-medium text-brand opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                             {t("patients.openInChart")} <FaChevronRight className="text-[10px] rtl:rotate-180" />
@@ -2368,7 +2389,7 @@ export default function PatientsPage() {
                                   <th className="py-2.5 px-3">{t("dentalChart.procedure")}</th>
                                   <th className="py-2.5 px-3">{t("common.status")}</th>
                                   <th className="py-2.5 px-3">{t("dentalChart.doctor")}</th>
-                                  <th className="py-2.5 px-3">Invoice</th>
+                                  <th className="py-2.5 px-3">{t("pfFile.invoiceCol")}</th>
                                   <th className="py-2.5 px-3 text-right rtl:text-left">{t("common.actions")}</th>
                                 </tr>
                               </thead>
@@ -2389,7 +2410,7 @@ export default function PatientsPage() {
                                         />
                                       )}
                                     </td>
-                                    <td className="py-2.5 px-3 text-gray-600 whitespace-nowrap">{h.date ? new Date(`${h.date}T12:00:00`).toLocaleDateString() : "—"}</td>
+                                    <td className="py-2.5 px-3 text-gray-600 whitespace-nowrap">{h.date ? new Date(`${h.date}T12:00:00`).toLocaleDateString(locale) : "—"}</td>
                                     <td className="py-2.5 px-3 font-bold text-brand">{h.tooth}</td>
                                     <td className="py-2.5 px-3 text-gray-900">
                                       {procedureLabel(h.status, h.procedure)}
@@ -2431,15 +2452,15 @@ export default function PatientsPage() {
                                       {h.billed ? (
                                         <span
                                           className="inline-flex items-center gap-1.5 font-mono text-xs text-gray-700"
-                                          title={`On ${h.invoiceNumber ?? "an invoice"} — priced on the Quote page; replace that invoice on the Billing page to change it`}
+                                          title={t("pfFile.onInvoiceTitle").replace("{invoice}", h.invoiceNumber ?? t("pfFile.anInvoice"))}
                                         >
                                           <FaLock className="text-[10px] text-gray-400" aria-hidden />
-                                          {h.invoiceNumber ?? "On an invoice"}
+                                          {h.invoiceNumber ?? t("pfFile.onAnInvoice")}
                                         </span>
                                       ) : h.status === "missing" ? (
                                         "—"
                                       ) : (
-                                        <span className="text-xs text-gray-400">Not invoiced</span>
+                                        <span className="text-xs text-gray-400">{t("pfFile.notInvoiced")}</span>
                                       )}
                                     </td>
                                     <td className="py-2.5 px-3">
@@ -2524,7 +2545,7 @@ export default function PatientsPage() {
               {activeTab === "documents" && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-semibold text-gray-900">Patient Documents</h3>
+                    <h3 className="font-semibold text-gray-900">{t("pfFile.documentsTitle")}</h3>
                     <div>
                       <input
                         ref={docInputRef}
@@ -2544,7 +2565,7 @@ export default function PatientsPage() {
                         disabled={uploadingDoc}
                       >
                         <FaUpload className="mr-2" />
-                        {uploadingDoc ? "Uploading..." : "Upload Document"}
+                        {uploadingDoc ? t("pfFile.uploading") : t("pfFile.uploadDocument")}
                       </Button>
                       )}
                     </div>
@@ -2561,10 +2582,10 @@ export default function PatientsPage() {
                               <FaFileAlt className="text-blue-600" />
                             </div>
                             <div>
-                              <p className="font-medium text-gray-900 text-sm">{doc.file_name || doc.original_name || "Document"}</p>
+                              <p className="font-medium text-gray-900 text-sm">{doc.file_name || doc.original_name || t("pfFile.document")}</p>
                               <p className="text-xs text-gray-500 flex items-center gap-1">
                                 <FaClock className="text-xs" />
-                                {doc.uploaded_at ? new Date(doc.uploaded_at).toLocaleDateString() : "—"}
+                                {doc.uploaded_at ? new Date(doc.uploaded_at).toLocaleDateString(locale) : "—"}
                               </p>
                             </div>
                           </div>
@@ -2573,7 +2594,7 @@ export default function PatientsPage() {
                               <button
                                 onClick={() => setPreviewDoc(doc)}
                                 className="p-2 text-brand hover:bg-blue-50 rounded-lg transition-colors"
-                                title="View"
+                                title={t("patients.view")}
                               >
                                 <FaFileAlt />
                               </button>
@@ -2584,7 +2605,7 @@ export default function PatientsPage() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                                title="Download"
+                                title={t("common.download")}
                               >
                                 <FaDownload />
                               </a>
@@ -2594,7 +2615,7 @@ export default function PatientsPage() {
                               onClick={() => handleDeleteDocument(doc.id)}
                               disabled={deletingDocId === doc.id}
                               className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40"
-                              title="Delete"
+                              title={t("common.delete")}
                             >
                               {deletingDocId === doc.id ? (
                                 <span className="block w-4 h-4 border-2 border-red-400 border-t-transparent rounded-full animate-spin" />
@@ -2610,7 +2631,7 @@ export default function PatientsPage() {
                   ) : (
                     <div className="text-center py-12 text-gray-500">
                       <FaFileAlt className="mx-auto text-3xl mb-3 text-gray-300" />
-                      <p>No documents uploaded yet</p>
+                      <p>{t("pfFile.noDocuments")}</p>
                     </div>
                   )}
                 </div>
@@ -2709,7 +2730,7 @@ export default function PatientsPage() {
                 onClick={() => void confirmReopen()}
               >
                 {reopeningRecordId !== null ? (
-                  <><span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />Saving...</>
+                  <><span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />{t("common.saving")}</>
                 ) : (
                   <>
                     <FaUndo className="mr-2 rtl:mr-0 rtl:ml-2" />
@@ -2785,7 +2806,7 @@ export default function PatientsPage() {
               </Button>
               <Button className="bg-green-600 hover:bg-green-700" disabled={completing || !completePassword} onClick={handleCompleteConfirm}>
                 {completing ? (
-                  <><span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />Saving...</>
+                  <><span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />{t("common.saving")}</>
                 ) : (
                   <>
                     <FaCheckCircle className="mr-2 rtl:mr-0 rtl:ml-2" />
@@ -2963,7 +2984,7 @@ export default function PatientsPage() {
                     type="text"
                     value={newPatient.insurance}
                     onChange={(e) => setNewPatient((f) => ({ ...f, insurance: e.target.value }))}
-                    placeholder="e.g. AXA, BUPA, Self-pay"
+                    placeholder={t("pfFile.insurancePlaceholder")}
                     className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   />
                 </div>
@@ -2974,7 +2995,7 @@ export default function PatientsPage() {
                   type="text"
                   value={newPatient.allergies}
                   onChange={(e) => setNewPatient((f) => ({ ...f, allergies: e.target.value }))}
-                  placeholder="Comma-separated, e.g. Penicillin, Latex"
+                  placeholder={t("pfFile.allergiesPlaceholder")}
                   className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
               </div>
@@ -2989,22 +3010,22 @@ export default function PatientsPage() {
               </div>
 
               {/* ── Work ─────────────────────────────────────────────────── */}
-              <FieldGroup title="Work">
+              <FieldGroup title={t("pfFile.work")}>
                 <div className="grid grid-cols-2 gap-4">
                   <TextField
-                    label="Occupation"
+                    label={t("patients.file.occupation")}
                     value={newPatient.occupation}
                     onChange={(v) => setNewPatient((f) => ({ ...f, occupation: v }))}
-                    placeholder="e.g. Teacher"
+                    placeholder={t("pfFile.occupationPlaceholder")}
                   />
                   <TextField
-                    label="Employer"
+                    label={t("patients.file.employer")}
                     value={newPatient.employer}
                     onChange={(v) => setNewPatient((f) => ({ ...f, employer: v }))}
                   />
                 </div>
                 <TextField
-                  label="Work phone"
+                  label={t("patients.file.workPhone")}
                   type="tel"
                   value={newPatient.workPhone}
                   onChange={(v) => setNewPatient((f) => ({ ...f, workPhone: v }))}
@@ -3013,49 +3034,49 @@ export default function PatientsPage() {
               </FieldGroup>
 
               {/* ── Emergency contacts ───────────────────────────────────── */}
-              <FieldGroup title="In an emergency, call">
+              <FieldGroup title={t("pfFile.emergencyTitle")}>
                 <div className="grid grid-cols-3 gap-3">
                   <TextField
-                    label="Name"
+                    label={t("patientPortal.profile.contactName")}
                     value={newPatient.emergencyName}
                     onChange={(v) => setNewPatient((f) => ({ ...f, emergencyName: v }))}
                   />
                   <TextField
-                    label="Phone"
+                    label={t("patients.phone")}
                     type="tel"
                     value={newPatient.emergencyPhone}
                     onChange={(v) => setNewPatient((f) => ({ ...f, emergencyPhone: v }))}
                   />
                   <TextField
-                    label="Relationship"
+                    label={t("pfFile.relationship")}
                     value={newPatient.emergencyRelationship}
                     onChange={(v) => setNewPatient((f) => ({ ...f, emergencyRelationship: v }))}
-                    placeholder="e.g. Spouse"
+                    placeholder={t("pfFile.spousePlaceholder")}
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   <TextField
-                    label="Second name"
+                    label={t("pfFile.secondName")}
                     value={newPatient.emergency2Name}
                     onChange={(v) => setNewPatient((f) => ({ ...f, emergency2Name: v }))}
                   />
                   <TextField
-                    label="Phone"
+                    label={t("patients.phone")}
                     type="tel"
                     value={newPatient.emergency2Phone}
                     onChange={(v) => setNewPatient((f) => ({ ...f, emergency2Phone: v }))}
                   />
                   <TextField
-                    label="Relationship"
+                    label={t("pfFile.relationship")}
                     value={newPatient.emergency2Relationship}
                     onChange={(v) => setNewPatient((f) => ({ ...f, emergency2Relationship: v }))}
-                    placeholder="e.g. Son"
+                    placeholder={t("pfFile.sonPlaceholder")}
                   />
                 </div>
               </FieldGroup>
 
               {/* ── How they found us ─────────────────────────────────────── */}
-              <FieldGroup title="How they found us">
+              <FieldGroup title={t("pfFile.foundUsTitle")}>
                 <PatientSourceFields
                   source={newPatient.source}
                   detail={newPatient.sourceDetail}
@@ -3065,40 +3086,40 @@ export default function PatientsPage() {
               </FieldGroup>
 
               {/* ── Identity ─────────────────────────────────────────────── */}
-              <FieldGroup title="Identity">
+              <FieldGroup title={t("pfFile.identity")}>
                 <div className="grid grid-cols-2 gap-4">
                   <TextField
-                    label="National ID / civil record"
+                    label={t("pfFile.nationalIdLabel")}
                     value={newPatient.nationalId}
                     onChange={(v) => setNewPatient((f) => ({ ...f, nationalId: v }))}
                   />
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Nationality</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t("patients.file.nationality")}</label>
                     <CountryNameField value={newPatient.nationality} onChange={(v) => setNewPatient((f) => ({ ...f, nationality: v }))} />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Marital status</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t("patients.file.maritalStatus")}</label>
                     <select
                       value={newPatient.maritalStatus}
                       onChange={(e) => setNewPatient((f) => ({ ...f, maritalStatus: e.target.value }))}
                       className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                     >
-                      <option value="">Not recorded</option>
+                      <option value="">{t("pfFile.notRecorded")}</option>
                       {MARITAL_STATUSES.map((m) => (
-                        <option key={m.value} value={m.value}>{m.label}</option>
+                        <option key={m.value} value={m.value}>{t(m.labelKey)}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Speaks</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t("patients.file.speaks")}</label>
                     <select
                       value={newPatient.preferredLanguage}
                       onChange={(e) => setNewPatient((f) => ({ ...f, preferredLanguage: e.target.value }))}
                       className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                     >
-                      <option value="">Not recorded</option>
+                      <option value="">{t("pfFile.notRecorded")}</option>
                       {PATIENT_LANGUAGES.map((l) => (
                         <option key={l.value} value={l.value}>{l.label}</option>
                       ))}
@@ -3135,7 +3156,7 @@ export default function PatientsPage() {
                 onClick={handleAddPatient}
               >
                 {addPatientSaving ? (
-                  <><span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />Saving...</>
+                  <><span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />{t("common.saving")}</>
                 ) : t("patients.addPatient")}
               </Button>
             </div>
@@ -3148,7 +3169,7 @@ export default function PatientsPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-lg">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-ink-900">Edit Patient</h2>
+              <h2 className="text-lg font-semibold text-ink-900">{t("pfFile.editTitle")}</h2>
               <button
                 onClick={() => setShowEditPatientModal(false)}
                 className="p-2 hover:bg-gray-100 rounded-lg"
@@ -3159,7 +3180,7 @@ export default function PatientsPage() {
             <div className="p-6 space-y-4 overflow-y-auto max-h-[65vh]">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t("patients.phone")}</label>
                   <PhoneField value={editPatientForm.phone} onChange={(v) => setEditPatientForm((f) => ({ ...f, phone: v }))} />
                 </div>
                 <div>
@@ -3180,7 +3201,7 @@ export default function PatientsPage() {
                     onChange={(e) => setEditPatientForm((f) => ({ ...f, bloodType: e.target.value }))}
                     className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   >
-                    <option value="">Unknown</option>
+                    <option value="">{t("patients.unknown")}</option>
                     {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((bt) => (
                       <option key={bt} value={bt}>{bt}</option>
                     ))}
@@ -3192,7 +3213,7 @@ export default function PatientsPage() {
                     type="text"
                     value={editPatientForm.insurance}
                     onChange={(e) => setEditPatientForm((f) => ({ ...f, insurance: e.target.value }))}
-                    placeholder="e.g. AXA, BUPA, Self-pay"
+                    placeholder={t("pfFile.insurancePlaceholder")}
                     className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   />
                 </div>
@@ -3203,7 +3224,7 @@ export default function PatientsPage() {
                   type="text"
                   value={editPatientForm.allergies}
                   onChange={(e) => setEditPatientForm((f) => ({ ...f, allergies: e.target.value }))}
-                  placeholder="Comma-separated, e.g. Penicillin, Latex"
+                  placeholder={t("pfFile.allergiesPlaceholder")}
                   className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                 />
               </div>
@@ -3218,22 +3239,22 @@ export default function PatientsPage() {
               </div>
 
               {/* ── Work ─────────────────────────────────────────────────── */}
-              <FieldGroup title="Work">
+              <FieldGroup title={t("pfFile.work")}>
                 <div className="grid grid-cols-2 gap-4">
                   <TextField
-                    label="Occupation"
+                    label={t("patients.file.occupation")}
                     value={editPatientForm.occupation}
                     onChange={(v) => setEditPatientForm((f) => ({ ...f, occupation: v }))}
-                    placeholder="e.g. Teacher"
+                    placeholder={t("pfFile.occupationPlaceholder")}
                   />
                   <TextField
-                    label="Employer"
+                    label={t("patients.file.employer")}
                     value={editPatientForm.employer}
                     onChange={(v) => setEditPatientForm((f) => ({ ...f, employer: v }))}
                   />
                 </div>
                 <TextField
-                  label="Work phone"
+                  label={t("patients.file.workPhone")}
                   type="tel"
                   value={editPatientForm.workPhone}
                   onChange={(v) => setEditPatientForm((f) => ({ ...f, workPhone: v }))}
@@ -3242,49 +3263,49 @@ export default function PatientsPage() {
               </FieldGroup>
 
               {/* ── Emergency contacts ───────────────────────────────────── */}
-              <FieldGroup title="In an emergency, call">
+              <FieldGroup title={t("pfFile.emergencyTitle")}>
                 <div className="grid grid-cols-3 gap-3">
                   <TextField
-                    label="Name"
+                    label={t("patientPortal.profile.contactName")}
                     value={editPatientForm.emergencyName}
                     onChange={(v) => setEditPatientForm((f) => ({ ...f, emergencyName: v }))}
                   />
                   <TextField
-                    label="Phone"
+                    label={t("patients.phone")}
                     type="tel"
                     value={editPatientForm.emergencyPhone}
                     onChange={(v) => setEditPatientForm((f) => ({ ...f, emergencyPhone: v }))}
                   />
                   <TextField
-                    label="Relationship"
+                    label={t("pfFile.relationship")}
                     value={editPatientForm.emergencyRelationship}
                     onChange={(v) => setEditPatientForm((f) => ({ ...f, emergencyRelationship: v }))}
-                    placeholder="e.g. Spouse"
+                    placeholder={t("pfFile.spousePlaceholder")}
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   <TextField
-                    label="Second name"
+                    label={t("pfFile.secondName")}
                     value={editPatientForm.emergency2Name}
                     onChange={(v) => setEditPatientForm((f) => ({ ...f, emergency2Name: v }))}
                   />
                   <TextField
-                    label="Phone"
+                    label={t("patients.phone")}
                     type="tel"
                     value={editPatientForm.emergency2Phone}
                     onChange={(v) => setEditPatientForm((f) => ({ ...f, emergency2Phone: v }))}
                   />
                   <TextField
-                    label="Relationship"
+                    label={t("pfFile.relationship")}
                     value={editPatientForm.emergency2Relationship}
                     onChange={(v) => setEditPatientForm((f) => ({ ...f, emergency2Relationship: v }))}
-                    placeholder="e.g. Son"
+                    placeholder={t("pfFile.sonPlaceholder")}
                   />
                 </div>
               </FieldGroup>
 
               {/* ── How they found us ─────────────────────────────────────── */}
-              <FieldGroup title="How they found us">
+              <FieldGroup title={t("pfFile.foundUsTitle")}>
                 <PatientSourceFields
                   source={editPatientForm.source}
                   detail={editPatientForm.sourceDetail}
@@ -3294,40 +3315,40 @@ export default function PatientsPage() {
               </FieldGroup>
 
               {/* ── Identity ─────────────────────────────────────────────── */}
-              <FieldGroup title="Identity">
+              <FieldGroup title={t("pfFile.identity")}>
                 <div className="grid grid-cols-2 gap-4">
                   <TextField
-                    label="National ID / civil record"
+                    label={t("pfFile.nationalIdLabel")}
                     value={editPatientForm.nationalId}
                     onChange={(v) => setEditPatientForm((f) => ({ ...f, nationalId: v }))}
                   />
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Nationality</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t("patients.file.nationality")}</label>
                     <CountryNameField value={editPatientForm.nationality} onChange={(v) => setEditPatientForm((f) => ({ ...f, nationality: v }))} />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Marital status</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t("patients.file.maritalStatus")}</label>
                     <select
                       value={editPatientForm.maritalStatus}
                       onChange={(e) => setEditPatientForm((f) => ({ ...f, maritalStatus: e.target.value }))}
                       className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                     >
-                      <option value="">Not recorded</option>
+                      <option value="">{t("pfFile.notRecorded")}</option>
                       {MARITAL_STATUSES.map((m) => (
-                        <option key={m.value} value={m.value}>{m.label}</option>
+                        <option key={m.value} value={m.value}>{t(m.labelKey)}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Speaks</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t("patients.file.speaks")}</label>
                     <select
                       value={editPatientForm.preferredLanguage}
                       onChange={(e) => setEditPatientForm((f) => ({ ...f, preferredLanguage: e.target.value }))}
                       className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                     >
-                      <option value="">Not recorded</option>
+                      <option value="">{t("pfFile.notRecorded")}</option>
                       {PATIENT_LANGUAGES.map((l) => (
                         <option key={l.value} value={l.value}>{l.label}</option>
                       ))}
@@ -3364,7 +3385,7 @@ export default function PatientsPage() {
                 onClick={handleEditPatientSave}
               >
                 {editPatientSaving ? (
-                  <><span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />Saving...</>
+                  <><span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />{t("common.saving")}</>
                 ) : t("common.save")}
               </Button>
             </div>
@@ -3377,7 +3398,7 @@ export default function PatientsPage() {
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[70] p-4">
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
             <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-              <p className="font-semibold text-gray-900 truncate">{previewDoc.file_name || "Document"}</p>
+              <p className="font-semibold text-gray-900 truncate">{previewDoc.file_name || t("pfFile.document")}</p>
               <div className="flex items-center gap-2 ml-4 shrink-0">
                 <a
                   href={previewDoc.url}
@@ -3385,7 +3406,7 @@ export default function PatientsPage() {
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-brand border border-brand/30 rounded-lg hover:bg-blue-50 transition-colors"
                 >
-                  <FaDownload className="text-xs" /> Download
+                  <FaDownload className="text-xs" /> {t("common.download")}
                 </a>
                 <button
                   onClick={() => setPreviewDoc(null)}
@@ -3399,13 +3420,13 @@ export default function PatientsPage() {
               {/\.(png|jpe?g|gif|webp|svg)$/i.test(previewDoc.file_name || "") ? (
                 <img
                   src={previewDoc.url}
-                  alt={previewDoc.file_name || "document"}
+                  alt={previewDoc.file_name || t("pfFile.document")}
                   className="max-w-full max-h-[75vh] mx-auto rounded-lg object-contain"
                 />
               ) : (
                 <iframe
                   src={previewDoc.url}
-                  title={previewDoc.file_name || "document"}
+                  title={previewDoc.file_name || t("pfFile.document")}
                   className="w-full rounded-lg bg-white"
                   style={{ height: "75vh" }}
                 />
@@ -3421,8 +3442,8 @@ export default function PatientsPage() {
         onClear={() => setSelectedIds(new Set())}
         itemLabel="patient"
         actions={[
-          { key: "export", label: "Export", icon: <FaDownload className="h-3 w-3" />, onClick: bulkExport.exportExcel },
-          { key: "delete", label: "Delete", icon: <FaTrash className="h-3 w-3" />, onClick: handleBulkDeletePatients, tone: "danger" },
+          { key: "export", label: t("common.export"), icon: <FaDownload className="h-3 w-3" />, onClick: bulkExport.exportExcel },
+          { key: "delete", label: t("common.delete"), icon: <FaTrash className="h-3 w-3" />, onClick: handleBulkDeletePatients, tone: "danger" },
         ]}
       />
     </div>

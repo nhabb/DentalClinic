@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 import { dayKey, hhmm, layoutColumn, statusLook, toMinutes, type CalAppointment } from "@/lib/appointments/calendar";
 
 /** Height of one hour, in pixels: tall enough to read a 15-minute appointment. */
@@ -101,6 +102,7 @@ export function CalendarTimeGrid({
   onMove?: (appointment: CalAppointment, to: MoveTarget) => void;
   onResize?: (appointment: CalAppointment, length: number) => void;
 }) {
+  const { t } = useTranslation();
   const now = useNowMinutes();
   const today = dayKey(new Date());
   const hourCount = hours.last - hours.first;
@@ -298,7 +300,7 @@ export function CalendarTimeGrid({
                   <button
                     key={m}
                     type="button"
-                    aria-label={`Add an appointment at ${hhmm(m)}`}
+                    aria-label={t("deskCalendar.addAt").replace("{time}", hhmm(m))}
                     onClick={() => onAdd(c.date, hhmm(m), c.doctorId)}
                     className="group absolute inset-x-0 z-0 flex items-start px-1.5 pt-0.5 text-[10.5px] text-transparent hover:bg-brand-50/70 hover:text-brand-700 focus-visible:bg-brand-50 focus-visible:text-brand-700 focus-visible:outline-none"
                     style={{ top: (m - hours.first * 60) * PX_PER_MINUTE, height: HOUR_PX / 2 }}
@@ -325,7 +327,7 @@ export function CalendarTimeGrid({
                       onSelect(appt);
                     }}
                     onPointerDown={(e) => begin(e, appt, columnIndex, "move")}
-                    title={`${appt.start}–${appt.end} ${appt.patientName} · ${look.label}${appt.doctorName ? ` · ${appt.doctorName}` : ""}${draggable ? " · drag to move, drag the bottom edge to change the length" : ""}`}
+                    title={`${appt.start}–${appt.end} ${appt.patientName} · ${t(`apptStatus.${appt.status}`)}${appt.doctorName ? ` · ${appt.doctorName}` : ""}${draggable ? ` · ${t("deskCalendar.dragHint")}` : ""}`}
                     className={cn(
                       "absolute z-10 flex flex-col justify-start overflow-hidden rounded-e-md rounded-s-[3px] border-s-[3px] px-1.5 py-1 text-start text-[11.5px] leading-tight transition hover:z-20 hover:brightness-95 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
                       look.block,
@@ -383,7 +385,7 @@ export function CalendarTimeGrid({
                     <span className="block font-semibold tabular-nums">
                       {hhmm(drag.start)}–{hhmm(drag.end)}
                     </span>
-                    <span className="block truncate">{past ? "Can't move into the past" : drag.appt.patientName}</span>
+                    <span className="block truncate">{past ? t("deskCalendar.notInPast") : drag.appt.patientName}</span>
                   </div>
                 );
               })()}

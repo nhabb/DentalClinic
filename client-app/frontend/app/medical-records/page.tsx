@@ -17,6 +17,7 @@ type Visit = {
   id: number;
   date: string;
   type: string;
+  /** The dentist's name; "Dr." is added when shown (drName). */
   doctor: string;
   notes: string;
   treatments: string[];
@@ -44,6 +45,7 @@ export default function MedicalRecords() {
     const d = iso ? new Date(iso) : null;
     return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(locale, opts) : "—";
   };
+  const drName = (name: string) => (name ? t("uiPatientPages.doctorName").replace("{name}", name) : "");
   const docType = (type: string) => {
     const key = `patientPortal.records.docTypes.${type}`;
     const text = t(key);
@@ -132,7 +134,7 @@ export default function MedicalRecords() {
           id: Number(r.id),
           date: r.treatment_date || r.created_at,
           type: r.title || r.record_type || "",
-          doctor: r.users ? `Dr. ${r.users.first_name} ${r.users.last_name}` : "",
+          doctor: r.users ? `${r.users.first_name} ${r.users.last_name}` : "",
           notes: r.description || "",
           treatments: r.title ? [r.title] : [],
           cost: costFor(r.treatment_date || r.created_at, r.title || r.record_type || ""),
@@ -147,7 +149,7 @@ export default function MedicalRecords() {
           date: a.appointment_date || a.created_at,
           type: a.reason || "",
           doctor: a.users_appointments_doctor_idTousers
-            ? `Dr. ${a.users_appointments_doctor_idTousers.first_name} ${a.users_appointments_doctor_idTousers.last_name}`
+            ? `${a.users_appointments_doctor_idTousers.first_name} ${a.users_appointments_doctor_idTousers.last_name}`
             : "",
           notes: a.notes || "",
           treatments: a.reason ? [a.reason] : [],
@@ -238,7 +240,7 @@ export default function MedicalRecords() {
       "",
       `${w("report.date")}: ${dateText(visit.date)}`,
       `${w("report.visit")}: ${visit.type}`,
-      `${w("report.doctor")}: ${visit.doctor}`,
+      `${w("report.doctor")}: ${drName(visit.doctor)}`,
       `${w("cost")}: ${visit.cost}`,
       "",
       `${w("notes")}:`,
@@ -362,7 +364,7 @@ export default function MedicalRecords() {
                                   <span className="min-w-0 flex-1">
                                     <span className="block truncate text-sm font-medium text-ink-900">{visit.type || "—"}</span>
                                     <span className="block text-[13px] tabular-nums text-ink-500">
-                                      {[dateText(visit.date), visit.doctor].filter(Boolean).join(" · ")}
+                                      {[dateText(visit.date), drName(visit.doctor)].filter(Boolean).join(" · ")}
                                     </span>
                                   </span>
                                   <span className="hidden text-sm tabular-nums text-ink-700 sm:block">{visit.cost}</span>

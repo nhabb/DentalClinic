@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePermissions } from "@/lib/permissions";
+import { useTranslation } from "@/lib/i18n";
 import { featureOfPermission, planIncludes } from "@/lib/plan";
 import { PlanLockNotice } from "@/components/ui/AdminScreenGuard";
 import { Tabs } from "@/components/ui/Tabs";
@@ -39,10 +40,11 @@ const FEATURE_TAB: Partial<Record<ListsTab, string>> = {
  */
 export default function ListsPage() {
   const { can, lockedByPlan, user } = usePermissions();
+  const { t } = useTranslation();
   const [tab, setTab] = useState<ListsTab>("treatments");
   // A tab whose feature the plan leaves out shows to the admin, locked, and to nobody else.
-  const tabs = TABS.filter((t) => {
-    const need = FEATURE_TAB[t];
+  const tabs = TABS.filter((id) => {
+    const need = FEATURE_TAB[id];
     if (!need || can(need) || lockedByPlan(need)) return true;
     const feature = featureOfPermission(need);
     return !feature || planIncludes(user?.access, feature);
@@ -70,45 +72,49 @@ export default function ListsPage() {
   const loadSpecialists = useCallback(async () => (await fetchSpecialists()) as unknown as DirectoryRow[], []);
 
   return (
-    <SettingsSection title={LISTS_TITLE} description={LISTS_SUBTITLE}>
+    <SettingsSection title={t(LISTS_TITLE)} description={t(LISTS_SUBTITLE)}>
       <div className="flex flex-col gap-5">
-        <Tabs label="Lists" variant="underline" value={shown} onChange={pick} items={tabs.map((t) => ({ id: t, label: TAB_WORD[t] }))} />
+        <Tabs label={t(LISTS_TITLE)} variant="underline" value={shown} onChange={pick} items={tabs.map((id) => ({ id, label: t(TAB_WORD[id]) }))} />
 
         {shown === "treatments" &&
           (can("records:read") ? (
             <ListEditor list="procedures" canEdit={settings} />
           ) : (
-            <NoAccess what="the treatments" />
+            <NoAccess what={t("deskLists.what.treatments")} />
           ))}
 
         {shown === "lab" &&
           (can("lab:read") ? (
             <>
               <DirectoryEditor
-                title="Labs"
-                help="The labs the clinic sends work to. A lab with cases on record can be hidden, not deleted."
-                item="lab"
+                title={t("deskLists.labs.title")}
+                help={t("deskLists.labs.help")}
+                words={{
+                  loadFailed: t("deskLists.labs.loadFailed"),
+                  empty: t("deskLists.labs.empty"),
+                  add: t("deskLists.labs.add"),
+                }}
                 fields={[
                   {
                     key: "name",
-                    label: "Name",
+                    label: t("roles.name"),
                     required: true,
-                    placeholder: "Dental Art Lab",
+                    placeholder: t("deskLists.labs.namePlaceholder"),
                   },
                   {
                     key: "phone",
-                    label: "Phone / WhatsApp",
+                    label: t("deskLists.labs.phoneWhatsapp"),
                     type: "phone",
                   },
-                  { key: "email", label: "Email", placeholder: "cases@dentalartlab.com" },
+                  { key: "email", label: t("settings.email"), placeholder: "cases@dentalartlab.com" },
                   {
                     key: "contact_person",
-                    label: "Contact person",
-                    placeholder: "Rami Khoury",
+                    label: t("deskLists.labs.contactPerson"),
+                    placeholder: t("deskLists.labs.contactPlaceholder"),
                   },
                   {
                     key: "turnaround_days",
-                    label: "Days to deliver",
+                    label: t("deskLists.labs.daysToDeliver"),
                     type: "number",
                     placeholder: "7",
                   },
@@ -128,33 +134,37 @@ export default function ListsPage() {
               <ListEditor list="lab-materials" canEdit={settings && can("lab:edit")} />
             </>
           ) : (
-            lacking("lab:read", "the labs")
+            lacking("lab:read", t("deskLists.what.labs"))
           ))}
 
         {shown === "outside" &&
           (can("specialists:read") ? (
             <DirectoryEditor
-              title="Outside doctors"
-              help="Specialists who treat the clinic's patients here or receive them: oral surgeons, endodontists, orthodontists… One with consultations on record can be hidden, not deleted."
-              item="outside doctor"
+              title={t("plan.features.specialists")}
+              help={t("deskLists.outside.help")}
+              words={{
+                loadFailed: t("deskLists.outside.loadFailed"),
+                empty: t("deskLists.outside.empty"),
+                add: t("deskLists.outside.add"),
+              }}
               fields={[
                 {
                   key: "name",
-                  label: "Name",
+                  label: t("roles.name"),
                   required: true,
-                  placeholder: "Dr. Rami Saad",
+                  placeholder: t("deskLists.outside.namePlaceholder"),
                 },
                 {
                   key: "specialty",
-                  label: "Specialty",
+                  label: t("signup.specialty"),
                   required: true,
-                  placeholder: "Oral surgeon",
+                  placeholder: t("deskLists.outside.specialtyPlaceholder"),
                 },
-                { key: "phone", label: "Phone", type: "phone" },
+                { key: "phone", label: t("settings.phone"), type: "phone" },
                 {
                   key: "clinic_name",
-                  label: "Their clinic",
-                  placeholder: "Saad Oral Surgery",
+                  label: t("deskLists.outside.theirClinic"),
+                  placeholder: t("deskLists.outside.clinicPlaceholder"),
                 },
               ]}
               load={loadSpecialists}
@@ -168,21 +178,21 @@ export default function ListsPage() {
               }}
             />
           ) : (
-            lacking("specialists:read", "the outside doctors")
+            lacking("specialists:read", t("deskLists.what.outside"))
           ))}
 
         {shown === "sources" &&
           (can("patients:read") ? (
             <ListEditor list="patient-sources" canEdit={settings} />
           ) : (
-            <NoAccess what="the patient sources" />
+            <NoAccess what={t("deskLists.what.sources")} />
           ))}
 
         {shown === "rooms" &&
           (can("rooms:read") ? (
             <RoomsEditor can={{ create: can("rooms:create"), edit: can("rooms:edit"), delete: can("rooms:delete") }} />
           ) : (
-            lacking("rooms:read", "the rooms")
+            lacking("rooms:read", t("deskLists.what.rooms"))
           ))}
 
         {shown === "assistants" && <AssistantsSection canRead={can("staff:read")} canCreate={can("staff:create")} />}
@@ -192,7 +202,6 @@ export default function ListsPage() {
 }
 
 function NoAccess({ what }: { what: string }) {
-  return (
-    <p className="text-sm text-ink-500">Your role cannot see {what}. An administrator can change that in Roles &amp; access.</p>
-  );
+  const { t } = useTranslation();
+  return <p className="text-sm text-ink-500">{t("deskLists.noAccess").replace("{what}", what)}</p>;
 }

@@ -9,6 +9,7 @@ import { inputClass } from "@/components/ui/FormField";
 import { cn } from "@/lib/utils";
 import { errorText } from "@/lib/api/request";
 import { usePermissions } from "@/lib/permissions";
+import { useTranslation } from "@/lib/i18n";
 import { fetchBranches, type Branch } from "@/lib/api/settings";
 import { fetchFloor, moveVisit, type BoardVisit, type FloorBoard as Board } from "@/lib/api/floor";
 import {
@@ -17,7 +18,6 @@ import {
   clock,
   currentStep,
   dayFigures,
-  durationWords,
   isOpenVisit,
   minutesBetween,
 } from "@/lib/floor/flow";
@@ -31,6 +31,7 @@ import {
   VISIT_STATUS_WORD,
   WAITING_ICON,
   WAITING_WORD,
+  useDurationWords,
 } from "@/components/floor/floor-words";
 
 /** Other desks move patients too: the board reads again this often while open. */
@@ -46,6 +47,8 @@ const TICK_MS = 30_000;
  */
 export function FloorBoard() {
   const { can } = usePermissions();
+  const { t } = useTranslation();
+  const durationWords = useDurationWords();
   const canEdit = can("rooms:move");
 
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -72,9 +75,9 @@ export function FloorBoard() {
       setLoadedAt(new Date().toISOString());
       setError("");
     } catch (err) {
-      if (mine === latest.current) setError(errorText(err, "Could not load the rooms board."));
+      if (mine === latest.current) setError(errorText(err, t("deskFloor.loadFailed")));
     }
-  }, [branchId]);
+  }, [branchId, t]);
 
   useEffect(() => {
     void load();
@@ -108,7 +111,7 @@ export function FloorBoard() {
     return error ? (
       <p className="rounded-lg bg-brick-50 px-4 py-3 text-sm text-brick-700">{error}</p>
     ) : (
-      <p className="py-16 text-center text-sm text-ink-400">Loading the rooms board…</p>
+      <p className="py-16 text-center text-sm text-ink-400">{t("deskFloor.loading")}</p>
     );
   }
 
@@ -126,10 +129,10 @@ export function FloorBoard() {
     }
     try {
       await moveVisit(visit.id, { room_id: null });
-      toast.success(`${visit.patient.name} → ${WAITING_WORD}`);
+      toast.success([visit.patient.name, t(WAITING_WORD)].join(" → "));
       void load();
     } catch (err) {
-      toast.error(errorText(err, "Could not move the patient."));
+      toast.error(errorText(err, t("deskFloor.moveFailed")));
     }
   };
 
@@ -168,7 +171,7 @@ export function FloorBoard() {
                 visits.length ? "bg-brand-100 text-brand-700" : "bg-leaf-50 text-leaf-700",
               )}
             >
-              {visits.length ? "In use" : "Free"}
+              {visits.length ? t("deskFloor.inUse") : t("deskFloor.free")}
             </span>
           ) : (
             <span className="rounded-full bg-ink-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink-600">
@@ -190,7 +193,7 @@ export function FloorBoard() {
           ))}
           {visits.length === 0 && (
             <p className="rounded-md border border-dashed border-ink-200 px-3 py-6 text-center text-xs text-ink-500">
-              {isRoom ? "Nobody here" : "Nobody waiting"}
+              {isRoom ? t("deskFloor.nobodyHere") : t("deskFloor.nobodyWaiting")}
             </p>
           )}
         </div>
@@ -205,7 +208,7 @@ export function FloorBoard() {
           <select
             value={branchId || board.branch_id}
             onChange={(e) => setBranchId(e.target.value)}
-            aria-label="Branch"
+            aria-label={t("deskFloor.branch")}
             className={cn(inputClass, "h-10 w-auto min-w-40")}
           >
             {branches.map((b) => (
@@ -217,18 +220,18 @@ export function FloorBoard() {
         )}
         <FigureLine
           items={[
-            { label: "Waiting", value: figures.waiting },
-            { label: "In rooms", value: figures.inRooms },
-            { label: "Done today", value: figures.done },
-            { label: "Average wait", value: figures.averageWait === null ? "—" : durationWords(figures.averageWait) },
-            { label: "Average visit", value: figures.averageStay === null ? "—" : durationWords(figures.averageStay) },
+            { label: t("deskFloor.status.waiting"), value: figures.waiting },
+            { label: t("deskFloor.inRooms"), value: figures.inRooms },
+            { label: t("deskFloor.doneToday"), value: figures.done },
+            { label: t("deskFloor.averageWait"), value: figures.averageWait === null ? "—" : durationWords(figures.averageWait) },
+            { label: t("deskFloor.averageVisit"), value: figures.averageStay === null ? "—" : durationWords(figures.averageStay) },
           ]}
         />
         <div className="ms-auto flex items-center gap-3">
-          {loadedAt && <span className="text-xs text-ink-400">Updated {clock(loadedAt)}</span>}
+          {loadedAt && <span className="text-xs text-ink-400">{t("deskFloor.updated").replace("{time}", clock(loadedAt))}</span>}
           {canEdit && (
             <Button onClick={() => setCheckingIn(true)}>
-              <FaSignInAlt /> Check in
+              <FaSignInAlt /> {t("deskFloor.checkIn")}
             </Button>
           )}
         </div>
@@ -238,18 +241,18 @@ export function FloorBoard() {
 
       {board.rooms.length === 0 && (
         <p className="rounded-lg bg-honey-50 px-4 py-3 text-sm text-honey-900">
-          This branch has no rooms yet.{" "}
+          {t("deskFloor.noRooms")}{" "}
           <Link href="/admin/settings/lists?tab=rooms" className="font-semibold underline">
-            Add rooms in Settings
+            {t("deskFloor.addRoomsLink")}
           </Link>{" "}
-          (Room 1, X-ray…), then move patients into them here.
+          {t("deskFloor.noRoomsAfter")}
         </p>
       )}
 
       <div className="flex gap-3 overflow-x-auto pb-3">
         {column(
           "",
-          WAITING_WORD,
+          t(WAITING_WORD),
           WAITING_ICON,
           board.expected.length > 0 && canEdit ? (
             <button
@@ -257,18 +260,18 @@ export function FloorBoard() {
               onClick={() => setCheckingIn(true)}
               className="mb-2 rounded-lg px-2 py-1 text-start text-xs font-medium text-brand-700 hover:bg-brand-50"
             >
-              {board.expected.length} more expected today: check in
+              {t("deskFloor.moreExpected").replace("{n}", String(board.expected.length))}
             </button>
           ) : undefined,
         )}
         {board.rooms.map((r) =>
-          column(r.id, r.is_active === false ? `${r.name} (hidden)` : r.name, ROOM_KIND_ICON[r.kind]),
+          column(r.id, r.is_active === false ? t("deskFloor.hiddenRoom").replace("{name}", r.name) : r.name, ROOM_KIND_ICON[r.kind]),
         )}
         {/* A patient in a room the board was not sent (it should not happen) still shows. */}
         {[...columns.keys()]
           .filter((place) => place !== "" && !board.rooms.some((r) => r.id === place))
           .map((place) =>
-            column(place, currentStep(columns.get(place)![0])?.room_name ?? "Room", ROOM_KIND_ICON.other),
+            column(place, currentStep(columns.get(place)![0])?.room_name ?? t("deskFloor.room"), ROOM_KIND_ICON.other),
           )}
       </div>
 
@@ -280,7 +283,7 @@ export function FloorBoard() {
             aria-expanded={showDone}
             className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-ink-800"
           >
-            Done today ({finished.length})
+            {t("deskFloor.doneTodayCount").replace("{n}", String(finished.length))}
             <FaChevronDown className={cn("text-xs text-ink-400 transition-transform", showDone && "rotate-180")} />
           </button>
           {showDone && (
@@ -298,7 +301,7 @@ export function FloorBoard() {
                         {v.steps
                           .filter((s) => s.room_name)
                           .map((s) => [s.room_name, s.doctor_name].filter(Boolean).join(" · "))
-                          .join(" → ") || "No room"}
+                          .join(" → ") || t("deskFloor.noRoom")}
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
@@ -306,7 +309,7 @@ export function FloorBoard() {
                         {durationWords(minutesBetween(v.checked_in_at, v.finished_at, now))}
                       </span>
                       <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1", VISIT_STATUS_TONE[v.status])}>
-                        {VISIT_STATUS_WORD[v.status]}
+                        {t(VISIT_STATUS_WORD[v.status])}
                       </span>
                     </span>
                   </button>
@@ -353,6 +356,8 @@ function VisitCard({
   onOpen: () => void;
   onMove: () => void;
 }) {
+  const { t } = useTranslation();
+  const durationWords = useDurationWords();
   const step = currentStep(visit);
   const minutes = step ? minutesBetween(step.started_at, null, now) : 0;
   const long = step?.room_id ? minutes >= ROOM_WARN_MINUTES : minutes >= WAIT_WARN_MINUTES;
@@ -372,7 +377,7 @@ function VisitCard({
           onOpen();
         }
       }}
-      title={canEdit ? "Drag to another room, or open for its steps" : undefined}
+      title={canEdit ? t("deskFloor.dragHint") : undefined}
       className={cn(
         "rounded-lg border border-ink-200 bg-white p-3 transition-colors hover:border-ink-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
         canEdit && "cursor-grab active:cursor-grabbing",
@@ -382,7 +387,7 @@ function VisitCard({
         <div className="min-w-0">
           <p className="truncate font-semibold text-ink-900">{visit.patient.name}</p>
           <p className="truncate text-xs text-ink-500">
-            {[visit.appointment.start, visit.appointment.reason || "Appointment", visit.walk_in ? "walk-in" : ""]
+            {[visit.appointment.start, visit.appointment.reason || t("apptDialog.appointment"), visit.walk_in ? t("deskFloor.walkInTag") : ""]
               .filter(Boolean)
               .join(" · ")}
           </p>
@@ -390,7 +395,7 @@ function VisitCard({
         {canEdit && (
           <button
             type="button"
-            aria-label={`Move ${visit.patient.name}`}
+            aria-label={t("deskFloor.moveName").replace("{name}", visit.patient.name)}
             onClick={(e) => {
               e.stopPropagation();
               onMove();
@@ -413,7 +418,7 @@ function VisitCard({
           "mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums",
           long ? "bg-honey-50 text-honey-800" : "bg-ink-50 text-ink-600",
         )}
-        title={step ? `Since ${clock(step.started_at)}` : undefined}
+        title={step ? t("deskFloor.since").replace("{time}", clock(step.started_at)) : undefined}
       >
         <FaClock className="text-[10px]" /> {durationWords(minutes)}
       </p>

@@ -3,6 +3,7 @@
 import type { KeyboardEvent } from "react";
 import { FaSearch, FaTimes } from "react-icons/fa";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n";
 
 /**
  * The one search box of the app: the same height, border, focus ring, icon
@@ -30,6 +31,7 @@ export function SearchInput({
   label?: string;
   className?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <div className={cn("relative min-w-0", className)}>
       <FaSearch
@@ -59,7 +61,7 @@ export function SearchInput({
         <button
           type="button"
           onClick={() => onChange("")}
-          aria-label="Clear search"
+          aria-label={t("uiSearch.clear")}
           className="absolute end-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-800"
         >
           <FaTimes aria-hidden className="text-[11px]" />

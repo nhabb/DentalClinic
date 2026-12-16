@@ -19,8 +19,18 @@ import type {
  * The words of the WhatsApp page, in one place, like money-words.ts: what
  * each reminder is, what each placeholder stands for, what each status
  * means to a secretary, and the help a non-technical owner needs to connect
- * a number. English here; nav, tab and patient-file labels are i18n keys.
+ * a number. The values are i18n keys (the "rem…" groups of
+ * lib/i18n/translations), read by the screens with t(); a sentence built
+ * from parts takes t.
  */
+
+/** The page's t() from useTranslation(). */
+export type Translate = (key: string) => string;
+
+/** A word with its {holes} filled in one pass, so a value is inserted as it is and never read again. */
+export function fill(text: string, values: Record<string, string | number>): string {
+  return text.replace(/\{(\w+)\}/g, (hole, name: string) => (name in values ? String(values[name]) : hole));
+}
 
 /** The five built-in cards of the Reminders tab, in the order they are shown. */
 export const CARD_KINDS: Exclude<TemplateKind, "custom">[] = [
@@ -41,74 +51,99 @@ export const RULES_OF_CARD: Record<Exclude<TemplateKind, "custom">, RuleKind[]> 
 };
 
 export const KIND_TITLE: Record<TemplateKind, string> = {
-  appointment_reminder: "Appointment reminder",
-  booking_confirmation: "Booking confirmation",
-  unpaid_bill: "Unpaid invoice reminder",
-  recall: "Check-up recall",
-  staff_daily: "Doctor's daily schedule",
-  custom: "Your own reminder",
+  appointment_reminder: "remKind.title.appointment_reminder",
+  booking_confirmation: "remKind.title.booking_confirmation",
+  unpaid_bill: "remKind.title.unpaid_bill",
+  recall: "remKind.title.recall",
+  staff_daily: "remKind.title.staff_daily",
+  custom: "remKind.title.custom",
 };
 
 export const KIND_DESCRIPTION: Record<TemplateKind, string> = {
-  appointment_reminder: "The day before, the same morning, or both.",
-  booking_confirmation: "Right after an appointment is booked.",
-  unpaid_bill: "Once an invoice is past due, repeated while unpaid.",
-  recall: "Asks patients who have not visited for a while to book a check-up.",
-  staff_daily: "Each doctor's list for the day, every morning.",
-  custom: "A rule the clinic wrote: when, who and what.",
+  appointment_reminder: "remKind.description.appointment_reminder",
+  booking_confirmation: "remKind.description.booking_confirmation",
+  unpaid_bill: "remKind.description.unpaid_bill",
+  recall: "remKind.description.recall",
+  staff_daily: "remKind.description.staff_daily",
+  custom: "remKind.description.custom",
 };
 
 export const RULE_TITLE: Record<RuleKind, string> = {
-  appointment_day_before: "The day before",
-  appointment_morning_of: "The same morning",
-  booking_confirmation: "When booked",
-  unpaid_bill: "Unpaid invoice",
-  recall: "Check-up recall",
-  staff_daily: "Every morning",
+  appointment_day_before: "remRule.day_before",
+  appointment_morning_of: "remRule.morning_of",
+  booking_confirmation: "remRule.booked",
+  unpaid_bill: "remRule.unpaid_bill",
+  recall: "remKind.title.recall",
+  staff_daily: "remRule.staff_daily",
 };
 
 /** Who gets it, in one line. */
 export const KIND_RECIPIENTS: Record<TemplateKind, string> = {
-  appointment_reminder: "The patient, in English or Arabic. Patients who turned WhatsApp off are skipped.",
-  booking_confirmation: "The patient, in English or Arabic. Patients who turned WhatsApp off are skipped.",
-  unpaid_bill: "The patient who owes the invoice.",
-  recall: "Patients with no visit for the set months and nothing booked.",
-  staff_daily: "Each doctor with a mobile number on their account.",
-  custom: "The patients the rule describes, once per subject.",
+  appointment_reminder: "remKind.recipients.patient",
+  booking_confirmation: "remKind.recipients.patient",
+  unpaid_bill: "remKind.recipients.unpaid_bill",
+  recall: "remKind.recipients.recall",
+  staff_daily: "remKind.recipients.staff_daily",
+  custom: "remKind.recipients.custom",
 };
 
 /** The triggers a reminder of the clinic's own can be built on. */
 export const TRIGGER_TITLE: Record<TriggerType, string> = {
-  procedure: "After a procedure",
-  appointment: "Around an appointment",
-  since_last_visit: "Since the last visit",
-  date_on_file: "A date on the patient's file, every year",
-  unpaid_bill: "An unpaid invoice",
-  yearly: "A date every year",
-  monthly: "A day every month",
-  weekly: "A weekday every week",
-  once: "One date, once",
-  query: "When the assistant's query finds them",
+  procedure: "remTrigger.title.procedure",
+  appointment: "remTrigger.title.appointment",
+  since_last_visit: "remTrigger.title.since_last_visit",
+  date_on_file: "remTrigger.title.date_on_file",
+  unpaid_bill: "remTrigger.title.unpaid_bill",
+  yearly: "remTrigger.title.yearly",
+  monthly: "remTrigger.title.monthly",
+  weekly: "remTrigger.title.weekly",
+  once: "remTrigger.title.once",
+  query: "remTrigger.title.query",
 };
 export const TRIGGER_HINT: Record<TriggerType, string> = {
-  procedure: "A set time after work is marked done; once per procedure.",
-  appointment: "Before an appointment or after a visit; once per appointment.",
-  since_last_visit: "When the last visit is that long ago; once, or repeated while they stay away.",
-  date_on_file: "Once a year, on the day or a few days around it.",
-  unpaid_bill: "When an invoice is that many days overdue; once, or repeated while unpaid.",
-  yearly: "A fixed date each year. For a holiday that moves, use One date, once.",
-  monthly: "The same day each month (1 to 28).",
-  weekly: "The same weekday each week, to patients or doctors.",
-  once: "A single date.",
-  query: "The assistant's query gives each patient a due day and a subject; sent once per record.",
+  procedure: "remTrigger.hint.procedure",
+  appointment: "remTrigger.hint.appointment",
+  since_last_visit: "remTrigger.hint.since_last_visit",
+  date_on_file: "remTrigger.hint.date_on_file",
+  unpaid_bill: "remTrigger.hint.unpaid_bill",
+  yearly: "remTrigger.hint.yearly",
+  monthly: "remTrigger.hint.monthly",
+  weekly: "remTrigger.hint.weekly",
+  once: "remTrigger.hint.once",
+  query: "remTrigger.hint.query",
 };
 export const DATE_FIELD_TITLE: Record<DateField, string> = {
-  birthday: "the patient's birthday",
-  first_visit: "the anniversary of the first visit",
-  registration: "the anniversary of joining the clinic",
+  birthday: "remTrigger.dateField.birthday",
+  first_visit: "remTrigger.dateField.first_visit",
+  registration: "remTrigger.dateField.registration",
 };
-export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** The page languages' calendars, as the dashboards use them (Lebanese Arabic month names). */
+const LOCALE: Record<string, string> = { en: "en-US", fr: "fr-FR", ar: "ar-LB" };
+
+/** The weekday names, Sunday first, in the page's language. */
+export function weekdayNames(language: string, width: "long" | "short" = "long"): string[] {
+  const format = new Intl.DateTimeFormat(LOCALE[language] ?? language, { weekday: width, timeZone: "UTC" });
+  // 4 January 2026 is a Sunday.
+  return Array.from({ length: 7 }, (_, i) => format.format(new Date(Date.UTC(2026, 0, 4 + i))));
+}
+
+/** The month names, January first, in the page's language. */
+export function monthNames(language: string): string[] {
+  const format = new Intl.DateTimeFormat(LOCALE[language] ?? language, { month: "long", timeZone: "UTC" });
+  return Array.from({ length: 12 }, (_, i) => format.format(new Date(Date.UTC(2026, i, 1))));
+}
+
+/** The headings of the condition menu, in the order it shows them. */
+export type FieldGroup = "visits" | "money" | "treatment" | "about" | "messages";
+export const FIELD_GROUPS: FieldGroup[] = ["visits", "money", "treatment", "about", "messages"];
+export const FIELD_GROUP_LABEL: Record<FieldGroup, string> = {
+  visits: "remField.group.visits",
+  money: "nav.money",
+  treatment: "remField.group.treatment",
+  about: "remField.group.about",
+  messages: "whatsapp.tabMessages",
+};
 
 /**
  * The facts a condition can be about, in the order the menu shows them
@@ -118,59 +153,97 @@ export const MONTHS = ["January", "February", "March", "April", "May", "June", "
 export interface FieldWords {
   kind: FieldKind;
   label: string;
-  group: "Visits" | "Money" | "Treatment" | "About them" | "Messages";
+  group: FieldGroup;
   /** number: what is counted; past/future: nothing (the control picks days / weeks / months). */
   unit?: string;
-  /** choice: value → label; "procedures" and "doctors" come from the vocabulary. */
-  options?: [string, string][] | "procedures" | "doctors";
+  /** choice: value → label; "procedures" and "doctors" come from the vocabulary, "months" from the calendar. */
+  options?: [string, string][] | "procedures" | "doctors" | "months";
 }
-export const LANGUAGE_WORD: Record<string, string> = { en: "English", ar: "Arabic", fr: "French" };
+export const LANGUAGE_WORD: Record<string, string> = { en: "remLang.english", ar: "remLang.arabic", fr: "remLang.french" };
 export const FIELD_WORDS: Record<FieldKey, FieldWords> = {
-  last_visit: { kind: "past", label: "Last visit", group: "Visits" },
-  first_visit: { kind: "past", label: "First visit", group: "Visits" },
-  registered: { kind: "past", label: "Joined the clinic", group: "Visits" },
-  visits: { kind: "number", label: "Number of visits", group: "Visits", unit: "visits" },
-  next_booking: { kind: "future", label: "Next appointment", group: "Visits" },
-  last_missed: { kind: "past", label: "Last missed appointment", group: "Visits" },
-  no_shows: { kind: "number", label: "Missed appointments", group: "Visits", unit: "missed" },
-  cancellations: { kind: "number", label: "Cancelled appointments", group: "Visits", unit: "cancelled" },
-  doctor: { kind: "history", label: "Seen by a doctor", group: "Visits", options: "doctors" },
-  owed: { kind: "number", label: "Money owed", group: "Money", unit: "" },
-  unpaid_bills: { kind: "number", label: "Unpaid invoices", group: "Money", unit: "invoices" },
-  overdue_days: { kind: "number", label: "Days overdue (oldest invoice)", group: "Money", unit: "days" },
-  paid_total: { kind: "number", label: "Money paid in all", group: "Money", unit: "" },
-  last_payment: { kind: "past", label: "Last payment", group: "Money" },
-  procedure: { kind: "history", label: "Had a procedure", group: "Treatment", options: "procedures" },
-  planned_procedure: { kind: "choice", label: "Planned procedure", group: "Treatment", options: "procedures" },
-  planned_work: { kind: "number", label: "Planned procedures still to do", group: "Treatment", unit: "procedures" },
-  age: { kind: "number", label: "Age", group: "About them", unit: "years" },
-  gender: { kind: "choice", label: "Gender", group: "About them", options: [["male", "Male"], ["female", "Female"]] },
-  language: { kind: "choice", label: "Language", group: "About them", options: [["en", "English"], ["ar", "Arabic"], ["fr", "French"]] },
-  birthday: { kind: "future", label: "Birthday", group: "About them" },
-  birth_month: { kind: "choice", label: "Birth month", group: "About them", options: MONTHS.map((m, i) => [String(i + 1), m]) },
+  last_visit: { kind: "past", label: "remField.label.last_visit", group: "visits" },
+  first_visit: { kind: "past", label: "remField.label.first_visit", group: "visits" },
+  registered: { kind: "past", label: "remField.label.registered", group: "visits" },
+  visits: { kind: "number", label: "remField.label.visits", group: "visits", unit: "remField.unit.visits" },
+  next_booking: { kind: "future", label: "remField.label.next_booking", group: "visits" },
+  last_missed: { kind: "past", label: "remField.label.last_missed", group: "visits" },
+  no_shows: { kind: "number", label: "remField.label.no_shows", group: "visits", unit: "remField.unit.missed" },
+  cancellations: { kind: "number", label: "remField.label.cancellations", group: "visits", unit: "remField.unit.cancelled" },
+  doctor: { kind: "history", label: "remField.label.doctor", group: "visits", options: "doctors" },
+  owed: { kind: "number", label: "remField.label.owed", group: "money" },
+  unpaid_bills: { kind: "number", label: "money.unpaidInvoices", group: "money", unit: "remField.unit.invoices" },
+  overdue_days: { kind: "number", label: "remField.label.overdue_days", group: "money", unit: "remUnit.days" },
+  paid_total: { kind: "number", label: "remField.label.paid_total", group: "money" },
+  last_payment: { kind: "past", label: "remField.label.last_payment", group: "money" },
+  procedure: { kind: "history", label: "remField.label.procedure", group: "treatment", options: "procedures" },
+  planned_procedure: { kind: "choice", label: "remField.label.planned_procedure", group: "treatment", options: "procedures" },
+  planned_work: { kind: "number", label: "remField.label.planned_work", group: "treatment", unit: "remField.unit.procedures" },
+  age: { kind: "number", label: "remField.label.age", group: "about", unit: "remUnit.years" },
+  gender: { kind: "choice", label: "patients.gender", group: "about", options: [["male", "patients.male"], ["female", "patients.female"]] },
+  language: { kind: "choice", label: "common.language", group: "about", options: [["en", "remLang.english"], ["ar", "remLang.arabic"], ["fr", "remLang.french"]] },
+  birthday: { kind: "future", label: "remField.label.birthday", group: "about" },
+  birth_month: { kind: "choice", label: "remField.label.birth_month", group: "about", options: "months" },
   marital_status: {
     kind: "choice",
-    label: "Marital status",
-    group: "About them",
-    options: [["single", "Single"], ["married", "Married"], ["divorced", "Divorced"], ["widowed", "Widowed"], ["other", "Other"]],
+    label: "patients.file.maritalStatus",
+    group: "about",
+    options: [
+      ["single", "remField.option.single"],
+      ["married", "remField.option.married"],
+      ["divorced", "remField.option.divorced"],
+      ["widowed", "remField.option.widowed"],
+      ["other", "patients.otherGender"],
+    ],
   },
-  nationality: { kind: "text", label: "Nationality", group: "About them" },
-  city: { kind: "text", label: "City", group: "About them" },
-  governate: { kind: "text", label: "Governate", group: "About them" },
-  occupation: { kind: "text", label: "Occupation", group: "About them" },
-  insurance: { kind: "text", label: "Insurance provider", group: "About them" },
-  last_message: { kind: "past", label: "Last WhatsApp message from us", group: "Messages" },
+  nationality: { kind: "text", label: "patients.file.nationality", group: "about" },
+  city: { kind: "text", label: "patients.file.city", group: "about" },
+  governate: { kind: "text", label: "patients.file.governate", group: "about" },
+  occupation: { kind: "text", label: "patients.file.occupation", group: "about" },
+  insurance: { kind: "text", label: "remField.label.insurance", group: "about" },
+  last_message: { kind: "past", label: "remField.label.last_message", group: "messages" },
 };
-export const FIELD_GROUPS: FieldWords["group"][] = ["Visits", "Money", "Treatment", "About them", "Messages"];
 
 /** The operators of each kind, in words, in the order the menu shows them. */
 export const OP_WORDS: Record<FieldKind, [string, string][]> = {
-  number: [["gte", "at least"], ["lte", "at most"], ["gt", "more than"], ["lt", "less than"], ["eq", "exactly"], ["ne", "anything but"], ["between", "between"]],
-  past: [["within", "in the last"], ["not_within", "not in the last"], ["before", "before"], ["after", "after"], ["never", "never happened"], ["ever", "happened at some point"]],
-  future: [["within", "in the next"], ["not_within", "not in the next"], ["none", "none"], ["any", "any"]],
-  choice: [["in", "is one of"], ["not_in", "is not"]],
-  text: [["is", "is"], ["is_not", "is not"], ["contains", "contains"], ["not_contains", "does not contain"], ["set", "is filled in"], ["not_set", "is empty"]],
-  history: [["had", "had"], ["never_had", "never had"]],
+  number: [
+    ["gte", "remOp.number.gte"],
+    ["lte", "remOp.number.lte"],
+    ["gt", "remOp.number.gt"],
+    ["lt", "remOp.number.lt"],
+    ["eq", "remOp.number.eq"],
+    ["ne", "remOp.number.ne"],
+    ["between", "remOp.number.between"],
+  ],
+  past: [
+    ["within", "remOp.past.within"],
+    ["not_within", "remOp.past.not_within"],
+    ["before", "remOp.past.before"],
+    ["after", "remOp.past.after"],
+    ["never", "remOp.past.never"],
+    ["ever", "remOp.past.ever"],
+  ],
+  future: [
+    ["within", "remOp.future.within"],
+    ["not_within", "remOp.future.not_within"],
+    ["none", "remOp.future.none"],
+    ["any", "remOp.future.any"],
+  ],
+  choice: [
+    ["in", "remOp.choice.in"],
+    ["not_in", "remOp.choice.not_in"],
+  ],
+  text: [
+    ["is", "remOp.text.is"],
+    ["is_not", "remOp.text.is_not"],
+    ["contains", "remOp.text.contains"],
+    ["not_contains", "remOp.text.not_contains"],
+    ["set", "remOp.text.set"],
+    ["not_set", "remOp.text.not_set"],
+  ],
+  history: [
+    ["had", "remOp.history.had"],
+    ["never_had", "remOp.history.never_had"],
+  ],
 };
 /** Operators that take no value. */
 export const BARE_OPS = ["never", "ever", "none", "any", "set", "not_set"];
@@ -196,31 +269,29 @@ export function paramsOfRule(def: RuleDefinition): string[] {
   }
 }
 
-/** Who a rule reaches, in one line. */
+/** Who a rule reaches, in one line (an i18n key). */
 export function recipientsOfRule(def: RuleDefinition): string {
-  return def.audience === "staff"
-    ? "Each doctor with a mobile number on their account."
-    : "The patients the rule describes, in English or Arabic. Patients who turned WhatsApp off are skipped.";
+  return def.audience === "staff" ? "remKind.recipients.staff_daily" : "remKind.recipients.rulePatients";
 }
 
 /** What each {{n}} stands for, in words, per kind. */
 export const PLACEHOLDER_LABEL: Record<string, string> = {
-  patient_name: "Patient name",
-  date: "Date",
-  time: "Time",
-  doctor: "Doctor",
-  clinic: "Clinic name",
-  amount: "Amount",
-  bill_number: "Invoice number",
-  months: "Months since last visit",
-  doctor_name: "Doctor name",
-  count: "Number of appointments",
-  list: "The day's list",
-  procedure: "Procedure",
-  detail: "Detail from the query",
+  patient_name: "remPlaceholder.patient_name",
+  date: "common.date",
+  time: "common.time",
+  doctor: "appointments.doctor",
+  clinic: "settings.clinicName",
+  amount: "expenses.amount",
+  bill_number: "remPlaceholder.bill_number",
+  months: "remPlaceholder.months",
+  doctor_name: "remPlaceholder.doctor_name",
+  count: "remPlaceholder.count",
+  list: "remPlaceholder.list",
+  procedure: "billing.procedureCol",
+  detail: "remPlaceholder.detail",
 };
 
-/** Sample values for the preview, per language. */
+/** Sample values for the preview, in the wording's own language (not the page's). */
 export const SAMPLE: Record<string, Record<MessageLanguage, string>> = {
   patient_name: { en: "Maya Haddad", ar: "مايا حداد" },
   date: { en: "Tuesday, 12 November 2026", ar: "الثلاثاء، 12 تشرين الثاني 2026" },
@@ -249,22 +320,23 @@ export function renderPreview(body: string, params: string[], language: MessageL
 export const BODY_MAX = 1024;
 
 /** Why a wording cannot be submitted (brick) or is risky (honey), or nothing. */
-export function validateBody(body: string, params: string[]): { error?: string; warning?: string } {
+export function validateBody(body: string, params: string[], t: Translate): { error?: string; warning?: string } {
   const text = body.trim();
-  if (!text) return { error: "The wording is empty." };
-  if (text.length > BODY_MAX) return { error: `Longer than ${BODY_MAX} characters.` };
+  if (!text) return { error: t("remCheck.empty") };
+  if (text.length > BODY_MAX) return { error: fill(t("remCheck.tooLong"), { max: BODY_MAX }) };
+  const range = { first: "{{1}}", last: `{{${params.length}}}` };
   const seen = new Set<number>();
   for (const m of text.matchAll(/\{\{\s*([^}]*)\s*\}\}/g)) {
     const n = Number(m[1]);
-    if (!Number.isInteger(n) || n < 1) return { error: `"{{${m[1]}}}" is not a placeholder; use {{1}} to {{${params.length}}}.` };
-    if (n > params.length) return { error: `This wording can use {{1}} to {{${params.length}}} only.` };
+    if (!Number.isInteger(n) || n < 1) return { error: fill(t("remCheck.notPlaceholder"), { ...range, token: `{{${m[1]}}}` }) };
+    if (n > params.length) return { error: fill(t("remCheck.outOfRange"), range) };
     seen.add(n);
   }
   for (let i = 1; i <= seen.size; i += 1) {
-    if (!seen.has(i)) return { error: `{{${i}}} is missing: placeholders must be used in order, {{1}}, then {{2}}…` };
+    if (!seen.has(i)) return { error: fill(t("remCheck.missing"), { token: `{{${i}}}`, first: "{{1}}", second: "{{2}}" }) };
   }
   if (/^\s*\{\{\d+\}\}/.test(text) || /\{\{\d+\}\}\s*[.!]?\s*$/.test(text)) {
-    return { warning: "WhatsApp often rejects wording that starts or ends with a placeholder." };
+    return { warning: t("remCheck.edges") };
   }
   return {};
 }
@@ -273,11 +345,11 @@ export function validateBody(body: string, params: string[]): { error?: string; 
 export const cleanPasted = (value: string) => value.replace(/^\s*Bearer\s+/i, "").replace(/\s+/g, "");
 
 export const META_STATUS_LABEL: Record<MetaStatus, string> = {
-  draft: "Draft",
-  pending: "Waiting for WhatsApp",
-  approved: "Approved",
-  rejected: "Rejected",
-  paused: "Paused by WhatsApp",
+  draft: "remMeta.label.draft",
+  pending: "remMeta.label.pending",
+  approved: "remMeta.label.approved",
+  rejected: "remMeta.label.rejected",
+  paused: "remMeta.label.paused",
 };
 export const META_STATUS_TONE: Record<MetaStatus, BadgeTone> = {
   draft: "neutral",
@@ -287,26 +359,21 @@ export const META_STATUS_TONE: Record<MetaStatus, BadgeTone> = {
   paused: "brick",
 };
 export const META_STATUS_MEANING: Record<MetaStatus, string> = {
-  draft: "Not submitted to WhatsApp yet.",
-  pending: "WhatsApp is reviewing it, usually within minutes.",
-  approved: "In use.",
-  rejected: "Not accepted. Change it and submit again.",
-  paused: "Paused for low quality. Reword it and submit again.",
+  draft: "remMeta.meaning.draft",
+  pending: "remMeta.meaning.pending",
+  approved: "remMeta.meaning.approved",
+  rejected: "remMeta.meaning.rejected",
+  paused: "remMeta.meaning.paused",
 };
-export const REJECTION_REASONS = [
-  "a placeholder at the very start or end",
-  "two placeholders next to each other with nothing between",
-  "wording that reads like an advertisement or includes a link",
-  "a placeholder with nothing around it to say what it is",
-];
+export const REJECTION_REASONS = ["remMeta.reason.edge", "remMeta.reason.adjacent", "remMeta.reason.advert", "remMeta.reason.bare"];
 
 export const MESSAGE_STATUS_LABEL: Record<MessageStatus, string> = {
-  queued: "Queued",
-  sent: "Sent",
-  delivered: "Delivered",
-  read: "Read",
-  failed: "Failed",
-  skipped: "Skipped",
+  queued: "remMsgStatus.label.queued",
+  sent: "remMsgStatus.label.sent",
+  delivered: "remMsgStatus.label.delivered",
+  read: "remMsgStatus.label.read",
+  failed: "remMsgStatus.label.failed",
+  skipped: "remMsgStatus.label.skipped",
 };
 export const MESSAGE_STATUS_TONE: Record<MessageStatus, BadgeTone> = {
   queued: "neutral",
@@ -317,59 +384,54 @@ export const MESSAGE_STATUS_TONE: Record<MessageStatus, BadgeTone> = {
   skipped: "honey",
 };
 export const MESSAGE_STATUS_MEANING: Record<MessageStatus, string> = {
-  queued: "Waiting its turn; it goes out within a minute.",
-  sent: "Handed to WhatsApp; not yet confirmed on the patient's phone.",
-  delivered: "It reached their phone.",
-  read: "They opened it.",
-  failed: "WhatsApp could not deliver it. The reason is shown; most can be retried.",
-  skipped: "Not sent on purpose: no valid number, the patient asked for no WhatsApp, or the wording is not approved yet.",
+  queued: "remMsgStatus.meaning.queued",
+  sent: "remMsgStatus.meaning.sent",
+  delivered: "remMsgStatus.meaning.delivered",
+  read: "remMsgStatus.meaning.read",
+  failed: "remMsgStatus.meaning.failed",
+  skipped: "remMsgStatus.meaning.skipped",
 };
 
 export const SKIP_REASON_TEXT: Record<string, string> = {
-  email_opt_out: "The patient asked for no reminder emails.",
-  no_email: "No email address on the patient file.",
-  email_not_configured: "No email sender is set up in Settings.",
-  opted_out: "The patient asked for no WhatsApp messages.",
-  bad_phone: "The saved number cannot be read as a phone number.",
-  no_template: "No wording exists for this reminder.",
-  template_not_approved: "The wording is not approved by WhatsApp yet.",
-  too_late: "The appointment had already started.",
-  not_connected: "The clinic's number was not connected.",
-  no_appointments: "No appointments that day.",
+  email_opt_out: "remSkip.email_opt_out",
+  no_email: "remSkip.no_email",
+  email_not_configured: "remSkip.email_not_configured",
+  opted_out: "remSkip.opted_out",
+  bad_phone: "remSkip.bad_phone",
+  no_template: "remSkip.no_template",
+  template_not_approved: "remSkip.template_not_approved",
+  too_late: "remSkip.too_late",
+  not_connected: "remSkip.not_connected",
+  no_appointments: "remSkip.no_appointments",
 };
 
 export const ERROR_CODE_TEXT: Record<string, string> = {
-  invalid_token: "WhatsApp refused the access token. Enter a new permanent token in Settings.",
-  not_on_whatsapp: "This number is not on WhatsApp.",
-  re_engagement: "WhatsApp asks the patient to message the clinic first before more messages.",
-  recipient_not_allowed: "Meta allows only listed test numbers until the account is live.",
-  template_missing: "WhatsApp does not know this wording; submit it again.",
-  template_paused: "WhatsApp paused this wording; reword it and submit again.",
-  param_mismatch: "The wording's placeholders do not match what was sent; save and submit it again.",
-  rate_limited: "WhatsApp's sending limit was reached; it will be retried.",
-  unreachable: "Meta could not be reached; it will be retried.",
-  interrupted: "The send was interrupted before Meta answered; retry it.",
-  number_not_registered: "The clinic's number is not registered for the API yet.",
-  delivery_failed: "WhatsApp could not deliver the message.",
+  invalid_token: "remError.invalid_token",
+  not_on_whatsapp: "remError.not_on_whatsapp",
+  re_engagement: "remError.re_engagement",
+  recipient_not_allowed: "remError.recipient_not_allowed",
+  template_missing: "remError.template_missing",
+  template_paused: "remError.template_paused",
+  param_mismatch: "remError.param_mismatch",
+  rate_limited: "remError.rate_limited",
+  unreachable: "remError.unreachable",
+  interrupted: "remError.interrupted",
+  number_not_registered: "remError.number_not_registered",
+  delivery_failed: "remError.delivery_failed",
 };
 
-/** The reason a row did not reach the patient, in words. */
-export function messageReason(m: WhatsAppMessage): string | null {
-  if (m.status === "skipped") return SKIP_REASON_TEXT[m.skip_reason ?? ""] ?? m.skip_reason;
-  if (m.status === "failed") return ERROR_CODE_TEXT[m.error_code ?? ""] ?? m.error ?? "WhatsApp could not deliver it.";
+/** The reason a row did not reach the patient, in words; a code we have no words for is shown as the API gave it. */
+export function messageReason(m: WhatsAppMessage, t: Translate): string | null {
+  if (m.status === "skipped") {
+    const key = SKIP_REASON_TEXT[m.skip_reason ?? ""];
+    return key ? t(key) : m.skip_reason;
+  }
+  if (m.status === "failed") {
+    const key = ERROR_CODE_TEXT[m.error_code ?? ""];
+    return key ? t(key) : m.error ?? t("remError.fallback");
+  }
   return null;
 }
-
-export const CONNECTION_ERROR_TEXT: Record<string, string> = {
-  invalid_token: "WhatsApp refused this token. Use a permanent System User token, not the 24-hour one from the API Setup page.",
-  phone_not_found: "Meta knows no phone with this Phone Number ID for this token. Copy the Phone number ID, not the number itself.",
-  unreachable: "Meta could not be reached right now. Try again in a moment.",
-  bad_phone: "The test number could not be read as a phone number.",
-  template_missing: "The hello_world test wording is missing on this number; the connection itself is fine.",
-  number_not_registered: "This number is not registered for the WhatsApp API yet. Finish the number setup in WhatsApp Manager.",
-  whatsapp_not_enabled: "WhatsApp is not enabled on this server yet (no sealing key). Ask whoever runs the server to set WHATSAPP_TOKEN_KEY.",
-};
-
 
 export const KIND_OF_RULE: Record<MessageKind, TemplateKind> = {
   custom: "custom",
@@ -382,11 +444,11 @@ export const KIND_OF_RULE: Record<MessageKind, TemplateKind> = {
 };
 
 export const KIND_SHORT: Record<MessageKind, string> = {
-  custom: "Your reminder",
-  appointment_day_before: "Appointment reminder",
-  appointment_morning_of: "Appointment reminder",
-  booking_confirmation: "Booking confirmation",
-  unpaid_bill: "Invoice reminder",
-  recall: "Check-up recall",
-  staff_daily: "Doctor's day",
+  custom: "remKind.short.custom",
+  appointment_day_before: "remKind.title.appointment_reminder",
+  appointment_morning_of: "remKind.title.appointment_reminder",
+  booking_confirmation: "remKind.title.booking_confirmation",
+  unpaid_bill: "remKind.short.unpaid_bill",
+  recall: "remKind.title.recall",
+  staff_daily: "remKind.short.staff_daily",
 };

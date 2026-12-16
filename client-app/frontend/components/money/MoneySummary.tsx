@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { money, type Plan } from "@/components/billing/quote-doc";
 import { formatDateBeirut } from "@/lib/utils";
-import { MONEY_WORD } from "@/components/billing/money-words";
+import { useTranslation } from "@/lib/i18n";
+import { MONEY_KEY } from "@/components/billing/money-words";
 import { daysOverdue, isLive, type Invoice } from "@/components/billing/invoice-doc";
 import type { MoneyFigures, PlanFigures } from "./useMoneyFile";
 
@@ -49,6 +50,7 @@ function Figure({
 
 /** How much of what was invoiced has been paid, as a bar the eye reads at once. */
 function PaidBar({ paid, billed }: { paid: number; billed: number }) {
+  const { t } = useTranslation();
   if (billed <= 0) return null;
   const pct = Math.max(0, Math.min(100, Math.round((paid / billed) * 100)));
   return (
@@ -58,7 +60,7 @@ function PaidBar({ paid, billed }: { paid: number; billed: number }) {
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-label={`${pct}% of what was invoiced is paid`}
+      aria-label={t("monSummary.paidBarAria").replace("{pct}", String(pct))}
     >
       <div
         className={cn("h-full rounded-full", pct >= 100 ? "bg-leaf-500" : "bg-leaf-400")}
@@ -73,6 +75,7 @@ export function summarySentence(
   figures: MoneyFigures,
   planFigures: PlanFigures | null,
   invoices: Invoice[],
+  t: (key: string) => string,
 ): string {
   const owed = invoices.filter((i) => isLive(i) && i.remaining_amount > 0);
   const late = owed.filter((i) => daysOverdue(i) > 0);
@@ -81,19 +84,25 @@ export function summarySentence(
     // Billed, paid, owed: the three numbers a person wants, in that order,
     // so "owes" is never read without the two it comes from.
     parts.push(
-      `${MONEY_WORD.billed} $${money(figures.billed)}, ${MONEY_WORD.paid.toLowerCase()} $${money(figures.applied)}, owes $${money(figures.due_now)} on ${owed.length} ${owed.length === 1 ? "invoice" : "invoices"}` +
+      t(owed.length === 1 ? "monSummary.owesOne" : "monSummary.owes")
+        .replace("{billed}", `$${money(figures.billed)}`)
+        .replace("{paid}", `$${money(figures.applied)}`)
+        .replace("{owed}", `$${money(figures.due_now)}`)
+        .replace("{n}", String(owed.length)) +
         (late.length > 0
-          ? `, ${late.length === 1 ? "one" : late.length} overdue by ${Math.max(...late.map(daysOverdue))} days`
+          ? t(late.length === 1 ? "monSummary.lateOne" : "monSummary.late")
+              .replace("{n}", String(late.length))
+              .replace("{days}", String(Math.max(...late.map(daysOverdue))))
           : ""),
     );
   } else if (figures.billed > 0) {
-    parts.push(`${MONEY_WORD.billed} $${money(figures.billed)} and paid in full`);
+    parts.push(t("monSummary.paidInFull").replace("{billed}", `$${money(figures.billed)}`));
   } else {
-    parts.push("Nothing invoiced yet");
+    parts.push(t("monSummary.nothingInvoiced"));
   }
-  if (figures.credit_held > 0) parts.push(`$${money(figures.credit_held)} ${MONEY_WORD.prepaid.toLowerCase()}`);
+  if (figures.credit_held > 0) parts.push(t("monCommon.amountPrepaid").replace("{amount}", `$${money(figures.credit_held)}`));
   if (planFigures && planFigures.unbilled_value > 0) {
-    parts.push(`$${money(planFigures.unbilled_value)} of the quote ${MONEY_WORD.notYetBilled.toLowerCase()}`);
+    parts.push(t("monSummary.unbilled").replace("{amount}", `$${money(planFigures.unbilled_value)}`));
   }
   return parts.join(" · ") + ".";
 }
@@ -110,6 +119,7 @@ export function MoneySummary({
   plan: Plan | null;
   invoices: Invoice[];
 }) {
+  const { t } = useTranslation();
   const prepaid = figures.credit_held;
   const billCount = invoices.filter(isLive).length;
   const unbilled = planFigures?.unbilled_value ?? 0;
@@ -117,87 +127,96 @@ export function MoneySummary({
 
   const paidDetail =
     figures.received <= 0
-      ? "nothing received yet"
+      ? t("monSummary.nothingReceived")
       : prepaid > 0
-        ? `$${money(figures.applied)} applied to invoices · $${money(prepaid)} ${MONEY_WORD.prepaid.toLowerCase()}`
-        : "all of it applied to invoices";
+        ? t("monSummary.appliedAndPrepaid")
+            .replace("{applied}", `$${money(figures.applied)}`)
+            .replace("{prepaid}", `$${money(prepaid)}`)
+        : t("monSummary.allApplied");
 
   return (
     <section className="space-y-3">
       <p className="text-sm font-semibold text-ink-900 sm:text-base">
-        {summarySentence(figures, planFigures, invoices)}
+        {summarySentence(figures, planFigures, invoices, t)}
       </p>
       {/* A plain strip: hairlines between the figures, two by two on a phone. */}
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-200 bg-ink-200 sm:grid-cols-4">
         <Figure
-          label={MONEY_WORD.quoteTotal}
+          label={t(MONEY_KEY.quoteTotal)}
           value={`$${money(planValue)}`}
           accent="ink"
           detail={
             plan && plan.lines.length > 0
-              ? `${plan.lines.length} ${plan.lines.length === 1 ? "line" : "lines"} · ${
+              ? `${t(plan.lines.length === 1 ? "monSummary.lineCountOne" : "monSummary.lineCount").replace(
+                  "{n}",
+                  String(plan.lines.length),
+                )} · ${
                   plan.accepted_at
-                    ? `agreed ${formatDateBeirut(plan.accepted_at)}${plan.agreement_stale ? ", changed since" : ""}`
-                    : "not agreed yet"
+                    ? t(plan.agreement_stale ? "monSummary.agreedChanged" : "monSummary.agreed").replace(
+                        "{date}",
+                        formatDateBeirut(plan.accepted_at),
+                      )
+                    : t("monSummary.notAgreed")
                 }`
-              : "nothing planned yet"
+              : t("monSummary.nothingPlanned")
           }
           badges={
             planFigures && planFigures.unpriced_lines > 0 ? (
-              <Badge tone="honey">{planFigures.unpriced_lines} not priced</Badge>
+              <Badge tone="honey">{t("monCommon.notPricedCount").replace("{n}", String(planFigures.unpriced_lines))}</Badge>
             ) : null
           }
         />
         <Figure
-          label={MONEY_WORD.received}
+          label={t(MONEY_KEY.received)}
           value={`$${money(figures.received)}`}
           accent="leaf"
           detail={paidDetail}
           badges={
             prepaid > 0 && figures.due_now > 0 ? (
               <Badge tone="honey">
-                {MONEY_WORD.prepaid} while ${money(figures.due_now)} is {MONEY_WORD.unpaid.toLowerCase()}
+                {t("monSummary.prepaidWhileUnpaid").replace("{amount}", `$${money(figures.due_now)}`)}
               </Badge>
             ) : null
           }
         />
         <Figure
-          label={MONEY_WORD.billed}
+          label={t(MONEY_KEY.billed)}
           value={`$${money(figures.billed)}`}
           accent="brand"
           detail={
             figures.billed > 0 ? (
               <>
-                on {billCount} {billCount === 1 ? "invoice" : "invoices"} · ${money(figures.applied)}{" "}
-                {MONEY_WORD.paid.toLowerCase()}
+                {t(billCount === 1 ? "monSummary.onInvoicesPaidOne" : "monSummary.onInvoicesPaid")
+                  .replace("{n}", String(billCount))
+                  .replace("{amount}", `$${money(figures.applied)}`)}
                 <PaidBar paid={figures.applied} billed={figures.billed} />
               </>
             ) : (
-              "no invoice issued yet"
+              t("monSummary.noInvoice")
             )
           }
           badges={
             figures.billed > 0 ? (
               figures.due_now > 0 ? (
                 <Badge tone="brick">
-                  ${money(figures.due_now)} {MONEY_WORD.unpaid.toLowerCase()}
+                  {t("monSummary.amountUnpaid").replace("{amount}", `$${money(figures.due_now)}`)}
                 </Badge>
               ) : (
-                <Badge tone="leaf">Nothing {MONEY_WORD.unpaid.toLowerCase()}</Badge>
+                <Badge tone="leaf">{t("monSummary.nothingUnpaid")}</Badge>
               )
             ) : null
           }
         />
         <Figure
-          label={MONEY_WORD.notYetBilled}
+          label={t(MONEY_KEY.notYetBilled)}
           value={`$${money(unbilled)}`}
           accent="clay"
           detail={
             planValue > 0
               ? unbilled > 0
-                ? `of the $${money(planValue)} quote`
-                : `the whole $${money(planValue)} quote is invoiced`
-              : "nothing planned yet"
+                ? t("monSummary.ofQuote").replace("{amount}", `$${money(planValue)}`)
+                : t("monSummary.wholeQuoteInvoiced").replace("{amount}", `$${money(planValue)}`)
+              : t("monSummary.nothingPlanned")
           }
         />
       </div>

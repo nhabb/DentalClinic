@@ -131,6 +131,7 @@ function ImageUploadBox({
   preview: string | null;
   onFileChange: (file: File) => void;
 }) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
@@ -140,18 +141,18 @@ function ImageUploadBox({
     >
       {preview ? (
         <>
-          <img src={preview} alt="preview" className="w-full h-full object-cover" />
+          <img src={preview} alt={t("rptStock.photoPreview")} className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
             <span className="text-white text-sm font-medium flex items-center gap-2">
-              <FaCamera /> Change photo
+              <FaCamera /> {t("rptStock.changePhoto")}
             </span>
           </div>
         </>
       ) : (
         <div className="flex flex-col items-center gap-2 text-gray-400 group-hover:text-brand transition-colors">
           <FaCamera className="text-3xl" />
-          <span className="text-sm font-medium">Upload item photo</span>
-          <span className="text-xs">PNG, JPG, WEBP · max {MAX_UPLOAD_MB} MB</span>
+          <span className="text-sm font-medium">{t("rptStock.uploadItemPhoto")}</span>
+          <span className="text-xs">{t("rptStock.photoFormats").replace("{mb}", String(MAX_UPLOAD_MB))}</span>
         </div>
       )}
       <input
@@ -185,7 +186,8 @@ async function uploadItemImage(itemId: number, file: File): Promise<string | nul
 }
 
 export default function InventoryManagement() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const locale = language === "ar" ? "ar-LB" : language === "fr" ? "fr-FR" : "en-US";
   // Only offer what this role's API permissions allow (the API refuses the rest anyway).
   const { can } = usePermissions();
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -273,6 +275,7 @@ export default function InventoryManagement() {
     setSort((p) => (p.key === key ? { key, dir: p.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
   const categoryLabel = (category: string) => {
     const idx = categoryValues.indexOf(category);
+    if (category === "General") return t("rptStock.general");
     return idx >= 0 ? t(`inventory.${categoryKeys[idx]}`) : category;
   };
   const statusTone = (status: string) =>
@@ -352,10 +355,10 @@ export default function InventoryManagement() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        toast.error(err.message || "Failed to adjust stock.");
+        toast.error(err.message || t("rptStock.adjustFailed"));
         return;
       }
-      toast.success(stockType === "in" ? `Added ${stockQty} to stock.` : `Removed ${stockQty} from stock.`);
+      toast.success(t(stockType === "in" ? "rptStock.addedToStock" : "rptStock.removedFromStock").replace("{n}", String(stockQty)));
       setStockQty(1);
       setStockNote("");
       await fetchInventory();
@@ -379,15 +382,15 @@ export default function InventoryManagement() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        const msg = err.message || `Upload failed (${res.status})`;
+        const msg = err.message || t("rptStock.uploadFailedStatus").replace("{status}", String(res.status));
         setPhotoError(msg);
         toast.error(msg);
         return;
       }
-      toast.success("Photo updated.");
+      toast.success(t("rptStock.photoUpdated"));
       await fetchInventory();
     } catch (e: any) {
-      setPhotoError(e.message || "Upload failed");
+      setPhotoError(e.message || t("rptStock.uploadFailed"));
     } finally {
       setUploadingPhotoId(null);
       setPhotoTargetId(null);
@@ -404,7 +407,7 @@ export default function InventoryManagement() {
   const handleAddSave = async () => {
     if (!addForm.name.trim()) return;
     const parsedCost = parseFloat(addForm.cost_price as string) || 0;
-    if (parsedCost > 100000) { toast.error("Cost price cannot exceed $100,000."); return; }
+    if (parsedCost > 100000) { toast.error(t("rptStock.costTooHigh")); return; }
     setAddSaving(true);
     try {
       const res = await apiFetch("/api/inventory", {
@@ -412,12 +415,12 @@ export default function InventoryManagement() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...addForm, cost_price: parsedCost }),
       });
-      if (!res.ok) { toast.error("Failed to add item."); return; }
+      if (!res.ok) { toast.error(t("rptStock.addFailed")); return; }
       const newItem = await res.json();
       const newId = Number(newItem.id);
       if (addImageFile) await uploadItemImage(newId, addImageFile);
       await fetchInventory();
-      toast.success("Item added.");
+      toast.success(t("rptStock.itemAdded"));
       handleAddClose();
     } finally {
       setAddSaving(false);
@@ -429,10 +432,10 @@ export default function InventoryManagement() {
     try {
       const res = await apiFetch(`/api/inventory/${id}`, { method: "DELETE" });
       if (res.ok) {
-        toast.success("Item deleted.");
+        toast.success(t("rptStock.itemDeleted"));
         await fetchInventory();
       } else {
-        toast.error("Failed to delete item.");
+        toast.error(t("rptStock.deleteFailed"));
       }
     } finally {
       setDeletingId(null);
@@ -460,22 +463,22 @@ export default function InventoryManagement() {
   const handleBulkDelete = async () => {
     const ids = [...selectedIds];
     if (ids.length === 0) return;
-    if (!window.confirm(`Delete ${ids.length} item${ids.length === 1 ? "" : "s"}? This cannot be undone.`)) return;
+    if (!window.confirm(ids.length === 1 ? t("rptStock.confirmDeleteOne") : t("rptStock.confirmDeleteMany").replace("{n}", String(ids.length)))) return;
     try {
       const { done, failed } = await deleteEach(ids, (id) => `/api/inventory/${id}`);
       if (done.length > 0) await fetchInventory();
-      if (done.length > 0) toast.success(`${done.length} item${done.length === 1 ? "" : "s"} deleted.`);
-      if (failed.length > 0) toast.error(`${failed.length} not deleted: ${failed[0].message}`);
+      if (done.length > 0) toast.success(done.length === 1 ? t("rptStock.deletedOne") : t("rptStock.deletedMany").replace("{n}", String(done.length)));
+      if (failed.length > 0) toast.error(t("rptStock.notDeleted").replace("{n}", String(failed.length)).replace("{reason}", failed[0].message));
       setSelectedIds(new Set(failed.map((f) => f.id)));
     } catch {
-      toast.error("Failed to delete selected items.");
+      toast.error(t("rptStock.bulkDeleteFailed"));
     }
   };
 
   const handleEditSave = async () => {
     if (!selectedItem) return;
     const parsedCost = parseFloat(editForm.cost_price as string) || 0;
-    if (parsedCost > 100000) { toast.error("Cost price cannot exceed $100,000."); return; }
+    if (parsedCost > 100000) { toast.error(t("rptStock.costTooHigh")); return; }
     setEditSaving(true);
     try {
       await apiFetch(`/api/inventory/${selectedItem.id}`, {
@@ -485,7 +488,7 @@ export default function InventoryManagement() {
       });
       if (editImageFile) await uploadItemImage(selectedItem.id, editImageFile);
       await fetchInventory();
-      toast.success("Item updated.");
+      toast.success(t("rptStock.itemUpdated"));
     } finally {
       setEditSaving(false);
       setShowEditModal(false);
@@ -525,8 +528,8 @@ export default function InventoryManagement() {
               } catch (e) { console.error("Inventory import exception:", e); fail++; }
             }
             await fetchInventory();
-            if (ok > 0) toast.success(`${ok} item${ok > 1 ? "s" : ""} imported.`);
-            if (fail > 0) toast.error(`${fail} row${fail > 1 ? "s" : ""} failed — check browser console.`);
+            if (ok > 0) toast.success(ok === 1 ? t("rptStock.importedOne") : t("rptStock.importedMany").replace("{n}", String(ok)));
+            if (fail > 0) toast.error(fail === 1 ? t("rptStock.importFailedOne") : t("rptStock.importFailedMany").replace("{n}", String(fail)));
           }}
           onAdd={can("inventory:create") ? () => setShowAddModal(true) : undefined}
           addLabel={t("inventory.addItem")}
@@ -606,7 +609,7 @@ export default function InventoryManagement() {
                       <th className="py-3 ps-5 pe-2">
                         <input
                           type="checkbox"
-                          aria-label="Select all"
+                          aria-label={t("roles.selectAll")}
                           checked={allVisibleSelected}
                           onChange={toggleSelectAll}
                           className="size-4 rounded border-gray-300 accent-accent-blue-500"
@@ -640,7 +643,7 @@ export default function InventoryManagement() {
                           <td className="card-select py-3 ps-5 pe-2" onClick={(e) => e.stopPropagation()}>
                             <input
                               type="checkbox"
-                              aria-label={`Select ${item.name}`}
+                              aria-label={t("rptStock.selectItem").replace("{name}", item.name)}
                               checked={selectedIds.has(item.id)}
                               onChange={() => toggleSelect(item.id)}
                               className="size-4 rounded border-gray-300 accent-accent-blue-500"
@@ -654,7 +657,7 @@ export default function InventoryManagement() {
                               <div className="min-w-0">
                                 <p className="text-sm font-medium text-ink-900 truncate">{item.name}</p>
                                 <p className="text-xs text-ink-500">
-                                  {t("inventory.lastRestocked")} {item.lastRestocked ? new Date(item.lastRestocked).toLocaleDateString() : "—"}
+                                  {t("inventory.lastRestocked")} {item.lastRestocked ? new Date(item.lastRestocked).toLocaleDateString(locale) : "—"}
                                 </p>
                               </div>
                             </div>
@@ -687,7 +690,7 @@ export default function InventoryManagement() {
                             <div className="flex justify-center gap-1 whitespace-nowrap">
                               <button
                                 type="button"
-                                title="Upload photo"
+                                title={t("inventory.uploadPhoto")}
                                 disabled={uploadingPhotoId === item.id}
                                 onClick={() => { setPhotoTargetId(item.id); setPhotoError(""); setTimeout(() => photoInputRef.current?.click(), 0); }}
                                 className="p-2 rounded-md text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700 disabled:opacity-40"
@@ -762,7 +765,7 @@ export default function InventoryManagement() {
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs text-ink-500">
-                    {t("inventory.lastRestocked")} {item.lastRestocked ? new Date(item.lastRestocked).toLocaleDateString() : "—"}
+                    {t("inventory.lastRestocked")} {item.lastRestocked ? new Date(item.lastRestocked).toLocaleDateString(locale) : "—"}
                   </p>
                 </div>
               </div>
@@ -855,12 +858,12 @@ export default function InventoryManagement() {
                               <span className={cn("font-semibold tabular-nums", isIn ? "text-emerald-700" : isOut ? "text-red-700" : "text-gray-700")}>
                                 {isIn ? "+" : isOut ? "−" : ""}{m.quantity} {item.unit}
                               </span>
-                              <span className="ms-2 text-gray-500">{isIn ? t("inventory.stockIn") : isOut ? t("inventory.stockOut") : m.type}</span>
+                              <span className="ms-2 text-gray-500">{isIn ? t("inventory.stockIn") : isOut ? t("inventory.stockOut") : m.type === "adjustment" ? t("rptStock.movementAdjustment") : m.type}</span>
                             </p>
                             {m.note && <p className="truncate text-xs text-gray-500" title={m.note}>{m.note}</p>}
                           </div>
                           <div className="shrink-0 text-end text-xs text-gray-500">
-                            <p>{m.date ? new Date(m.date).toLocaleDateString() : "—"}</p>
+                            <p>{m.date ? new Date(m.date).toLocaleDateString(locale) : "—"}</p>
                             {m.by && <p className="text-gray-400">{m.by}</p>}
                           </div>
                         </li>
@@ -876,7 +879,7 @@ export default function InventoryManagement() {
 
       <Modal isOpen={showAddModal} onClose={handleAddClose} title={t("inventory.addNewItem")}>
         <div className="space-y-4">
-          <FormField label="Item Photo">
+          <FormField label={t("rptStock.itemPhoto")}>
             <ImageUploadBox
               preview={addImagePreview}
               onFileChange={(file) => {
@@ -937,7 +940,7 @@ export default function InventoryManagement() {
               />
             </FormField>
           </div>
-          <FormField label="Unit Cost Price">
+          <FormField label={t("rptStock.unitCostPrice")}>
             <input
               type="number"
               step="0.01"
@@ -968,7 +971,7 @@ export default function InventoryManagement() {
             disabled={!addForm.name.trim() || addSaving}
             onClick={handleAddSave}
           >
-            {addSaving ? "Adding..." : t("inventory.addItem")}
+            {addSaving ? t("rptStock.adding") : t("inventory.addItem")}
           </Button>
         </div>
       </Modal>
@@ -978,7 +981,7 @@ export default function InventoryManagement() {
         {selectedItem && (
           <>
             <div className="space-y-4">
-              <FormField label="Item Photo">
+              <FormField label={t("rptStock.itemPhoto")}>
                 <ImageUploadBox
                   preview={editImagePreview}
                   onFileChange={(file) => {
@@ -1003,7 +1006,7 @@ export default function InventoryManagement() {
                   onChange={(e) => setEditForm((f) => ({ ...f, minimum_quantity: Number(e.target.value) }))}
                 />
               </FormField>
-              <FormField label="Unit Cost Price">
+              <FormField label={t("rptStock.unitCostPrice")}>
                 <input
                   type="number"
                   step="0.01"
@@ -1019,9 +1022,9 @@ export default function InventoryManagement() {
             {/* Stock Adjustment */}
             <div className="mt-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
               <p className="text-sm font-semibold text-gray-700 mb-3">
-                Adjust Stock
+                {t("rptStock.adjustStock")}
                 <span className="ml-2 text-xs font-normal text-gray-500">
-                  Current: <span className="font-semibold text-gray-800">{selectedItem.currentStock} {selectedItem.unit}</span>
+                  {t("rptStock.current")} <span className="font-semibold text-gray-800">{selectedItem.currentStock} {selectedItem.unit}</span>
                 </span>
               </p>
               <div className="flex gap-2 mb-3">
@@ -1030,14 +1033,14 @@ export default function InventoryManagement() {
                   onClick={() => setStockType("in")}
                   className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${stockType === "in" ? "bg-green-500 text-white" : "bg-white border border-gray-300 text-gray-600 hover:bg-gray-50"}`}
                 >
-                  + Add Stock
+                  + {t("rptStock.addStock")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setStockType("out")}
                   className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${stockType === "out" ? "bg-red-500 text-white" : "bg-white border border-gray-300 text-gray-600 hover:bg-gray-50"}`}
                 >
-                  − Decrease Stock
+                  − {t("rptStock.decreaseStock")}
                 </button>
               </div>
               <div className="flex gap-2">
@@ -1047,7 +1050,7 @@ export default function InventoryManagement() {
                   value={stockQty}
                   onChange={(e) => setStockQty(Math.max(1, Number(e.target.value)))}
                   className={cn(inputClass, "w-24 shrink-0")}
-                  placeholder="Qty"
+                  placeholder={t("rptStock.qty")}
                 />
                 <input
                   type="text"
@@ -1061,7 +1064,7 @@ export default function InventoryManagement() {
                   disabled={stockSaving || stockQty <= 0}
                   className={`shrink-0 ${stockType === "in" ? "bg-green-500 hover:bg-green-600" : "bg-red-500 hover:bg-red-600"}`}
                 >
-                  {stockSaving ? "..." : "Apply"}
+                  {stockSaving ? "..." : t("rptStock.apply")}
                 </Button>
               </div>
             </div>
@@ -1071,7 +1074,7 @@ export default function InventoryManagement() {
                 {t("common.cancel")}
               </Button>
               <Button className="flex-1 bg-brand hover:bg-brand/90" onClick={handleEditSave} disabled={editSaving}>
-                {editSaving ? "Saving..." : t("inventory.saveChanges")}
+                {editSaving ? t("common.saving") : t("inventory.saveChanges")}
               </Button>
             </div>
           </>
@@ -1104,8 +1107,8 @@ export default function InventoryManagement() {
         onClear={() => setSelectedIds(new Set())}
         itemLabel="item"
         actions={[
-          { key: "export", label: "Export", icon: <FaFileExport className="h-3 w-3" />, onClick: bulkExport.exportExcel },
-          { key: "delete", label: "Delete", icon: <FaTrash className="h-3 w-3" />, onClick: handleBulkDelete, tone: "danger" },
+          { key: "export", label: t("common.export"), icon: <FaFileExport className="h-3 w-3" />, onClick: bulkExport.exportExcel },
+          { key: "delete", label: t("common.delete"), icon: <FaTrash className="h-3 w-3" />, onClick: handleBulkDelete, tone: "danger" },
         ]}
       />
     </div>

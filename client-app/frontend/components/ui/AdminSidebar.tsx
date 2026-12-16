@@ -156,7 +156,7 @@ export default function AdminSidebar({
             type="button"
             onClick={onToggle}
             className="shrink-0 rounded-md p-2 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-900"
-            aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+            aria-label={sidebarOpen ? t("uiSidebar.collapse") : t("uiSidebar.expand")}
             aria-expanded={sidebarOpen}
           >
             <FaBars aria-hidden />
